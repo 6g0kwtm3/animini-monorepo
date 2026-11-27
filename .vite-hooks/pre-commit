@@ -1,0 +1,79 @@
+#!/bin/sh
+# pre-commit -- blocking: format + lint of staged files, fail-fast.
+# Skip (escape hatch): git commit --no-verify
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+	echo "pre-commit: error -- not inside a git repository" >&2
+	exit 1
+}
+cd "$ROOT" || exit 1
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$staged" ]; then
+	exit 0
+fi
+
+BIN=node_modules/.bin
+if [ ! -x "$BIN/oxfmt" ] || [ ! -x "$BIN/eslint" ]; then
+	echo "pre-commit: dependencies not installed (run: pnpm install)" >&2
+	exit 1
+fi
+
+# Staged files to actually format/lint: text files that the repo tooling
+# understands. Mirrors oxfmt.config ignore patterns and avoids binaries.
+is_skippable() {
+	case "$1" in
+		# mirrors .vite-hooks ignore list from oxfmt.config.ts
+		pnpm-workspace.yaml|pnpm-lock.yaml|apm.lock.yaml|skills-lock.json|eslint-suppressions.json|worker-configuration.d.ts|skills|skills/*)
+			return 0 ;;
+		*/dist/*|*/node_modules/*|*/gql/*|*/.react-router/*|*/.tsup/*)
+			return 0 ;;
+		*.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.avif|*.woff|*.woff2|*.ttf|*.eot|*.otf|*.zip|*.tgz|*.gz|*.pdf|*.mp4|*.mov|*.avi|*.webm|*.bin|*.exe|*.dll|*.so|*.dylib|*.lock|*.lockb)
+			return 0 ;;
+	esac
+	case "$1" in
+		*.js|*.jsx|*.ts|*.tsx|*.mts|*.cts|*.mjs|*.cjs|*.json|*.jsonc|*.yaml|*.yml|*.css|*.scss|*.less|*.html|*.md|*.mdx|*.graphql|*.gql|*.txt)
+			return 1 ;;
+		*)
+			return 0 ;;
+	esac
+}
+
+# Format staged files (fail-fast on first error), re-staging each in place.
+IFS='
+'
+for f in $staged; do
+	[ -n "$f" ] || continue
+	if is_skippable "$f"; then
+		continue
+	fi
+	out=$("$BIN/oxfmt" "$f" 2>&1)
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		echo "pre-commit: oxfmt failed on: $f" >&2
+		echo "$out" >&2
+		exit 1
+	fi
+	git add -- "$f"
+done
+
+# Lint staged files (fail-fast on first error), re-staging any fix-ups.
+IFS='
+'
+for f in $staged; do
+	[ -n "$f" ] || continue
+	if is_skippable "$f"; then
+		continue
+	fi
+	out=$("$BIN/eslint" --max-warnings 0 --no-warn-ignored --cache --fix "$f" 2>&1)
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		echo "pre-commit: eslint failed on: $f" >&2
+		echo "$out" >&2
+		exit 1
+	fi
+	git add -- "$f"
+done
+
+exit 0
