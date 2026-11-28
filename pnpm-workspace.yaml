@@ -106,7 +106,7 @@ catalog:
   babel-plugin-react-compiler: 1.0.0
   csstype: 3.2.4
   dompurify: 3.2.5
-  electron: 45.4.1
+  electron: 45.5.0
   electron-devtools-installer: 4.0.0
   eslint: 10.15.0
   eslint-plugin-oxlint: 1.95.0
