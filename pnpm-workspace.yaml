@@ -90,7 +90,7 @@ catalog:
   "@svgr/plugin-jsx": 8.1.0
   "@tailwindcss/typography": 0.5.20
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-virtual": 3.14.26
+  "@tanstack/react-virtual": 3.14.28
   "@types/bun": 1.4.5
   "@types/estree": 1.0.10
   "@types/flubber": 0.4.0
