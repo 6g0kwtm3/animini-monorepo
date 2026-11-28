@@ -126,7 +126,7 @@ catalog:
   motion: 14.14.0
   msw: 3.0.7
   nodemon: 3.1.14
-  oxfmt: 0.79.0
+  oxfmt: 0.80.0
   oxlint: 1.95.0
   prop-types: 15.8.1
   react: 19.3.1
