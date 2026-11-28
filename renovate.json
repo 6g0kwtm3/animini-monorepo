@@ -4,7 +4,6 @@
 	"extends": [
 		"config:best-practices",
 		"group:allDigest",
-		"group:allNonMajor",
 		":pinAllExceptPeerDependencies",
 		":automergeStableNonMajor",
 		"schedule:daily",
