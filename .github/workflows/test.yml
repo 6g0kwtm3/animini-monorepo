@@ -22,9 +22,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-typecheck:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   typecheck:
+    needs: relay-typecheck
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
       - name: Install Socket Firewall
@@ -51,9 +57,15 @@ jobs:
       - name: Typecheck
         run: pnpm -w check
 
+  relay-knip:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   knip:
+    needs: relay-knip
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-knip.outputs.runner }}
 
     name: Knip
     steps:
@@ -84,9 +96,15 @@ jobs:
       - name: Knip
         run: pnpm exec turbo knip
 
+  relay-boundaries:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   boundaries:
+    needs: relay-boundaries
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-boundaries.outputs.runner }}
 
     name: Boundaries
     steps:
@@ -112,9 +130,16 @@ jobs:
 
       - name: Boundaries
         run: pnpm -w boundaries
+
+  relay-actionlint:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   actionlint:
+    needs: relay-actionlint
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
 
     name: Lint actions
     steps:
@@ -133,9 +158,16 @@ jobs:
 
       - name: Lint actions
         run: pnpm exec turbo actionlint
+
+  relay-test:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   test:
+    needs: relay-test
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-test.outputs.runner }}
     name: Test
     steps:
       - name: Install Socket Firewall

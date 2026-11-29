@@ -23,9 +23,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-bench:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   bench:
+    needs: relay-bench
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-bench.outputs.runner }}
     name: Benchmark
     steps:
       - name: Install Socket Firewall

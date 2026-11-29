@@ -22,9 +22,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-format:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   format:
+    needs: relay-format
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-format.outputs.runner }}
     name: Lint & Format
     permissions:
       contents: write

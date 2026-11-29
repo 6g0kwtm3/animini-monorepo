@@ -16,9 +16,15 @@ concurrency:
 permissions: {}
 
 jobs:
+  relay-zizmor:
+    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    with:
+      os: linux
+
   zizmor:
+    needs: relay-zizmor
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-zizmor.outputs.runner }}
     permissions:
       security-events: write
       contents: read # only needed for private or internal repos
