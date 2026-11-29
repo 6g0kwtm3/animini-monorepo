@@ -305,8 +305,8 @@ catalogs:
       specifier: 15.7.15
       version: 15.7.15
     '@types/react':
-      specifier: 19.3.0
-      version: 19.3.0
+      specifier: 19.3.3
+      version: 19.3.3
     '@types/react-dom':
       specifier: 19.3.0
       version: 19.3.0
@@ -582,7 +582,7 @@ importers:
         version: 10.6.8(storybook@10.6.8)
       '@storybook/addon-docs':
         specifier: 'catalog:'
-        version: 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(storybook@10.6.8)
+        version: 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(storybook@10.6.8)
       '@storybook/addon-onboarding':
         specifier: 'catalog:'
         version: 10.6.8(storybook@10.6.8)
@@ -594,13 +594,13 @@ importers:
         version: 10.6.8(react@19.3.1)(storybook@10.6.8)(vitest@5.1.1)
       '@storybook/react-vite':
         specifier: 'catalog:'
-        version: 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)(vite@8.3.8)
+        version: 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)(vite@8.3.8)
       '@types/prop-types':
         specifier: 'catalog:'
         version: 15.7.15
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       csstype:
         specifier: 'catalog:'
         version: 3.2.4
@@ -624,7 +624,7 @@ importers:
         version: 19.3.1
       storybook:
         specifier: 'catalog:'
-        version: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+        version: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       ts-config:
         specifier: workspace:@animedes/ts-config@*
         version: link:../../packages/ts-config
@@ -705,10 +705,10 @@ importers:
         version: 3.14.28(react-dom@19.3.1)(react@19.3.1)
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       '@types/react-dom':
         specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.0)
+        version: 19.3.0(@types/react@19.3.3)
       anitomy:
         specifier: 'catalog:'
         version: 0.0.35
@@ -750,7 +750,7 @@ importers:
         version: 21.0.1(patch_hash=32282202f3d892110e790d2dbaa69c3b29bf9c8a94b8299b1f190671b560c82c)(react@19.3.1)
       react-router:
         specifier: 'catalog:'
-        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       relay-compiler:
         specifier: 'catalog:'
         version: 21.0.1
@@ -860,13 +860,13 @@ importers:
     dependencies:
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-router:
         specifier: 'catalog:'
-        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       eslint:
         specifier: 'catalog:'
@@ -906,7 +906,7 @@ importers:
         version: 1.2.101
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       motion:
         specifier: 'catalog:'
         version: 14.14.0(react-dom@19.3.1)(react@19.3.1)(remix@3.3.0)
@@ -915,7 +915,7 @@ importers:
         version: 19.3.1
       react-router:
         specifier: 'catalog:'
-        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       tailwind-variants:
         specifier: 'catalog:'
         version: '@patryk_walach/tailwind-variants@0.2.1(tailwindcss@4.3.5)'
@@ -1143,13 +1143,13 @@ importers:
         version: link:../react-stable
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-router:
         specifier: 'catalog:'
-        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       eslint:
         specifier: 'catalog:'
@@ -1189,7 +1189,7 @@ importers:
     dependencies:
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       markdown:
         specifier: workspace:@animedes/markdown@*
         version: link:../markdown
@@ -1198,7 +1198,7 @@ importers:
         version: 19.3.1
       react-router:
         specifier: 'catalog:'
-        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        version: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'
@@ -1278,7 +1278,7 @@ importers:
         version: 0.3.0
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       dompurify:
         specifier: 'catalog:'
         version: 3.2.5
@@ -1331,7 +1331,7 @@ importers:
         version: link:../hash
       '@types/react':
         specifier: 'catalog:'
-        version: 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+        version: 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       csstype:
         specifier: 'catalog:'
         version: 3.2.4
@@ -5416,8 +5416,8 @@ packages:
     peerDependencies:
       '@types/react': ^19.3.0
 
-  '@types/react@19.3.0':
-    resolution: {integrity: sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==}
+  '@types/react@19.3.3':
+    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
 
   '@types/resolve@1.20.6':
     resolution: {integrity: sha512-A4STmOXPhMUtHH+S6ymgE2GiBSMqf4oTvcQZMcHzokuTLVYzXTB8ttjcgxOVaAp2lGwEdzZ0J+cRbbeevQj1UQ==}
@@ -9388,7 +9388,7 @@ snapshots:
       '@neoconfetti/react': 1.0.0
       chromatic: 18.15.3
       jsonfile: 6.2.1
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       strip-ansi: 7.2.0
     transitivePeerDependencies:
       - '@chromatic-com/cypress'
@@ -10409,10 +10409,10 @@ snapshots:
 
   '@material/material-color-utilities@0.4.0(patch_hash=c17819fcbc2fbf79bc99adc4c751bf7f8d40a56e5f2c1d2d6622d65f8abfb8d6)': {}
 
-  '@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1)':
+  '@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       '@types/mdx': 2.0.14
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       react: 19.3.1
 
   '@msw/playwright@0.7.0(msw@3.0.7)(supports-color@5.5.0)':
@@ -11315,7 +11315,7 @@ snapshots:
       picocolors: 1.1.1
       pkg-types: 2.4.0
       react-refresh: 0.18.0
-      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       semver: 7.8.6
       signal-exit: 4.1.0
       tinyglobby: 0.2.17
@@ -11331,7 +11331,7 @@ snapshots:
   '@react-router/node@8.5.2(@typescript/typescript6@6.0.2)(react-router@8.5.2)':
     dependencies:
       '@remix-run/node-fetch-server': 0.14.2
-      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
@@ -11743,7 +11743,7 @@ snapshots:
       '@sentry/server-utils': 11.9.0
       glob: 13.0.7
       react: 19.3.1
-      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       sentry: 0.44.1
     transitivePeerDependencies:
       - rollup
@@ -11756,7 +11756,7 @@ snapshots:
       '@sentry/core': 11.9.0(patch_hash=1795cf4db76304226830363a08f8b31673b11104948b88d363763002f357635a)
       react: 19.3.1
     optionalDependencies:
-      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
 
   '@sentry/replay-canvas@11.9.0':
     dependencies:
@@ -11793,37 +11793,37 @@ snapshots:
     dependencies:
       '@storybook/global': 5.0.0
       axe-core: 4.14.1
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
 
-  '@storybook/addon-docs@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(storybook@10.6.8)':
+  '@storybook/addon-docs@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(storybook@10.6.8)':
     dependencies:
-      '@mdx-js/react': 3.1.1(@types/react@19.3.0)(react@19.3.1)
+      '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
       '@storybook/icons': 2.2.0(react@19.3.1)
-      '@storybook/react-dom-shim': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)
+      '@storybook/react-dom-shim': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       ts-dedent: 2.3.0
       unplugin: 2.3.11
     optionalDependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
     transitivePeerDependencies:
       - '@types/react-dom'
 
   '@storybook/addon-onboarding@10.6.8(storybook@10.6.8)':
     dependencies:
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
 
   '@storybook/addon-themes@10.6.8(storybook@10.6.8)':
     dependencies:
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       ts-dedent: 2.3.0
 
   '@storybook/addon-vitest@10.6.8(react@19.3.1)(storybook@10.6.8)(vitest@5.1.1)':
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/icons': 2.2.0(react@19.3.1)
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
     optionalDependencies:
       vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(msw@3.0.7)(vite@8.3.8)
     transitivePeerDependencies:
@@ -11831,7 +11831,7 @@ snapshots:
 
   '@storybook/builder-vite@10.6.8(storybook@10.6.8)(vite@8.3.8)':
     dependencies:
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       ts-dedent: 2.3.0
       vite: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
@@ -11841,28 +11841,28 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/react-dom-shim@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)':
+  '@storybook/react-dom-shim@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
     optionalDependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
-      '@types/react-dom': 19.3.0(@types/react@19.3.0)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@storybook/react-vite@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)(vite@8.3.8)':
+  '@storybook/react-vite@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)(vite@8.3.8)':
     dependencies:
       '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(@typescript/typescript6@6.0.2)(vite@8.3.8)
       '@rollup/pluginutils': 5.5.1
       '@storybook/builder-vite': 10.6.8(storybook@10.6.8)(vite@8.3.8)
-      '@storybook/react': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)
+      '@storybook/react': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)
       empathic: 2.1.0
       magic-string: 1.4.5
       react: 19.3.1
       react-docgen: 8.0.4(supports-color@10.2.2)
       react-dom: 19.3.1(react@19.3.1)
       resolve: 1.22.14
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
       tsconfig-paths: 4.2.0
       vite: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
     optionalDependencies:
@@ -11873,18 +11873,18 @@ snapshots:
       - rollup
       - supports-color
 
-  '@storybook/react@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)':
+  '@storybook/react@10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(@typescript/typescript6@6.0.2)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)(supports-color@10.2.2)':
     dependencies:
       '@storybook/global': 5.0.0
-      '@storybook/react-dom-shim': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)
+      '@storybook/react-dom-shim': 10.6.8(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)(storybook@10.6.8)
       react: 19.3.1
       react-docgen: 8.0.4(supports-color@10.2.2)
       react-docgen-typescript: 2.4.0(@typescript/typescript6@6.0.2)
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1)
+      storybook: 10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1)
     optionalDependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
-      '@types/react-dom': 19.3.0(@types/react@19.3.0)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react-dom': 19.3.0(@types/react@19.3.3)
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
       - supports-color
@@ -12274,11 +12274,11 @@ snapshots:
 
   '@types/prop-types@15.7.15': {}
 
-  '@types/react-dom@19.3.0(@types/react@19.3.0)':
+  '@types/react-dom@19.3.0(@types/react@19.3.3)':
     dependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
 
-  '@types/react@19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)':
+  '@types/react@19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)':
     dependencies:
       '@animedes/react-stable': link:packages/react-stable
       csstype: 3.2.4
@@ -14949,14 +14949,14 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  react-router@8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1):
+  react-router@8.5.2(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1):
     dependencies:
       '@remix-run/route-pattern': 0.22.1
       cookie-es: 3.1.1
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
-      '@types/react-dom': 19.3.0(@types/react@19.3.0)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react-dom': 19.3.0(@types/react@19.3.3)
       react-dom: 19.3.1(react@19.3.1)
 
   react@19.3.1: {}
@@ -15335,7 +15335,7 @@ snapshots:
       es-errors: 1.3.0
       internal-slot: 1.1.0
 
-  storybook@10.6.8(@types/react@19.3.0)(prettier@3.6.2)(react@19.3.1):
+  storybook@10.6.8(@types/react@19.3.3)(prettier@3.6.2)(react@19.3.1):
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/icons': 2.2.0(react@19.3.1)
@@ -15355,7 +15355,7 @@ snapshots:
       use-sync-external-store: 1.7.0(react@19.3.1)
       ws: 8.23.1
     optionalDependencies:
-      '@types/react': 19.3.0(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
+      '@types/react': 19.3.3(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       prettier: 3.6.2
     transitivePeerDependencies:
       - bufferutil
