@@ -22,17 +22,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-format:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   format:
+    needs: relay-format
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-format.outputs.runner }}
     name: Lint & Format
     permissions:
       contents: write
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -49,7 +52,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Lint
         if: ${{ !cancelled() }}

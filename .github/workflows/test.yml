@@ -22,15 +22,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-typecheck:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   typecheck:
+    needs: relay-typecheck
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -46,21 +49,24 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Typecheck
         run: pnpm -w check
 
+  relay-knip:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   knip:
+    needs: relay-knip
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-knip.outputs.runner }}
 
     name: Knip
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -76,7 +82,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Relay
         run: pnpm exec turbo generate-code
@@ -84,16 +90,19 @@ jobs:
       - name: Knip
         run: pnpm exec turbo knip
 
+  relay-boundaries:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   boundaries:
+    needs: relay-boundaries
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-boundaries.outputs.runner }}
 
     name: Boundaries
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -108,20 +117,24 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Boundaries
         run: pnpm -w boundaries
+
+  relay-actionlint:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   actionlint:
+    needs: relay-actionlint
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
 
     name: Lint actions
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -129,19 +142,23 @@ jobs:
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Lint actions
         run: pnpm exec turbo actionlint
+
+  relay-test:
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
+    with:
+      os: linux
+
   test:
+    needs: relay-test
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-test.outputs.runner }}
     name: Test
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -157,7 +174,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Test
         run: pnpm exec turbo test
