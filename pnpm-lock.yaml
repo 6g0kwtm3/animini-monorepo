@@ -371,8 +371,8 @@ catalogs:
       specifier: 6.0.0
       version: 6.0.0
     hono:
-      specifier: 4.13.19
-      version: 4.13.19
+      specifier: 4.13.22
+      version: 4.13.22
     isbot:
       specifier: 5.2.3
       version: 5.2.3
@@ -666,7 +666,7 @@ importers:
         version: 0.2.1(@openfeature/core@1.12.0)(@openfeature/web-sdk@1.10.0)
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.19)
+        version: 2.1.11(hono@4.13.22)
       '@iconify-json/material-symbols':
         specifier: 'catalog:'
         version: 1.2.101
@@ -729,7 +729,7 @@ importers:
         version: 17.1.0
       hono:
         specifier: 'catalog:'
-        version: 4.13.19
+        version: 4.13.22
       isbot:
         specifier: 'catalog:'
         version: 5.2.3
@@ -6641,8 +6641,8 @@ packages:
   headers-polyfill@5.0.1:
     resolution: {integrity: sha512-1TJ6Fih/b8h5TIcv+1+Hw0PDQWJTKDKzFZzcKOiW1wJza3XoAQlkCuXLbymPYB8+ZQyw8mHvdw560e8zVFIWyA==}
 
-  hono@4.13.19:
-    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
+  hono@4.13.22:
+    resolution: {integrity: sha512-wncKd5/40Pj8grx0RZ2fgNIicFEmVFwIHT5UFLTnphR8I6AQWFf9c2JoM6ZJ9g8y4pMzg3sNlCVNe0m2Yclg0Q==}
     engines: {node: '>=16.9.0'}
 
   hono@4.13.23:
@@ -10061,9 +10061,9 @@ snapshots:
     dependencies:
       graphql: 17.1.0
 
-  '@hono/node-server@2.1.11(hono@4.13.19)':
+  '@hono/node-server@2.1.11(hono@4.13.22)':
     dependencies:
-      hono: 4.13.19
+      hono: 4.13.22
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -13766,7 +13766,7 @@ snapshots:
       '@types/set-cookie-parser': 2.4.10
       set-cookie-parser: 3.2.3
 
-  hono@4.13.19: {}
+  hono@4.13.22: {}
 
   hono@4.13.23: {}
 
