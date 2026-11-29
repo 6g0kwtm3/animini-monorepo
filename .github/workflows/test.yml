@@ -23,7 +23,8 @@ concurrency:
 
 jobs:
   relay-typecheck:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 
@@ -58,7 +59,8 @@ jobs:
         run: pnpm -w check
 
   relay-knip:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 
@@ -97,7 +99,8 @@ jobs:
         run: pnpm exec turbo knip
 
   relay-boundaries:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 
@@ -132,7 +135,8 @@ jobs:
         run: pnpm -w boundaries
 
   relay-actionlint:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 
@@ -160,7 +164,8 @@ jobs:
         run: pnpm exec turbo actionlint
 
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 

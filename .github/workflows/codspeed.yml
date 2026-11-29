@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   relay-bench:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: relayrunner/actions/.github/workflows/relay.yml@0881ec9b6bc830645d8f770cb27188cfc374fc0e # v1
+    permissions: {}
     with:
       os: linux
 
