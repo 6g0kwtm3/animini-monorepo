@@ -17,7 +17,6 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_CACHE: remote:rw
   TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
-  NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
@@ -55,7 +54,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Run benchmarks
         uses: CodSpeedHQ/action@b1f28b5eccf7cb5bfe6a2a89cb3053eb67f1150c # v5.8.0

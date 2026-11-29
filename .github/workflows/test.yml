@@ -16,7 +16,6 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_CACHE: remote:rw
   TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
-  NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref }}
@@ -54,7 +53,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Typecheck
         run: pnpm -w check
@@ -91,7 +90,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Relay
         run: pnpm exec turbo generate-code
@@ -130,7 +129,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Boundaries
         run: pnpm -w boundaries
@@ -159,7 +158,7 @@ jobs:
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Lint actions
         run: pnpm exec turbo actionlint
@@ -195,7 +194,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --registry=https://registry.npmjs.org/ --frozen-lockfile --prefer-offline
 
       - name: Test
         run: pnpm exec turbo test
