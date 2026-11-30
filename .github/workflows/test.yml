@@ -178,3 +178,12 @@ jobs:
 
       - name: Test
         run: pnpm exec turbo test
+
+      - name: Upload JUnit report to Groundbox
+        if: always()
+        run: |
+          if command -v groundbox >/dev/null 2>&1; then
+            groundbox tests upload reports/junit.xml
+          else
+            echo "groundbox CLI not found on this runner; reports/junit.xml was produced but not uploaded"
+          fi

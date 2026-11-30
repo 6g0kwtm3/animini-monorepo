@@ -16,7 +16,7 @@
 		"dev": "turbo watch dev",
 		"format": "oxfmt",
 		"bench": "turbo run --log-prefix=none bench --affected",
-		"test": "vitest --run --changed origin/master",
+		"test": "vitest --run --changed origin/master --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml",
 		"test-e2e": "turbo run --log-prefix=none test-e2e --continue=dependencies-successful --log-order=stream",
 		"stryker": "stryker run --incremental",
 		"knip": "knip --cache",
