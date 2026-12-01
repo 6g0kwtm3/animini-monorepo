@@ -16,11 +16,11 @@ import type { Locator, Page } from "@playwright/test"
 import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
-} from "~/gql/routeNavUserListEntriesQuery.graphql"
+} from "../app/gql/routeNavUserListEntriesQuery.graphql"
 import type {
 	routeNavUserQuery$rawResponse,
 	routeNavUserQuery$variables,
-} from "~/gql/routeNavUserQuery.graphql"
+} from "../app/gql/routeNavUserQuery.graphql"
 
 const Viewer = { id: CANARY_ID, name: CANARY_NAME }
 

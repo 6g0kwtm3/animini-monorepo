@@ -16,7 +16,7 @@
 	"devDependencies": {
 		"@codspeed/vitest-plugin": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
 		"ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
 		"vitest": "catalog:"

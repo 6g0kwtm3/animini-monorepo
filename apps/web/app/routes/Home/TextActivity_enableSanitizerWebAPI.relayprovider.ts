@@ -1,4 +1,4 @@
-import { client } from "~/lib/feature-flags"
+import { client } from "../../lib/feature-flags"
 
 export default {
 	get(): boolean {

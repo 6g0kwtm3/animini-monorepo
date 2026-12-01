@@ -2,7 +2,7 @@ import ReactRelay from "react-relay"
 
 import { readFragment } from "../Network"
 
-import type { Behind_entry$key } from "~/gql/Behind_entry.graphql"
+import type { Behind_entry$key } from "../../gql/Behind_entry.graphql"
 const { graphql } = ReactRelay
 
 /**
@@ -31,7 +31,7 @@ export function behind(data: Behind_entry$key): null | number {
 	return Math.max(0, avalible - (entry.progress ?? 0))
 }
 
-import type { ToWatch_entry$key } from "~/gql/ToWatch_entry.graphql"
+import type { ToWatch_entry$key } from "../../gql/ToWatch_entry.graphql"
 
 /**
  * @relayField MediaList.toWatch: Int

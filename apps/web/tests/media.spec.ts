@@ -15,11 +15,11 @@ import { SearchPage } from "./pages/SearchPage"
 import type {
 	routeNavMediaQuery$rawResponse,
 	routeNavMediaQuery$variables,
-} from "~/gql/routeNavMediaQuery.graphql"
+} from "../app/gql/routeNavMediaQuery.graphql"
 import type {
 	routeNavSearchQuery$rawResponse,
 	routeNavSearchQuery$variables,
-} from "~/gql/routeNavSearchQuery.graphql"
+} from "../app/gql/routeNavSearchQuery.graphql"
 
 const VIEWER = { id: CANARY_ID, name: CANARY_NAME }
 

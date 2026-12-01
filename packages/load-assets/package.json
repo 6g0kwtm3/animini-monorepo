@@ -17,12 +17,12 @@
 	"devDependencies": {
 		"@types/bun": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
 		"ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:"
 	},
 	"dependencies": {
-		"markdown": "workspace:@animedes/markdown@*"
+		"@animedes/markdown": "workspace:@animedes/markdown@*"
 	}
 }

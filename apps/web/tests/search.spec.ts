@@ -3,11 +3,11 @@ import { HttpResponse } from "msw"
 import routeNavMediaQuery, {
 	type routeNavMediaQuery$rawResponse,
 	type routeNavMediaQuery$variables,
-} from "~/gql/routeNavMediaQuery.graphql"
+} from "../app/gql/routeNavMediaQuery.graphql"
 import routeNavSearchQuery, {
 	type routeNavSearchQuery$rawResponse,
 	type routeNavSearchQuery$variables,
-} from "~/gql/routeNavSearchQuery.graphql"
+} from "../app/gql/routeNavSearchQuery.graphql"
 
 import { SuccessHandler, test } from "./fixtures"
 import { anilist } from "./fixtures"

@@ -10,19 +10,19 @@ import type { Locator, Page } from "@playwright/test"
 import type {
 	AddToListMutation$rawResponse,
 	AddToListMutation$variables,
-} from "~/gql/AddToListMutation.graphql"
+} from "../app/gql/AddToListMutation.graphql"
 import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
-} from "~/gql/routeNavUserListEntriesQuery.graphql"
+} from "../app/gql/routeNavUserListEntriesQuery.graphql"
 import type {
 	routeNavUserQuery$rawResponse,
 	routeNavUserQuery$variables,
-} from "~/gql/routeNavUserQuery.graphql"
+} from "../app/gql/routeNavUserQuery.graphql"
 import type {
 	SyncMediaMutation$rawResponse,
 	SyncMediaMutation$variables,
-} from "~/gql/SyncMediaMutation.graphql"
+} from "../app/gql/SyncMediaMutation.graphql"
 // test.use({ storageState: "playwright/.auth/user.json" })
 
 class UserPage {

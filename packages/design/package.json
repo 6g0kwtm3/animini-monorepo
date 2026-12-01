@@ -15,17 +15,17 @@
 		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@anitrove/unstyled": "workspace:@animedes/unstyled@*",
 		"@eslint/core": "*"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
 		"ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
-		"utilities": "workspace:@animedes/utilities@*"
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
 	},
 	"dependencies": {
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
 		"csstype": "catalog:"
 	}
 }

@@ -22,7 +22,7 @@ import {
 	useParams,
 	useSearchParams,
 } from "react-router"
-import { m } from "~/paraglide/messages"
+import { m } from "../../paraglide/messages"
 import MaterialSymbolsAdd from "~icons/material-symbols/add"
 import MaterialSymbolsFavorite from "~icons/material-symbols/favorite"
 import MaterialSymbolsForward from "~icons/material-symbols/forward"
@@ -32,11 +32,11 @@ import MaterialSymbolsPlaylistAdd from "~icons/material-symbols/playlist-add"
 import { useFragment } from "../Network"
 
 import type { ReactNode } from "react"
-import type { Progress_entry$key } from "~/gql/Progress_entry.graphql"
-import type { ProgressIncrement_entry$key } from "~/gql/ProgressIncrement_entry.graphql"
-import type { ProgressIncrement_query$key } from "~/gql/ProgressIncrement_query.graphql"
-import type { MediaListStatus } from "~/gql/routeUserSetStatusMutation.graphql"
-import type { clientAction as selectedAction } from "~/routes/UserListSelected/route"
+import type { Progress_entry$key } from "../../gql/Progress_entry.graphql"
+import type { ProgressIncrement_entry$key } from "../../gql/ProgressIncrement_entry.graphql"
+import type { ProgressIncrement_query$key } from "../../gql/ProgressIncrement_query.graphql"
+import type { MediaListStatus } from "../../gql/routeUserSetStatusMutation.graphql"
+import type { clientAction as selectedAction } from "../../routes/UserListSelected/route"
 const { graphql } = ReactRelay
 
 const ProgressIncrement_entry = graphql`

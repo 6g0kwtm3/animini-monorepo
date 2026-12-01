@@ -8,7 +8,7 @@
 			"ignoreDependencies": [
 				"@animedes/react-stable",
 				"@playwright/test",
-				"oxlint-config"
+				"@animedes/oxlint-config"
 			],
 			"ignoreBinaries": ["jactionlint"]
 		},

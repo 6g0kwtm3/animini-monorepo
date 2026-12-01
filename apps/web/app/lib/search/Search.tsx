@@ -20,12 +20,12 @@ import {
 	useNavigate,
 	useNavigation,
 } from "react-router"
-import { copySearchParams } from "~/lib/copySearchParams"
+import { copySearchParams } from "../copySearchParams"
 
 import { SearchItem } from "./SearchItem"
 
 import type { ComponentProps, ReactNode } from "react"
-import type { clientLoader as searchLoader } from "~/routes/Search/route"
+import type { clientLoader as searchLoader } from "../../routes/Search/route"
 
 function useOptimisticSearchParams() {
 	const { search } = useOptimisticLocation()
@@ -43,7 +43,7 @@ function useOptimisticLocation() {
 	return location
 }
 
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 import { useEffectEvent } from "react"
 
 export function Search(props: { children?: ReactNode }): ReactNode {

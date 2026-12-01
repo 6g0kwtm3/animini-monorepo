@@ -2,7 +2,7 @@ import { fab } from "@animedes/components/button.styles"
 import { Layout } from "@animedes/components/Layout"
 import { Navigation, NavigationItem } from "@animedes/components/Navigation"
 import { SearchViewBody } from "@animedes/components/SearchView"
-import { A } from "@anitrove/a"
+import { A } from "@animedes/a"
 import * as Ariakit from "@ariakit/react"
 import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense, type ReactNode } from "react"
@@ -12,11 +12,11 @@ import {
 	loadQuery,
 	usePreloadedQuery,
 	type NodeAndQueryFragment,
-} from "~/lib/Network"
-import { route_login, route_user, route_user_list } from "~/lib/route"
-import { Search, SearchButton } from "~/lib/search/Search"
-import { SearchRecentMedia } from "~/lib/search/SearchRecentMedia"
-import { SearchTrending } from "~/lib/search/SearchTrending"
+} from "../../lib/Network"
+import { route_login, route_user, route_user_list } from "../../lib/route"
+import { Search, SearchButton } from "../../lib/search/Search"
+import { SearchRecentMedia } from "../../lib/search/SearchRecentMedia"
+import { SearchTrending } from "../../lib/search/SearchTrending"
 import MaterialSymbolsFeed from "~icons/material-symbols/feed"
 import MaterialSymbolsFeedOutline from "~icons/material-symbols/feed-outline"
 import MaterialSymbolsMenuBook from "~icons/material-symbols/menu-book"
@@ -33,8 +33,8 @@ import { styles } from "./route.styles" with { type: "macro" }
 import { UnreadNotificationBadge } from "./UnreadNotificationBadge"
 
 import type { Route } from "./+types/route"
-import type { routeNavQuery } from "~/gql/routeNavQuery.graphql"
-import type { routeNavTrendingQuery } from "~/gql/routeNavTrendingQuery.graphql"
+import type { routeNavQuery } from "../../gql/routeNavQuery.graphql"
+import type { routeNavTrendingQuery } from "../../gql/routeNavTrendingQuery.graphql"
 
 const { graphql } = ReactRelay
 

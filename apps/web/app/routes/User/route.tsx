@@ -5,7 +5,7 @@ import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { Tabs, TabsPanel } from "@animedes/components/Tabs"
-import { ExtraOutlet } from "extra-outlet"
+import { ExtraOutlet } from "@animedes/extra-outlet"
 import { type ReactNode } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -16,8 +16,8 @@ import {
 	useLocation,
 	useParams,
 } from "react-router"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import { m } from "~/lib/paraglide"
+import { loadQuery, usePreloadedQuery } from "../../lib/Network"
+import { m } from "../../lib/paraglide"
 import MaterialSymbolsLogout from "~icons/material-symbols/logout"
 import MaterialSymbolsPersonAddOutline from "~icons/material-symbols/person-add-outline"
 import MaterialSymbolsPersonRemoveOutline from "~icons/material-symbols/person-remove-outline"
@@ -25,7 +25,7 @@ import MaterialSymbolsPersonRemoveOutline from "~icons/material-symbols/person-r
 import { User } from "./User"
 
 import type { Route } from "./+types/route"
-import type { routeNavUserQuery } from "~/gql/routeNavUserQuery.graphql"
+import type { routeNavUserQuery } from "../../gql/routeNavUserQuery.graphql"
 const { graphql } = ReactRelay
 
 export const clientLoader = async (args: Route.ClientLoaderArgs) => {
@@ -57,9 +57,9 @@ export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	return { routeNavUserQuery: data }
 }
 
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import * as design from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 
 import type { Route as FollowRoute } from "../UserFollow/+types/route"

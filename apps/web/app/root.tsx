@@ -6,8 +6,8 @@ import {
 } from "@animedes/components/Layout"
 import { numberToString } from "@animedes/components/numberToString"
 import { SnackbarQueue } from "@animedes/components/Snackbar"
-import { ClientMiddleware } from "@anitrove/a/prefetch"
-import theme from "@anitrove/design/theme"
+import { ClientMiddleware } from "@animedes/a/prefetch"
+import theme from "@animedes/design/theme"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
 import { type ReactNode } from "react"
@@ -24,7 +24,7 @@ import {
 	type LinksFunction,
 	type MiddlewareFunction,
 } from "react-router"
-import { useIsHydrated } from "~/lib/useIsHydrated"
+import { useIsHydrated } from "./lib/useIsHydrated"
 
 import environment, {
 	loadQueryMiddleware,
@@ -40,8 +40,8 @@ const RelayEnvironment = RelayEnvironmentProvider as (props: {
 	environment: IEnvironment
 }) => ReactNode
 
-import fonts from "@anitrove/design/fonts"
-import { precompileStyles } from "@anitrove/unstyled"
+import fonts from "@animedes/design/fonts"
+import { precompileStyles } from "@animedes/unstyled"
 
 import {
 	onAbortNavigationMiddleware,

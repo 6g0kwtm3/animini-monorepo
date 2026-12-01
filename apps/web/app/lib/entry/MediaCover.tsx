@@ -3,7 +3,7 @@ import ReactRelay from "react-relay"
 import { useFragment } from "../Network"
 
 import type { ReactNode } from "react"
-import type { MediaCover_media$key } from "~/gql/MediaCover_media.graphql"
+import type { MediaCover_media$key } from "../../gql/MediaCover_media.graphql"
 
 const { graphql } = ReactRelay
 

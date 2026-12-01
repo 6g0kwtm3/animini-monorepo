@@ -5,7 +5,7 @@ import { readFragment } from "../Network"
 import type {
 	Avalible_media$key,
 	MediaStatus,
-} from "~/gql/Avalible_media.graphql"
+} from "../../gql/Avalible_media.graphql"
 const { graphql } = ReactRelay
 
 /**

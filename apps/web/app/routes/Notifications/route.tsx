@@ -8,14 +8,14 @@ import {
 	TooltipPlainContainer,
 	TooltipPlainTrigger,
 } from "@animedes/components/Tooltip"
-import { media } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { media } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { useTooltipStore } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import ReactRelay from "react-relay"
 import { Form, redirect } from "react-router"
-import { client_get_client } from "~/lib/client"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import { client_get_client } from "../../lib/client"
+import { loadQuery, usePreloadedQuery } from "../../lib/Network"
 import MaterialSymbolsDone from "~icons/material-symbols/done"
 
 import { ActivityLike } from "./ActivityLike"
@@ -29,7 +29,7 @@ import type {
 	ClientLoaderFunctionArgs,
 	MetaFunction,
 } from "react-router"
-import type { routeNavNotificationsQuery as routeNavNotificationsQueryOperation } from "~/gql/routeNavNotificationsQuery.graphql"
+import type { routeNavNotificationsQuery as routeNavNotificationsQueryOperation } from "../../gql/routeNavNotificationsQuery.graphql"
 
 const { graphql } = ReactRelay
 

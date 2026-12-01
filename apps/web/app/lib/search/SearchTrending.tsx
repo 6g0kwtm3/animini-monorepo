@@ -3,7 +3,7 @@ import {
 	SearchViewBodyGroup,
 	SearchViewItem,
 } from "@animedes/components/SearchView"
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import ReactRelay from "react-relay"
 
@@ -11,7 +11,7 @@ import { useFragment } from "../Network"
 import { SearchItem } from "./SearchItem"
 
 import type { ReactNode } from "react"
-import type { SearchTrending_query$key } from "~/gql/SearchTrending_query.graphql"
+import type { SearchTrending_query$key } from "../../gql/SearchTrending_query.graphql"
 const { graphql } = ReactRelay
 
 export function SearchTrending(props: {

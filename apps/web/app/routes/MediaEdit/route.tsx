@@ -13,7 +13,7 @@
 // 	EffectUrql,
 // 	LoaderArgs,
 // 	LoaderLive
-// } from "~/lib/urql"
+// } from "../../lib/urql"
 
 // import { DialogFullscreenIcon } from "@animedes/components/Dialog"
 
@@ -22,14 +22,14 @@
 // import { motion } from "motion/react"
 // import type { ComponentProps } from "react"
 import type { ReactNode } from "react"
-// import { createDialog } from "~/lib/dialog"
+// import { createDialog } from "../../lib/dialog"
 
 // import { ChipFilter } from "@animedes/components/Chip"
 // import { SelectFactory } from "@animedes/components/Select"
 // import { SelectOption } from "@animedes/componentsOption"
-// import { Remix } from "~/lib/Remix"
+// import { Remix } from "../../lib/Remix"
 // import { button } from "@animedes/components/button.styles"
-// import { useRawLoaderData } from "~/lib/data"
+// import { useRawLoaderData } from "../../lib/data"
 
 // export const action = (async ({ request, params }): Promise<null> => {
 // 	await request.formData()

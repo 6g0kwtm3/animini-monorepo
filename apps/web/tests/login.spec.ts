@@ -4,8 +4,8 @@ import { HttpResponse } from "msw"
 import routeNavLoginQuery, {
 	type routeNavLoginQuery$rawResponse,
 	type routeNavLoginQuery$variables,
-} from "~/gql/routeNavLoginQuery.graphql"
-import { CookieToToken } from "~/lib/viewer"
+} from "../app/gql/routeNavLoginQuery.graphql"
+import { CookieToToken } from "../app/lib/viewer"
 
 import {
 	anilist,

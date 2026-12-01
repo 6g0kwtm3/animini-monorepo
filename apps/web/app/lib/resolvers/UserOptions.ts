@@ -1,8 +1,8 @@
 import ReactRelay from "react-relay"
-import { readFragment } from "~/lib/Network"
-import { getThemeFromHex, type Theme } from "~/lib/theme"
+import { readFragment } from "../Network"
+import { getThemeFromHex, type Theme } from "../theme"
 
-import type { userProfileThemeResolver_userOptions$key } from "~/gql/userProfileThemeResolver_userOptions.graphql"
+import type { userProfileThemeResolver_userOptions$key } from "../../gql/userProfileThemeResolver_userOptions.graphql"
 const { graphql } = ReactRelay
 
 /**

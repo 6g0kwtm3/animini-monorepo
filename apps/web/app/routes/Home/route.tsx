@@ -3,12 +3,12 @@ import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { Composite, CompositeItem, useCompositeStore } from "@ariakit/react"
 import { useId, type ReactNode } from "react"
 import ReactRelay from "react-relay"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import { loadQuery, usePreloadedQuery } from "../../lib/Network"
 
 import { TextActivity } from "./TextActivity"
 
 import type { Route } from "./+types/route"
-import type { routeNavFeedQuery } from "~/gql/routeNavFeedQuery.graphql"
+import type { routeNavFeedQuery } from "../../gql/routeNavFeedQuery.graphql"
 const { graphql } = ReactRelay
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => {

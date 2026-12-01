@@ -2,7 +2,7 @@ import { NavigationItemLargeBadge } from "@animedes/components/Navigation"
 import { type ReactNode } from "react"
 import ReactRelay, { useFragment } from "react-relay"
 
-import type { UnreadNotificationBadge_query$key } from "~/gql/UnreadNotificationBadge_query.graphql"
+import type { UnreadNotificationBadge_query$key } from "../../gql/UnreadNotificationBadge_query.graphql"
 
 const { graphql } = ReactRelay
 

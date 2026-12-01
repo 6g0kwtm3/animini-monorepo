@@ -8,11 +8,11 @@ import {
 } from "@animedes/components/List"
 import * as Predicate from "@animedes/components/Predicate"
 import { Skeleton } from "@animedes/components/Skeleton"
-import { mergeStyles } from "@anitrove/unstyled"
-import { Box } from "@anitrove/unstyled/box"
+import { mergeStyles } from "@animedes/unstyled"
+import { Box } from "@animedes/unstyled/box"
 import { CompositeItem, CompositeRow } from "@ariakit/react"
 import ReactRelay from "react-relay"
-import { m } from "~/lib/paraglide"
+import { m } from "../paraglide"
 import MaterialSymbolsStarOutline from "~icons/material-symbols/star-outline"
 import MaterialSymbolsTimerOutline from "~icons/material-symbols/timer-outline"
 import MaterialSymbolsVisibilityOff from "~icons/material-symbols/visibility-off"
@@ -24,15 +24,15 @@ import { MediaTitle } from "./MediaTitle"
 import { formatWatch } from "./ToWatch"
 
 import type { ComponentProps, ReactNode } from "react"
-import type { MediaListItem_entry$key } from "~/gql/MediaListItem_entry.graphql"
+import type { MediaListItem_entry$key } from "../../gql/MediaListItem_entry.graphql"
 import type {
 	MediaListItem_media$key,
 	MediaStatus,
-} from "~/gql/MediaListItem_media.graphql"
+} from "../../gql/MediaListItem_media.graphql"
 import type {
 	MediaListItemSubtitle_entry$key,
 	MediaType,
-} from "~/gql/MediaListItemSubtitle_entry.graphql"
+} from "../../gql/MediaListItemSubtitle_entry.graphql"
 
 const { graphql } = ReactRelay
 
@@ -50,7 +50,7 @@ const MediaListItem_media = graphql`
 	@argumentDefinitions(
 		themeMediaListItem: {
 			type: "Boolean!"
-			provider: "~/lib/entry/MediaListItem_themeMediaListItem.relayprovider.ts"
+			provider: "./MediaListItem_themeMediaListItem.relayprovider.ts"
 		}
 	) {
 		id

@@ -2,11 +2,11 @@ import * as Ariakit from "@ariakit/react"
 import { type } from "arktype"
 import ReactRelay from "react-relay"
 import { useActionData, type ClientActionFunction } from "react-router"
-import { client_get_client } from "~/lib/client"
-import { m } from "~/lib/paraglide"
+import { client_get_client } from "../../lib/client"
+import { m } from "../../lib/paraglide"
 
 import type { ReactNode } from "react"
-import type { routeUserFollowMutation } from "~/gql/routeUserFollowMutation.graphql"
+import type { routeUserFollowMutation } from "../../gql/routeUserFollowMutation.graphql"
 const { graphql } = ReactRelay
 
 const Params = type({ userId: "string.integer.parse" })

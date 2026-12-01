@@ -12,11 +12,11 @@
 		"load-assets": "bun bin/loadAssets.ts"
 	},
 	"dependencies": {
-		"@anitrove/design": "workspace:@animedes/design@*",
-		"load-assets": "workspace:@animedes/load-assets@*",
-		"m3-react": "workspace:@animedes/m3-react@*",
-		"markdown": "workspace:@animedes/markdown@*",
-		"@anitrove/unstyled": "workspace:@animedes/unstyled@*"
+		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/load-assets": "workspace:@animedes/load-assets@*",
+		"@animedes/m3-react": "workspace:@animedes/m3-react@*",
+		"@animedes/markdown": "workspace:@animedes/markdown@*",
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*"
 	},
 	"devDependencies": {
 		"@chromatic-com/storybook": "catalog:",
@@ -30,8 +30,8 @@
 		"@types/react": "catalog:",
 		"csstype": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
 		"eslint-plugin-storybook": "catalog:",
 		"prop-types": "catalog:",
 		"react": "catalog:",

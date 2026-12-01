@@ -9,15 +9,15 @@ import { hash32, hex } from "@animedes/hash"
 import { setUser } from "@sentry/react-router"
 import ReactRelay from "react-relay"
 import { redirect, useFetcher } from "react-router"
-import { client_get_client } from "~/lib/client"
-import { commitLocalUpdate } from "~/lib/Network"
-import { route_user_list } from "~/lib/route"
-import { TokenToCookie, type Token } from "~/lib/viewer"
-import { m } from "~/paraglide/messages"
+import { client_get_client } from "../../lib/client"
+import { commitLocalUpdate } from "../../lib/Network"
+import { route_user_list } from "../../lib/route"
+import { TokenToCookie, type Token } from "../../lib/viewer"
+import { m } from "../../paraglide/messages"
 
 import type { ReactNode } from "react"
 import type { ClientLoaderFunctionArgs, MetaFunction } from "react-router"
-import type { routeNavLoginQuery as NavLoginQuery } from "~/gql/routeNavLoginQuery.graphql"
+import type { routeNavLoginQuery as NavLoginQuery } from "../../gql/routeNavLoginQuery.graphql"
 const { graphql } = ReactRelay
 
 export const meta = (() => {

@@ -8,16 +8,16 @@ import {
 } from "@animedes/components/List"
 import "temporal-polyfill-lite/global"
 import { numberToString } from "@animedes/components/numberToString"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import { precompileStyles } from "@animedes/unstyled"
 import ReactRelay from "react-relay"
-import { useFragment } from "~/lib/Network"
+import { useFragment } from "../../lib/Network"
 import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
 
 import { RelativeTimeSince } from "./RelativeTimeSince"
 
-import type { ActivityLike_notification$key } from "~/gql/ActivityLike_notification.graphql"
-import type { ActivityLike_viewer$key } from "~/gql/ActivityLike_viewer.graphql"
+import type { ActivityLike_notification$key } from "../../gql/ActivityLike_notification.graphql"
+import type { ActivityLike_viewer$key } from "../../gql/ActivityLike_viewer.graphql"
 const { graphql } = ReactRelay
 
 interface ActivityLikeProps extends React.ComponentProps<typeof ListItem> {

@@ -14,20 +14,20 @@ import {
 	TooltipRichContainer,
 	TooltipRichTrigger,
 } from "@animedes/components/Tooltip"
-import { A } from "@anitrove/a"
-import { state } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import { state } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"
 // console.log(R)
 import ReactRelay, { useLazyLoadQuery } from "react-relay"
 import { useFetcher } from "react-router"
-import { m } from "~/lib/paraglide"
-import { route_user } from "~/lib/route"
+import { m } from "../../lib/paraglide"
+import { route_user } from "../../lib/route"
 
 import type { clientAction as userFollowAction } from "../UserFollow/route"
 import type { ReactNode } from "react"
-import type { UserLinkCardQuery } from "~/gql/UserLinkCardQuery.graphql"
+import type { UserLinkCardQuery } from "../../gql/UserLinkCardQuery.graphql"
 const { graphql } = ReactRelay
 
 export function UserLink(props: { children: ReactNode; userName: string }) {

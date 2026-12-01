@@ -1,14 +1,14 @@
 import { Fab } from "@animedes/components/Button"
-import { A } from "@anitrove/a"
+import { A } from "@animedes/a"
 import { motion } from "motion/react"
 import ReactRelay from "react-relay"
 import { useParams } from "react-router"
-import { useFragment } from "~/lib/Network"
-import { m } from "~/lib/paraglide"
-import { route_login, route_media_edit } from "~/lib/route"
+import { useFragment } from "../../lib/Network"
+import { m } from "../../lib/paraglide"
+import { route_login, route_media_edit } from "../../lib/route"
 import MaterialSymbolsEditOutline from "~icons/material-symbols/edit-outline"
 
-import type { Edit_query$key } from "~/gql/Edit_query.graphql"
+import type { Edit_query$key } from "../../gql/Edit_query.graphql"
 const { graphql } = ReactRelay
 
 const Edit_query = graphql`

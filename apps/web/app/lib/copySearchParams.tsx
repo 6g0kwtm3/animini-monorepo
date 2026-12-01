@@ -1,4 +1,4 @@
-import type { ReadonlyURLSearchParams } from "~/routes/UserList/route"
+import type { ReadonlyURLSearchParams } from "../routes/UserList/route"
 
 export function copySearchParams(
 	params: ReadonlyURLSearchParams

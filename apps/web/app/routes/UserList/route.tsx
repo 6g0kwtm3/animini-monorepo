@@ -20,13 +20,13 @@ import {
 	TabsListItem,
 	TabsPanel,
 } from "@animedes/components/Tabs"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -38,10 +38,10 @@ import {
 	useRouteError,
 	useSubmit,
 } from "react-router"
-import { copySearchParams } from "~/lib/copySearchParams"
-import { MediaListSort } from "~/lib/MediaListSort"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import { m } from "~/lib/paraglide"
+import { copySearchParams } from "../../lib/copySearchParams"
+import { MediaListSort } from "../../lib/MediaListSort"
+import { loadQuery, usePreloadedQuery } from "../../lib/Network"
+import { m } from "../../lib/paraglide"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
@@ -50,7 +50,7 @@ import { UserListTabs } from "./UserListTabs"
 
 import type { Route } from "./+types/route"
 import type { ReactNode } from "react"
-import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
+import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "../../gql/routeUserListTabsQuery.graphql"
 
 function useOptimisticSearchParams(): URLSearchParams {
 	const { search } = useOptimisticLocation()
