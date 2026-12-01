@@ -32,6 +32,22 @@ runs:
         key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       if: runner.os == 'Windows'
 
+    - name: Configure apt retries
+      if: runner.os == 'Linux' && inputs.with-deps == 'true'
+      shell: bash
+      run: |
+        printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-playwright-retries
+
     - name: Install playwright 📦
       shell: bash
-      run: pnpm --filter=web exec playwright install chromium-headless-shell webkit ${{ inputs.with-deps == 'true' && '--with-deps' || '' }}
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm --filter=web exec playwright install chromium-headless-shell webkit ${{ inputs.with-deps == 'true' && '--with-deps' || '' }}; then
+            exit 0
+          fi
+          echo "Install attempt $attempt failed"
+          if [ "$attempt" -lt 3 ]; then
+            sleep 20
+          fi
+        done
+        exit 1
