@@ -281,6 +281,9 @@ jobs:
       - name: Bundlewatch
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
         if: steps.affected-build.outcome == 'failure'
+        # RelativeCI org quota can exceed its limit (error: "The organization quota exceeded the limit").
+        # That is a vendor-side outage, not a repo failure — don't fail the job over it.
+        continue-on-error: true
         with:
           key: ${{ secrets.RELATIVE_CI_KEY }}
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
