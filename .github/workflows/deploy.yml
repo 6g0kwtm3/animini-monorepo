@@ -280,6 +280,9 @@ jobs:
 
       - name: Bundlewatch
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
+        # Non-blocking: RelativeCI is an external service; its quota or
+        # availability must not fail the pipeline.
+        continue-on-error: true
         if: steps.affected-build.outcome == 'failure'
         with:
           key: ${{ secrets.RELATIVE_CI_KEY }}
