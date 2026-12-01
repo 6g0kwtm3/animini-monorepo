@@ -1,6 +1,6 @@
 // @ts-check
-import base from "eslint-config"
-import react from "eslint-config-react"
+import base from "@animedes/eslint-config"
+import react from "@animedes/eslint-config-react"
 import { createRequire } from "node:module"
 
 const require = createRequire(import.meta.url)
