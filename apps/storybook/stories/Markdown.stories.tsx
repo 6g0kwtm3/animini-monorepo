@@ -1,4 +1,4 @@
-import { Markdown, type Options } from "markdown/Markdown"
+import { Markdown, type Options } from "@animedes/markdown/Markdown"
 import { use, type ComponentProps } from "react"
 
 import snapshot1 from "./assets/Markdown/Snapshot1/snapshot"
