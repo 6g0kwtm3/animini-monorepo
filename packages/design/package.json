@@ -15,7 +15,6 @@
 		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@anitrove/unstyled": "workspace:@animedes/unstyled@*",
 		"@eslint/core": "*"
 	},
 	"devDependencies": {
@@ -26,6 +25,7 @@
 		"utilities": "workspace:@animedes/utilities@*"
 	},
 	"dependencies": {
+		"@anitrove/unstyled": "workspace:@animedes/unstyled@*",
 		"csstype": "catalog:"
 	}
 }
