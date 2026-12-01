@@ -25,9 +25,7 @@
 		"!.vscode/**",
 		".github/workflows/**"
 	],
-	"boundaries": {
-		"implicitDependencies": ["~", "~icons"]
-	},
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
 		"//#actionlint": { "inputs": [".github/**"] },
 		"generate-code": {},

@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { Button } from "@animedes/components/Button"
 import {
 	List,
@@ -14,7 +15,6 @@ import {
 	TooltipRichContainer,
 	TooltipRichTrigger,
 } from "@animedes/components/Tooltip"
-import { A } from "@animedes/a"
 import { state } from "@animedes/design"
 import { precompileStyles } from "@animedes/unstyled"
 import { ErrorBoundary } from "@sentry/react-router"

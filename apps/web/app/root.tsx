@@ -1,3 +1,4 @@
+import { ClientMiddleware } from "@animedes/a/prefetch"
 import { Card } from "@animedes/components/Card"
 import {
 	LayoutBody,
@@ -6,7 +7,6 @@ import {
 } from "@animedes/components/Layout"
 import { numberToString } from "@animedes/components/numberToString"
 import { SnackbarQueue } from "@animedes/components/Snackbar"
-import { ClientMiddleware } from "@animedes/a/prefetch"
 import theme from "@animedes/design/theme"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
