@@ -352,7 +352,7 @@ jobs:
       - name: Check affected — test-e2e
         id: affected-test-e2e
         continue-on-error: true
-        run: pnpm exec turbo query affected --tasks test-e2e --exit-code
+        run: pnpm exec turbo query affected --tasks test-e2e --exit-code -- --project=${{ matrix.project }}*
 
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'
