@@ -142,7 +142,7 @@ test("allows fragment spread with eslint disable comment", async () => {
 	await valid(
 		`
       graphql\`fragment foo on Page {
-        # eslint-disable-next-line eslint-plugin-relay/must-colocate-fragment-spreads
+        # eslint-disable-next-line @animedes/eslint-plugin-relay/must-colocate-fragment-spreads
         ...unused1
       }\`;
       `

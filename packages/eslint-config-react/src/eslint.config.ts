@@ -1,9 +1,9 @@
 // @ts-check
 
-import jsx from "eslint-plugin-jsx"
+import jsx from "@animedes/eslint-plugin-jsx"
 import oxlint from "eslint-plugin-oxlint"
 import { default as reactPlugin } from "eslint-plugin-react"
-import oxlintConfig from "oxlint-config/oxlintrc.json" with { type: "json" }
+import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "json" }
 
 /**
  * React and JSX rules expect a JavaScript AST, so they must not be applied to
@@ -23,7 +23,7 @@ export default [
 	{ ...reactPlugin.configs.flat["jsx-runtime"], files: [...sourceFiles] },
 	{ ...jsx.configs.recommended, files: [...sourceFiles] },
 	{
-		name: "eslint-config-react",
+		name: "@animedes/eslint-config-react",
 		files: [...sourceFiles],
 		settings: { react: { version: "19" } },
 		rules: { "react/jsx-no-leaked-render": "error" },

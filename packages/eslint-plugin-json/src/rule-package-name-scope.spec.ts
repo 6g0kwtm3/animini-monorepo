@@ -79,16 +79,16 @@ test("keeps the rest of the manifest when fixing", async () => {
 test("reports a foreign scope without rewriting it", async () => {
 	const { result } = await invalid({
 		code: `{
-	"name": "@anitrove/web-flags"
+	"name": "@example/web-flags"
 }`,
 		errors: [
-			{ messageId: "foreignScope", data: { name: "@anitrove/web-flags" } },
+			{ messageId: "foreignScope", data: { name: "@example/web-flags" } },
 		],
 		output: null,
 	})
 	expect(result.output).toMatchInlineSnapshot(`
 		"{
-			"name": "@anitrove/web-flags"
+			"name": "@example/web-flags"
 		}"
 	`)
 })

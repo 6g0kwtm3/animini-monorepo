@@ -5,13 +5,13 @@ import eslint from "@eslint/js"
 import oxlint from "eslint-plugin-oxlint"
 import perfectionist from "eslint-plugin-perfectionist"
 import turbo from "eslint-plugin-turbo"
-import oxlintConfig from "oxlint-config/oxlintrc.json" with { type: "json" }
+import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "json" }
 import path from "path"
 import tseslint from "typescript-eslint"
 
 export default [
 	{
-		name: "eslint-config/ignores",
+		name: "@animedes/eslint-config/ignores",
 		ignores: [".tsup/", "dist/", "tmp/", "playwright/", ".wrangler/"],
 	},
 	turbo.configs["flat/recommended"],
@@ -58,7 +58,7 @@ export default [
 		},
 	})),
 	{
-		name: "eslint-config/typescript-eslint/parser-options",
+		name: "@animedes/eslint-config/typescript-eslint/parser-options",
 		languageOptions: {
 			parserOptions: {
 				projectService: true,

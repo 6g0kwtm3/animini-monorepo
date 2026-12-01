@@ -1,5 +1,5 @@
-import { Box } from "@anitrove/unstyled/box"
-import { button } from "m3-react/button"
+import { Box } from "@animedes/unstyled/box"
+import { button } from "@animedes/m3-react/button"
 import { fn } from "storybook/test"
 
 import type { Meta, StoryObj } from "@storybook/react-vite"

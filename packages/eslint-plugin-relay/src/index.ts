@@ -9,7 +9,7 @@ import { rule as unusedFields } from "./rule-unused-fields"
 import type { ESLint } from "eslint"
 
 const plugin: ESLint.Plugin = {
-	meta: { name: "eslint-plugin-relay" },
+	meta: { name: "@animedes/eslint-plugin-relay" },
 	rules: {
 		"unused-fields": unusedFields,
 		"must-colocate-fragment-spreads": mustColocateFragmentSpreads,
@@ -25,17 +25,17 @@ const plugin: ESLint.Plugin = {
 export default {
 	configs: {
 		recommended: {
-			name: "eslint-plugin-relay/recommended",
-			plugins: { "eslint-plugin-relay": plugin },
+			name: "@animedes/eslint-plugin-relay/recommended",
+			plugins: { "@animedes/eslint-plugin-relay": plugin },
 			rules: {
-				"eslint-plugin-relay/unused-fields": "error",
-				"eslint-plugin-relay/must-colocate-fragment-spreads": "error",
-				"eslint-plugin-relay/require-alias-on-fragment-spread": "error",
-				"eslint-plugin-relay/require-throw-on-field-error": "error",
-				"eslint-plugin-relay/require-raw-response-type-on-operation-definition":
+				"@animedes/eslint-plugin-relay/unused-fields": "error",
+				"@animedes/eslint-plugin-relay/must-colocate-fragment-spreads": "error",
+				"@animedes/eslint-plugin-relay/require-alias-on-fragment-spread": "error",
+				"@animedes/eslint-plugin-relay/require-throw-on-field-error": "error",
+				"@animedes/eslint-plugin-relay/require-raw-response-type-on-operation-definition":
 					"error",
-				"eslint-plugin-relay/require-version-arg": "error",
-				"eslint-plugin-relay/sort-fragment-spreads": "error",
+				"@animedes/eslint-plugin-relay/require-version-arg": "error",
+				"@animedes/eslint-plugin-relay/sort-fragment-spreads": "error",
 			},
 		},
 	},

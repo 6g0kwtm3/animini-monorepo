@@ -7,12 +7,12 @@ import {
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
 import { stable } from "@animedes/react-stable"
-import { A } from "@anitrove/a"
-import { state } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import { state } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 // console.log(R)
 import { ErrorBoundary } from "@sentry/react-router"
-import { Markdown, Html } from "markdown/Markdown"
+import { Markdown, Html } from "@animedes/markdown/Markdown"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"
 

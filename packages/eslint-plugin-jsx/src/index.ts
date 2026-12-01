@@ -5,7 +5,7 @@ import { rule as nameContext } from "./rule-name-context"
 import type { ESLint, Rule } from "eslint"
 
 const plugin: ESLint.Plugin = {
-	meta: { name: "eslint-plugin-jsx" },
+	meta: { name: "@animedes/eslint-plugin-jsx" },
 	rules: {
 		"rule-must-include-data-key":
 			mustIncludeDataKey as unknown as Rule.RuleModule,
@@ -18,12 +18,12 @@ const plugin: ESLint.Plugin = {
 export default {
 	configs: {
 		recommended: {
-			name: "eslint-plugin-jsx/recommended",
-			plugins: { "eslint-plugin-jsx": plugin },
+			name: "@animedes/eslint-plugin-jsx/recommended",
+			plugins: { "@animedes/eslint-plugin-jsx": plugin },
 			rules: {
-				"eslint-plugin-jsx/rule-must-include-data-key": "error",
-				"eslint-plugin-jsx/name-context": "error",
-				"eslint-plugin-jsx/no-unused-return-values": "error",
+				"@animedes/eslint-plugin-jsx/rule-must-include-data-key": "error",
+				"@animedes/eslint-plugin-jsx/name-context": "error",
+				"@animedes/eslint-plugin-jsx/no-unused-return-values": "error",
 			},
 		},
 	},

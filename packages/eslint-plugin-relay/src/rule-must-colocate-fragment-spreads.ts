@@ -51,7 +51,7 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
-import { invariant } from "utilities"
+import { invariant } from "@animedes/utilities"
 
 import {
 	getGraphQLAST,
@@ -66,7 +66,7 @@ import {
 import type { Rule } from "eslint"
 
 const ESLINT_DISABLE_COMMENT =
-	" eslint-disable-next-line eslint-plugin-relay/must-colocate-fragment-spreads"
+	" eslint-disable-next-line @animedes/eslint-plugin-relay/must-colocate-fragment-spreads"
 
 function isReadonlyArray(value: unknown): value is readonly unknown[] {
 	return Array.isArray(value)

@@ -16,7 +16,7 @@ import {
 	MenuListItem,
 	MenuTrigger,
 } from "@animedes/components/Menu"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { AnimatePresence } from "motion/react"
 import { cloneElement } from "react"
@@ -42,7 +42,7 @@ import type { Route } from "./+types/route"
 import type { ReactNode } from "react"
 import type { routeNavMediaQuery } from "~/gql/routeNavMediaQuery.graphql"
 const { graphql } = ReactRelay
-import * as design from "@anitrove/design"
+import * as design from "@animedes/design"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {

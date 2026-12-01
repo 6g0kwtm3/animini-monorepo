@@ -20,7 +20,7 @@ import type { Rule } from "eslint"
 import type * as ESTree from "estree"
 
 const ESLINT_DISABLE_COMMENT =
-	" eslint-disable-next-line eslint-plugin-relay/unused-fields"
+	" eslint-disable-next-line @animedes/eslint-plugin-relay/unused-fields"
 
 function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 	const fieldNames: Record<string, NodeWithLoc> = {}

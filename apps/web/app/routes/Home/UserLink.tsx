@@ -14,9 +14,9 @@ import {
 	TooltipRichContainer,
 	TooltipRichTrigger,
 } from "@animedes/components/Tooltip"
-import { A } from "@anitrove/a"
-import { state } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import { state } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"
 // console.log(R)

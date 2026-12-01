@@ -65,9 +65,10 @@
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
-		"ts-config": "workspace:@animedes/ts-config@*",
-		"typescript": "catalog:"
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"typescript": "catalog:",
+		"@animedes/react-stable": "workspace:@animedes/react-stable@*"
 	}
 }
