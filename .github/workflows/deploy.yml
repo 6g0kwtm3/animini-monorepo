@@ -28,6 +28,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-deploy-sentry
       os: linux
 
   deploy-sentry:
@@ -81,6 +82,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-deploy
       os: linux
 
   deploy:
@@ -136,6 +138,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-deploy-flags
       os: linux
   deploy-flags:
     timeout-minutes: 10
@@ -196,6 +199,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-stryker
       os: linux
   stryker:
     timeout-minutes: 10
@@ -241,6 +245,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-bundlewatch
       os: linux
   bundlewatch:
     timeout-minutes: 10

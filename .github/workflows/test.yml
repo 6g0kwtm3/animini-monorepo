@@ -26,6 +26,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-typecheck
       os: linux
 
   typecheck:
@@ -58,6 +59,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-knip
       os: linux
 
   knip:
@@ -94,6 +96,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-boundaries
       os: linux
 
   boundaries:
@@ -126,6 +129,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-actionlint
       os: linux
 
   actionlint:
@@ -151,6 +155,7 @@ jobs:
     uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
     permissions: {}
     with:
+      groundbox: groundbox-auto-test
       os: linux
 
   test:
