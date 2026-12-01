@@ -1,4 +1,4 @@
-import { numberToString } from "utilities"
+import { numberToString } from "@animedes/utilities"
 import { expect, it, vi } from "vitest"
 
 import { cva } from "./unstyled-cva.ts"

@@ -51,7 +51,7 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
-import { invariant } from "utilities"
+import { invariant } from "@animedes/utilities"
 
 import {
 	getGraphQLAST,

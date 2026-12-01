@@ -5,8 +5,8 @@ import {
 	ListItemContentTitle,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
-import { A } from "@anitrove/a"
-import { usePrefetch } from "@anitrove/a/prefetch"
+import { A } from "@animedes/a"
+import { usePrefetch } from "@animedes/a/prefetch"
 import ReactRelay from "react-relay"
 
 import { MediaCover } from "../entry/MediaCover"
