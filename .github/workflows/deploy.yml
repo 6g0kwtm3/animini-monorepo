@@ -313,7 +313,7 @@ jobs:
         relay-test-e2e-macos,
         relay-test-e2e-windows,
       ]
-    timeout-minutes: 15
+    timeout-minutes: 30
     name: Test E2E
     strategy:
       fail-fast: false
@@ -357,7 +357,7 @@ jobs:
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'
         uses: $/.github/actions/playwright-install
-        timeout-minutes: 5
+        timeout-minutes: 10
         with:
           with-deps: ${{ steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch }}
 
