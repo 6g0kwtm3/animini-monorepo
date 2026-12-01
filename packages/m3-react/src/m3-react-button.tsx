@@ -1,5 +1,8 @@
+// @boundaries-ignore source-exported private packages
 import * as design from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { media } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import {
 	create,
 	is,

@@ -20,12 +20,15 @@ import {
 	TabsListItem,
 	TabsPanel,
 } from "@animedes/components/Tabs"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
+// @boundaries-ignore source-exported private packages
 import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
 import {
 	Form,

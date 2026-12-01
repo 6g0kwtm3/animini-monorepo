@@ -3,6 +3,7 @@ import {
 	SearchViewBodyGroup,
 	SearchViewItem,
 } from "@animedes/components/SearchView"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import * as Ariakit from "@ariakit/react"
 import ReactRelay from "react-relay"

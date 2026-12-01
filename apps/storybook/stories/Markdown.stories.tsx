@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { Markdown, type Options } from "markdown/Markdown"
 import { use, type ComponentProps } from "react"
 

@@ -1,7 +1,10 @@
 // @ts-check
 import * as graphql from "@graphql-eslint/eslint-plugin"
+// @boundaries-ignore source-exported private packages
 import base from "eslint-config"
+// @boundaries-ignore source-exported private packages
 import react from "eslint-config-react"
+// @boundaries-ignore source-exported private packages
 import relay from "eslint-plugin-relay"
 
 import graphQLConfig from "./graphql.config.js"

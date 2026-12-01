@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { invariant, numberOrStringToString, numberToString } from "utilities"
 
 import { precompileStyles } from "./unstyled-print.ts"

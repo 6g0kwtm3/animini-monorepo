@@ -14,8 +14,11 @@ import {
 	TooltipRichContainer,
 	TooltipRichTrigger,
 } from "@animedes/components/Tooltip"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import { state } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"

@@ -1,8 +1,10 @@
+// @boundaries-ignore source-exported private packages
 import { mapValue, type Value } from "@anitrove/unstyled/value"
 
 import colors from "./design-colors.ts"
 import * as tokens from "./design-tokens.ts"
 
+// @boundaries-ignore source-exported private packages
 import type { RawStyles } from "@anitrove/unstyled"
 import type { Property } from "csstype"
 

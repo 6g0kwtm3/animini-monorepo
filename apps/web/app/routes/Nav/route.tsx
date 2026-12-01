@@ -2,6 +2,7 @@ import { fab } from "@animedes/components/button.styles"
 import { Layout } from "@animedes/components/Layout"
 import { Navigation, NavigationItem } from "@animedes/components/Navigation"
 import { SearchViewBody } from "@animedes/components/SearchView"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
 import * as Ariakit from "@ariakit/react"
 import { ErrorBoundary } from "@sentry/react-router"

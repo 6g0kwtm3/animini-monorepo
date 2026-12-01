@@ -6,7 +6,9 @@ import {
 } from "@animedes/components/Layout"
 import { numberToString } from "@animedes/components/numberToString"
 import { SnackbarQueue } from "@animedes/components/Snackbar"
+// @boundaries-ignore source-exported private packages
 import { ClientMiddleware } from "@anitrove/a/prefetch"
+// @boundaries-ignore source-exported private packages
 import theme from "@anitrove/design/theme"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
@@ -40,7 +42,9 @@ const RelayEnvironment = RelayEnvironmentProvider as (props: {
 	environment: IEnvironment
 }) => ReactNode
 
+// @boundaries-ignore source-exported private packages
 import fonts from "@anitrove/design/fonts"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 
 import {

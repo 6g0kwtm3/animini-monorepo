@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { loadAssets } from "load-assets"
 
 const Markdown = {

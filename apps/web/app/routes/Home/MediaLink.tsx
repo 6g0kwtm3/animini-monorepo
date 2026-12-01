@@ -7,10 +7,15 @@ import {
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import * as design from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { utilities } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+// @boundaries-ignore source-exported private packages
 import { Box } from "@anitrove/unstyled/box"
 // console.log(R)
 import { ErrorBoundary } from "@sentry/react-router"

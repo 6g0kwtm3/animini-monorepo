@@ -7,11 +7,15 @@ import {
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
 import { stable } from "@animedes/react-stable"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import { state } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 // console.log(R)
 import { ErrorBoundary } from "@sentry/react-router"
+// @boundaries-ignore source-exported private packages
 import { Markdown, Html } from "markdown/Markdown"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"

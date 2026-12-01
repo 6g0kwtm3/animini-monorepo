@@ -1,4 +1,6 @@
+// @boundaries-ignore source-exported private packages
 import { utilities } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import fallback from "@anitrove/design/theme"
 import { useInsertionEffect } from "react"
 

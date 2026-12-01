@@ -43,6 +43,7 @@ function useOptimisticLocation() {
 	return location
 }
 
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import { useEffectEvent } from "react"
 

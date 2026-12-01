@@ -1,8 +1,11 @@
 import { numberToString } from "@animedes/components/numberToString"
 import * as Predicate from "@animedes/components/Predicate"
 import { list, navigation, searchView } from "@animedes/components/tailwind"
+// @boundaries-ignore source-exported private packages
 import { utilities } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import colors from "@anitrove/design/colors"
+// @boundaries-ignore source-exported private packages
 import fonts, { letterSpacing, pxToRem } from "@anitrove/design/fonts"
 import typography from "@tailwindcss/typography"
 import plugin from "tailwindcss/plugin"

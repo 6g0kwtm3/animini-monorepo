@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { type Properties, type RawStyles } from "@anitrove/unstyled"
 
 import fonts, { letterSpacing, pxToRem } from "./design-fonts.ts"

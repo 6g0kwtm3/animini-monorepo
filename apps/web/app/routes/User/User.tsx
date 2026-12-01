@@ -1,4 +1,5 @@
 import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"

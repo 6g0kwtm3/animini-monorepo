@@ -1,4 +1,6 @@
+// @boundaries-ignore source-exported private packages
 import { type Value, mapValue } from "@anitrove/unstyled/value"
+// @boundaries-ignore source-exported private packages
 import { numberToString } from "utilities"
 export * as utilities from "./design-utilities.ts"
 export * as tokens from "./design-tokens.ts"

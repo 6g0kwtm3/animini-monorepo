@@ -1,5 +1,6 @@
 import { numberToString } from "@animedes/components/numberToString"
 import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
 import ReactRelay from "react-relay"
 import { useSearchParams } from "react-router"

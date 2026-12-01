@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { print } from "@anitrove/unstyled"
 import { expect, it } from "vitest"
 

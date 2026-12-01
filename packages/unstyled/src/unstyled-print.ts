@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { numberOrStringToString } from "utilities"
 
 import type { Properties, RawStyles } from "./unstyled-cva.ts"

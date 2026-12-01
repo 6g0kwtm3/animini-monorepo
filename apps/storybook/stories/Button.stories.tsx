@@ -1,4 +1,6 @@
+// @boundaries-ignore source-exported private packages
 import { Box } from "@anitrove/unstyled/box"
+// @boundaries-ignore source-exported private packages
 import { button } from "m3-react/button"
 import { fn } from "storybook/test"
 

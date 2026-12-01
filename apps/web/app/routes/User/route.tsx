@@ -5,6 +5,7 @@ import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { Tabs, TabsPanel } from "@animedes/components/Tabs"
+// @boundaries-ignore source-exported private packages
 import { ExtraOutlet } from "extra-outlet"
 import { type ReactNode } from "react"
 import ReactRelay from "react-relay"
@@ -57,8 +58,11 @@ export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	return { routeNavUserQuery: data }
 }
 
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import * as design from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
 import * as Ariakit from "@ariakit/react"
 

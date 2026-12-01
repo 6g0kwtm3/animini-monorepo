@@ -51,6 +51,7 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
+// @boundaries-ignore source-exported private packages
 import { invariant } from "utilities"
 
 import {

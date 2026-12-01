@@ -7,6 +7,7 @@ import {
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
 import "temporal-polyfill-lite/global"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
 import ReactRelay from "react-relay"
 import { MediaCover } from "~/lib/entry/MediaCover"

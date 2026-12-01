@@ -1,8 +1,10 @@
 // @ts-check
 
+// @boundaries-ignore source-exported private packages
 import jsx from "eslint-plugin-jsx"
 import oxlint from "eslint-plugin-oxlint"
 import { default as reactPlugin } from "eslint-plugin-react"
+// @boundaries-ignore source-exported private packages
 import oxlintConfig from "oxlint-config/oxlintrc.json" with { type: "json" }
 
 /**

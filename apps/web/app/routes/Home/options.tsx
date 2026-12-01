@@ -1,4 +1,5 @@
 import * as Predicate from "@animedes/components/Predicate"
+// @boundaries-ignore source-exported private packages
 import { type Options } from "markdown/Markdown"
 import { matchPath } from "react-router"
 

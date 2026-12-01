@@ -5,7 +5,9 @@ import {
 	ListItemContentTitle,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import { usePrefetch } from "@anitrove/a/prefetch"
 import ReactRelay from "react-relay"
 

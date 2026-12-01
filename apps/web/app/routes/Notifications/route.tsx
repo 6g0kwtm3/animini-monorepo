@@ -8,7 +8,9 @@ import {
 	TooltipPlainContainer,
 	TooltipPlainTrigger,
 } from "@animedes/components/Tooltip"
+// @boundaries-ignore source-exported private packages
 import { media } from "@anitrove/design"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import { useTooltipStore } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"

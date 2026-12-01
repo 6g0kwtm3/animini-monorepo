@@ -8,7 +8,9 @@ import {
 } from "@animedes/components/List"
 import "temporal-polyfill-lite/global"
 import { numberToString } from "@animedes/components/numberToString"
+// @boundaries-ignore source-exported private packages
 import { A } from "@anitrove/a"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles } from "@anitrove/unstyled"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"

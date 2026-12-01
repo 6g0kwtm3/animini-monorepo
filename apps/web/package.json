@@ -72,6 +72,7 @@
 		"vite": "catalog:"
 	},
 	"devDependencies": {
+		"@animedes/utilities": "workspace:@animedes/utilities@*",
 		"@babel/preset-typescript": "catalog:",
 		"@graphql-eslint/eslint-plugin": "catalog:",
 		"@graphql-tools/mock": "catalog:",

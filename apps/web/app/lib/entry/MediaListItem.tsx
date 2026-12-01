@@ -8,7 +8,9 @@ import {
 } from "@animedes/components/List"
 import * as Predicate from "@animedes/components/Predicate"
 import { Skeleton } from "@animedes/components/Skeleton"
+// @boundaries-ignore source-exported private packages
 import { mergeStyles } from "@anitrove/unstyled"
+// @boundaries-ignore source-exported private packages
 import { Box } from "@anitrove/unstyled/box"
 import { CompositeItem, CompositeRow } from "@ariakit/react"
 import ReactRelay from "react-relay"

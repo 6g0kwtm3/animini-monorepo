@@ -16,6 +16,7 @@ import {
 	MenuListItem,
 	MenuTrigger,
 } from "@animedes/components/Menu"
+// @boundaries-ignore source-exported private packages
 import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { AnimatePresence } from "motion/react"
@@ -42,6 +43,7 @@ import type { Route } from "./+types/route"
 import type { ReactNode } from "react"
 import type { routeNavMediaQuery } from "~/gql/routeNavMediaQuery.graphql"
 const { graphql } = ReactRelay
+// @boundaries-ignore source-exported private packages
 import * as design from "@anitrove/design"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 

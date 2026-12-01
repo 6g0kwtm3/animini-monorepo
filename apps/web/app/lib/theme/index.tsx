@@ -1,4 +1,6 @@
+// @boundaries-ignore source-exported private packages
 import colors from "@anitrove/design/colors"
+// @boundaries-ignore source-exported private packages
 import { precompileStyles, type OutStyles } from "@anitrove/unstyled"
 import {
 	argbFromHex,

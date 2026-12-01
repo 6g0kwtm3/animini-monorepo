@@ -1,3 +1,4 @@
+// @boundaries-ignore source-exported private packages
 import { markdownToHtml } from "markdown"
 function numberToString(n: number): string {
 	return String(n)
