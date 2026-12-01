@@ -21,7 +21,7 @@
 		"stryker": "stryker run --incremental",
 		"knip": "knip --cache",
 		"boundaries": "turbo boundaries",
-		"oxlint": "oxlint -c ./node_modules/@animedes/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
+		"oxlint": "oxlint -c packages/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
 	},
 	"devDependencies": {
 		"@animedes/eslint-plugin-json": "workspace:@animedes/eslint-plugin-json@*",
