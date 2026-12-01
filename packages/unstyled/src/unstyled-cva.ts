@@ -1,4 +1,8 @@
-import { invariant, numberOrStringToString, numberToString } from "@animedes/utilities"
+import {
+	invariant,
+	numberOrStringToString,
+	numberToString,
+} from "@animedes/utilities"
 
 import { precompileStyles } from "./unstyled-print.ts"
 import { mapValue, type Value } from "./unstyled-value.ts"
