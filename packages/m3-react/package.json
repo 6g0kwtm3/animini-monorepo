@@ -5,8 +5,7 @@
 	"version": "0.0.0",
 	"type": "module",
 	"exports": {
-		"./button": "./src/m3-react-button.tsx",
-		"./list": "./src/m3-react-list.tsx"
+		"./button": "./src/m3-react-button.tsx"
 	},
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
