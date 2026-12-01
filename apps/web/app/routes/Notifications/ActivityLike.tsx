@@ -1,3 +1,5 @@
+import { A } from "@animedes/a"
+import "temporal-polyfill-lite/global"
 import {
 	ListItem,
 	ListItemContent,
@@ -6,10 +8,8 @@ import {
 	ListItemImg,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
-import "temporal-polyfill-lite/global"
 import { numberToString } from "@animedes/components/numberToString"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"
 import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"

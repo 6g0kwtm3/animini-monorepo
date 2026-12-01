@@ -38,7 +38,7 @@
 		"knip": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"oxlint-config": "workspace:@animedes/oxlint-config@*",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 		"tsrs": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:",
