@@ -1,4 +1,4 @@
-import { type Properties, type RawStyles } from "@anitrove/unstyled"
+import { type Properties, type RawStyles } from "@animedes/unstyled"
 
 import fonts, { letterSpacing, pxToRem } from "./design-fonts.ts"
 

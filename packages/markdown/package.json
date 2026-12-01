@@ -15,18 +15,18 @@
 	"peerDependencies": {
 		"@types/react": "catalog:",
 		"react-dom": "catalog:",
-		"react": "catalog:",
-		"@animedes/react-stable": "workspace:"
+		"react": "catalog:"
 	},
 	"dependencies": {
+		"@animedes/react-stable": "workspace:",
 		"@types/marked": "catalog:",
 		"dompurify": "catalog:",
 		"marked": "catalog:"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
-		"ts-config": "workspace:@animedes/ts-config@*"
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
 	}
 }
