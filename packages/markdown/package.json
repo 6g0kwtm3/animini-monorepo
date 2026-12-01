@@ -15,10 +15,10 @@
 	"peerDependencies": {
 		"@types/react": "catalog:",
 		"react-dom": "catalog:",
-		"react": "catalog:",
-		"@animedes/react-stable": "workspace:"
+		"react": "catalog:"
 	},
 	"dependencies": {
+		"@animedes/react-stable": "workspace:",
 		"@types/marked": "catalog:",
 		"dompurify": "catalog:",
 		"marked": "catalog:"
