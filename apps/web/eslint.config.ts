@@ -1,8 +1,8 @@
-// @ts-check
-import * as graphql from "@graphql-eslint/eslint-plugin"
 import base from "@animedes/eslint-config"
 import react from "@animedes/eslint-config-react"
 import relay from "@animedes/eslint-plugin-relay"
+// @ts-check
+import * as graphql from "@graphql-eslint/eslint-plugin"
 
 import graphQLConfig from "./graphql.config.js"
 

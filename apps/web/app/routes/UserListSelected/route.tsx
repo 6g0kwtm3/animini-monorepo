@@ -3,11 +3,11 @@ import { Card } from "@animedes/components/Card"
 import { List } from "@animedes/components/List"
 // import {} from 'glob'
 import { Loading, Skeleton } from "@animedes/components/Skeleton"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
 import { precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
 import { Suspense, useMemo, useState } from "react"
 import ReactRelay from "react-relay"
 import {
