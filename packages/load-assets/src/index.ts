@@ -1,4 +1,4 @@
-import { markdownToHtml } from "markdown"
+import { markdownToHtml } from "@animedes/markdown"
 function numberToString(n: number): string {
 	return String(n)
 }
