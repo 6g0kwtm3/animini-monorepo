@@ -58,9 +58,7 @@
 			"cache": false
 		}
 	},
-	"boundaries": {
-		"implicitDependencies": ["~", "~icons"]
-	},
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"futureFlags": {
 		"affectedUsingTaskInputs": true,
 		"githubActionsRemoteBaseRefFallback": true,
