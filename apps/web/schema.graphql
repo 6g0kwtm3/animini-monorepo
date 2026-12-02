@@ -845,6 +845,11 @@ type CharacterSubmission {
 	categories: [CharacterStaffSubmissionCategory]
 
 	"""
+	Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+	"""
+	clearedFields: [String]
+
+	"""
 	Character that the submission is referencing
 	"""
 	character: Character
@@ -1092,6 +1097,81 @@ type FollowingNotification {
 
 	"""
 	The id of the user who followed the authenticated user
+	"""
+	userId: Int!
+}
+
+"""
+Notification for when a user asks to follow the authenticated user
+"""
+type FollowRequestNotification {
+	"""
+	The notification context text
+	"""
+	context: String
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	If the request is still waiting for an answer
+	"""
+	pending: Boolean
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+
+	"""
+	The user who sent the request
+	"""
+	user: User
+
+	"""
+	The id of the user who sent the request
+	"""
+	userId: Int!
+}
+
+"""
+Notification for when a user accepts the authenticated user's request to follow them
+"""
+type FollowRequestAcceptedNotification {
+	"""
+	The notification context text
+	"""
+	context: String
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+
+	"""
+	The user who accepted the request
+	"""
+	user: User
+
+	"""
+	The id of the user who accepted the request
 	"""
 	userId: Int!
 }
@@ -1557,6 +1637,8 @@ type InternalPage {
 		"""
 		userId: Int!
 	): [User]
+	followRequests: [User]
+	sentFollowRequests: [User]
 	likes(
 		"""
 		The id of the likeable type
@@ -4751,6 +4833,36 @@ enum ModRole {
 
 type Mutation {
 	"""
+	Let a user who asked to follow the authenticated user follow them
+	"""
+	ApproveFollowRequest(
+		"""
+		The id of the user who sent the request
+		"""
+		userId: Int
+	): User
+
+	"""
+	Withdraw the authenticated user's pending request to follow a user
+	"""
+	CancelFollowRequest(
+		"""
+		The id of the user the request was sent to
+		"""
+		userId: Int
+	): User
+
+	"""
+	Turn down a user's request to follow the authenticated user. They are not told.
+	"""
+	DeclineFollowRequest(
+		"""
+		The id of the user who sent the request
+		"""
+		userId: Int
+	): User
+
+	"""
 	Delete an activity item of the authenticated users
 	"""
 	DeleteActivity(
@@ -5649,6 +5761,8 @@ union NotificationUnion =
 	| AiringNotification
 	| CharacterSubmissionUpdateNotification
 	| FollowingNotification
+	| FollowRequestAcceptedNotification
+	| FollowRequestNotification
 	| MediaDataChangeNotification
 	| MediaDeletionNotification
 	| MediaMergeNotification
@@ -5966,6 +6080,8 @@ type Page {
 		"""
 		userId: Int!
 	): [User]
+	followRequests: [User]
+	sentFollowRequests: [User]
 	likes(
 		"""
 		The id of the likeable type
@@ -8098,6 +8214,16 @@ type Query {
 	): User
 
 	"""
+	Follow request query
+	"""
+	FollowRequest: User
+
+	"""
+	Follow requests sent by the authenticated user
+	"""
+	SentFollowRequest: User
+
+	"""
 	Notification query
 	"""
 	Notification(
@@ -9313,6 +9439,11 @@ type StaffSubmission {
 	Filter categories the submission falls into
 	"""
 	categories: [CharacterStaffSubmissionCategory]
+
+	"""
+	Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+	"""
+	clearedFields: [String]
 	createdAt: Int
 
 	"""
@@ -10231,6 +10362,16 @@ type User {
 	If the authenticated user if following this user
 	"""
 	isFollowing: Boolean
+
+	"""
+	If the authenticated user has a pending request to follow this user
+	"""
+	isFollowRequested: Boolean
+
+	"""
+	If the user's privacy setting hides their profile from the authenticated user
+	"""
+	isLocked: Boolean
 
 	"""
 	The user's media list options

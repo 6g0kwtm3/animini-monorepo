@@ -1,5 +1,5 @@
-import { media, tokens, utilities } from "@anitrove/design"
-import { create } from "@anitrove/unstyled"
+import { media, tokens, utilities } from "@animedes/design"
+import { create } from "@animedes/unstyled"
 
 export const styles = create({
 	item: {

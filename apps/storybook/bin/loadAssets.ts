@@ -1,4 +1,4 @@
-import { loadAssets } from "load-assets"
+import { loadAssets } from "@animedes/load-assets"
 
 const Markdown = {
 	Snapshot2: `~~~ <a>♡</a> Thanks for the nom @Hameru <a>♡</a> ~~~ img5220(https://64.media.tumblr.com/239e6c321abd74a2ec82ebba16f5f3e4/1b1fba3fd0ed9fd6-85/s2048x3072/c64752be42acebe6b50ef8f0923479fe46d43a1a.png)

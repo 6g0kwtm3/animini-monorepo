@@ -1,11 +1,11 @@
 // @ts-check
 
 import eslintPluginJson from "@animedes/eslint-plugin-json"
+import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "json" }
 import eslint from "@eslint/js"
 import oxlint from "eslint-plugin-oxlint"
 import perfectionist from "eslint-plugin-perfectionist"
 import turbo from "eslint-plugin-turbo"
-import oxlintConfig from "oxlint-config" with { type: "json" }
 import path from "path"
 import tseslint from "typescript-eslint"
 

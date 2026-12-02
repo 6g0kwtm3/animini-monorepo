@@ -24,10 +24,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-deploy-sentry:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy-sentry
+      os: linux
+
   deploy-sentry:
     timeout-minutes: 10
     name: Deploy Sentry
-    runs-on: ubuntu-latest
+    needs: relay-deploy-sentry
+    runs-on: ${{ needs.relay-deploy-sentry.outputs.runner }}
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
@@ -61,7 +69,7 @@ jobs:
 
       - name: Create Sentry release
         if: steps.affected-build.outcome == 'failure'
-        uses: getsentry/action-release@d55c8c3b7375607e972b710f12926b676d89d7d2 # v3.8.0
+        uses: getsentry/action-release@2e505a70ff06dac263413242aa3617fec90134e5 # v3.9.1
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -69,10 +77,19 @@ jobs:
         with:
           environment: ${{ github.ref_name != github.event.repository.default_branch && 'preview' || 'production' }}
           sourcemaps: apps/web/dist
+
+  relay-deploy:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy
+      os: linux
+
   deploy:
     timeout-minutes: 10
     name: Deploy Cloudflare Pages
-    runs-on: ubuntu-latest
+    needs: relay-deploy
+    runs-on: ${{ needs.relay-deploy.outputs.runner }}
     environment:
       url: ${{ steps.deploy.outputs.url }}
       name: ${{ github.ref_name != github.event.repository.default_branch && 'web-preview' || 'web-production' }}
@@ -117,11 +134,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
-
+  relay-deploy-flags:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy-flags
+      os: linux
   deploy-flags:
     timeout-minutes: 10
     name: Deploy Flags
-    runs-on: ubuntu-latest
+    needs: relay-deploy-flags
+    runs-on: ${{ needs.relay-deploy-flags.outputs.runner }}
     environment:
       url: ${{ steps.deploy.outputs.url }}
       name: ${{ github.ref_name != github.event.repository.default_branch && 'flags-preview' || 'flags-production' }}
@@ -172,10 +195,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
-
+  relay-stryker:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-stryker
+      os: linux
   stryker:
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    needs: relay-stryker
+    runs-on: ${{ needs.relay-stryker.outputs.runner }}
     name: Coverage
     steps:
       - name: Install Socket Firewall
@@ -212,7 +241,12 @@ jobs:
         run: pnpm exec turbo stryker
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
-
+  relay-bundlewatch:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-bundlewatch
+      os: linux
   bundlewatch:
     # RelativeCI's org quota is exceeded ("The organization quota exceeded the limit")
     # and the action fails on every recent run. Keep the job running and visible,
@@ -220,8 +254,8 @@ jobs:
     # Remove once RelativeCI's organization quota is restored.
     continue-on-error: true
     timeout-minutes: 10
-    runs-on: ubuntu-latest
-
+    needs: relay-bundlewatch
+    runs-on: ${{ needs.relay-bundlewatch.outputs.runner }}
     name: Bundlewatch
     steps:
       - name: Install Socket Firewall
@@ -261,8 +295,35 @@ jobs:
           key: ${{ secrets.RELATIVE_CI_KEY }}
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
 
+  relay-test-e2e-linux-web:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: linux
+  relay-test-e2e-linux-electron:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: linux
+  relay-test-e2e-macos:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: macos
+  relay-test-e2e-windows:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: windows
   test-e2e:
-    timeout-minutes: 15
+    needs:
+      [
+        relay-test-e2e-linux-web,
+        relay-test-e2e-linux-electron,
+        relay-test-e2e-macos,
+        relay-test-e2e-windows,
+      ]
+    timeout-minutes: 30
     name: Test E2E
     strategy:
       fail-fast: false
@@ -275,7 +336,7 @@ jobs:
           - os: windows-latest
             project: electron
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ case(matrix.os == 'windows-latest', needs.relay-test-e2e-windows.outputs.runner, matrix.os == 'macos-latest', needs.relay-test-e2e-macos.outputs.runner, matrix.project == 'electron', needs.relay-test-e2e-linux-electron.outputs.runner, needs.relay-test-e2e-linux-web.outputs.runner) }}
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
@@ -306,7 +367,7 @@ jobs:
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'
         uses: $/.github/actions/playwright-install
-        timeout-minutes: 5
+        timeout-minutes: 10
         with:
           with-deps: ${{ steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch }}
 
