@@ -156,3 +156,13 @@ test("is silent when target is a ReadonlyArray (safe variance)", async () => {
 		animals = dogs;
 	`)
 })
+
+// --- Source element type is never (empty array) ----------------------------
+
+test("is silent when the source is never[] (sound widening)", async () => {
+	await valid(`
+		interface Animal { name: string }
+		const empty: never[] = [];
+		const animals: Animal[] = empty;
+	`)
+})

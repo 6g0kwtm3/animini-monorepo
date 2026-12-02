@@ -18,12 +18,12 @@ export const rule: RuleModule<string> = {
 				"Detect unsound mutable array covariance (e.g. `Dog[]` → `Animal[]`)",
 		},
 		schema: [],
+		defaultOptions: [],
 		messages: {
 			unsound:
 				'Possible unsound array covariance: assigning a mutable array of "{{from}}[]" to "{{to}}[]" is unsafe. Use `readonly` arrays or clone/map.',
 		},
 	},
-	defaultOptions: [],
 	create(context: RuleContext<string, []>) {
 		const services = ESLintUtils.getParserServices(context)
 		const checker = services.program.getTypeChecker()
@@ -33,14 +33,18 @@ export const rule: RuleModule<string> = {
 		}
 
 		function getArrayElementType(t: ts.Type): null | ts.Type {
-			// TypeScript's internal checker API handles non-Object types by returning an empty array; we check for that and fall back to the fallback inspection. For Array<T>/ReadonlyArray<T>/<tuple>, getTypeArguments returns [element]. We trust this path when we've confirmed t is a Type (not nullish) from earlier filtering — it's safe here in all rule paths since `getTypeAtLocation` never emits undefined or object-flags-less Types.
-			const args = checker.getTypeArguments(t) as [] | ts.Type[] // cast to satisfy TS, runtime behavior matches the guard logic below
+			// Only array-like types (Array/ReadonlyArray/tuple) carry a single
+			// element type; anything else (Promise, plain objects, unions, ...)
+			// must be treated as "no array" rather than misread as an array.
+			if (!checker.isArrayType(t) && !checker.isTupleType(t)) return null
+			const args = checker.getTypeArguments(t as ts.TypeReference) as
+				| []
+				| ts.Type[]
 			if (args.length === 1 && args[0]) return args[0]
 			return null
 		}
 
 		function isReadonlyArrayType(t: ts.Type): boolean {
-			if (!t) return false
 			const sym = t.getSymbol()
 			if (!sym) return false
 			const name = checker.symbolToString(sym)
@@ -51,7 +55,6 @@ export const rule: RuleModule<string> = {
 			fnNode: TSESTree.Node
 		): ts.Type | undefined {
 			const fnType = getType(fnNode)
-			if (!fnType) return undefined
 			// function-like: pick the call signature and resolve its return type
 			const sigs = fnType.getCallSignatures()
 			const sig = sigs[0]
@@ -68,15 +71,21 @@ export const rule: RuleModule<string> = {
 				|| toNode.type === AST_NODE_TYPES.MethodDefinition
 					? getReturnTypeForFunctionNode(toNode)
 					: getType(toNode)
-			if (!fromType || !toType) return
+			if (!toType) return
 
 			const fromElem = getArrayElementType(fromType)
 			const toElem = getArrayElementType(toType)
 			if (!fromElem || !toElem) return
 
-			// identical element types -> ok
-			if (checker.typeToString(fromElem) === checker.typeToString(toElem))
+			// interchangeable element types -> ok
+			if (
+				checker.isTypeAssignableTo(fromElem, toElem)
+				&& checker.isTypeAssignableTo(toElem, fromElem)
+			)
 				return
+
+			// source has no elements (e.g. `never[]`) -> widening is sound
+			if (checker.typeToString(fromElem) === "never") return
 
 			// source assignable to target?
 			if (!checker.isTypeAssignableTo(fromType, toType)) return
@@ -99,7 +108,7 @@ export const rule: RuleModule<string> = {
 				checkPair(node.right, node.left)
 			},
 			VariableDeclarator(node: TSESTree.VariableDeclarator) {
-				if (node.init && node.id) checkPair(node.init, node.id)
+				if (node.init) checkPair(node.init, node.id)
 			},
 			CallExpression(node: TSESTree.CallExpression) {
 				const tsNode = services.esTreeNodeToTSNodeMap.get(node)
@@ -110,7 +119,9 @@ export const rule: RuleModule<string> = {
 					if (!param) return
 					const decl = param.valueDeclaration
 					if (!decl) return
-					const est = services.tsNodeToESTreeNodeMap.get(decl)
+					const est = services.tsNodeToESTreeNodeMap.get(decl) as
+						| TSESTree.Node
+						| undefined
 					if (est) checkPair(arg, est)
 				})
 			},
@@ -118,7 +129,8 @@ export const rule: RuleModule<string> = {
 				if (!node.argument) return
 				const ancestors = context.sourceCode.getAncestors(node)
 				for (let i = ancestors.length - 1; i >= 0; i--) {
-					const a = ancestors[i]!
+					const a = ancestors[i]
+					if (!a) continue
 					if (
 						a.type === AST_NODE_TYPES.FunctionDeclaration
 						|| a.type === AST_NODE_TYPES.FunctionExpression
