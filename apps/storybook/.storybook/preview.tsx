@@ -1,5 +1,5 @@
-import { utilities } from "@anitrove/design"
-import fallback from "@anitrove/design/theme"
+import { utilities } from "@animedes/design"
+import fallback from "@animedes/design/theme"
 import { useInsertionEffect } from "react"
 
 import type { Preview } from "@storybook/react-vite"

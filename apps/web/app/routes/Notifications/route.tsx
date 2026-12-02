@@ -8,8 +8,8 @@ import {
 	TooltipPlainContainer,
 	TooltipPlainTrigger,
 } from "@animedes/components/Tooltip"
-import { media } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { media } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { useTooltipStore } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import ReactRelay from "react-relay"
