@@ -1,6 +1,8 @@
 // @ts-check
-/// <reference path="./eslint-typegen.d.ts" />
-import base from "eslint-config/base"
-import typegen from "eslint-typegen"
 
-export default typegen([...base])
+import base from "@animedes/eslint-config"
+
+import type { Linter } from "eslint"
+
+const config: Linter.Config[] = [...base]
+export default config

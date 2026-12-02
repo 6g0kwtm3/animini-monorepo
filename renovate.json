@@ -1,22 +1,39 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"configMigration": true,
+	"labels": ["dependencies"],
 	"extends": [
-		"config:recommended",
-		":pinDevDependencies",
-		":pinDependencies",
-		":automergePatch"
+		"config:best-practices",
+		"group:allNonMajor",
+		"group:allDigest",
+		":pinAllExceptPeerDependencies",
+		":automergeStableNonMajor",
+		"schedule:daily",
+		":separateMultipleMajorReleases",
+		":enableVulnerabilityAlerts"
 	],
-	"lockFileMaintenance": { "enabled": true, "automerge": true },
 	"packageRules": [
 		{ "matchPackageNames": ["/relay/"], "groupName": "relay" },
-		{ "matchPackageNames": ["/oxlint/"], "groupName": "oxlint" },
-		{ "matchDepTypes": ["devDependencies", "action"], "automerge": true },
 		{
+			"groupName": "digests",
 			"matchDepTypes": ["action"],
 			"matchUpdateTypes": ["digest"],
 			"automerge": false
-		}
+		},
+		{ "groupName": "build", "extends": ["packages:vite"] },
+		{ "groupName": "test", "extends": ["packages:test"] },
+		{ "groupName": "eslint", "matchPackageNames": ["/eslint/"] },
+		{ "groupName": "oxlint", "matchPackageNames": ["/oxlint/"] },
+		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] },
+		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] }
 	],
-	"automergeType": "branch"
+	"lockFileMaintenance": { "automerge": true },
+	"automergeType": "branch",
+	"ignoreDeps": [
+		// pinnned
+		"@types/marked",
+		"marked",
+		// TODO: update
+		"dompurify",
+		"unplugin-macros"
+	]
 }

@@ -1,40 +1,101 @@
 /**
  * Copyright (c) Facebook, Inc. and its affiliates.
  *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of https://github.com/relayjs/eslint-plugin-relay.
+ * This source code is licensed under the MIT license found in the LICENSE file
+ * in the root directory of https://github.com/relayjs/eslint-plugin-relay.
  */
 
-import type { Rule } from "eslint"
-import type * as ESTree from "estree"
-import {
-	OperationTypeNode,
-	visit,
-	type DocumentNode,
-	type NameNode,
-} from "graphql"
+import { Kind, OperationTypeNode, visit, type DocumentNode } from "graphql"
+
 import {
 	getGraphQLAST,
 	getLoc,
 	hasPrecedingEslintDisableComment,
 	isGraphQLTemplate,
 	type GraphqlTemplateExpression,
+	type NodeWithLoc,
 } from "./utils"
+
+import type { Rule } from "eslint"
+import type * as ESTree from "estree"
 
 const ESLINT_DISABLE_COMMENT =
 	" eslint-disable-next-line eslint-plugin-relay/unused-fields"
 
 function getGraphQLFieldNames(graphQLAst: DocumentNode) {
-	const fieldNames: Record<string, NameNode> = {}
+	const fieldNames: Record<string, NodeWithLoc> = {}
 
 	visit(graphQLAst, {
+		FragmentSpread(node) {
+			// TODO: Ignore fragment spreads that are direct children of query as used in mutation or query definitions.
+			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
+				return false
+			}
+
+			const aliasDirective = node.directives?.find(
+				(directive) => directive.name.value === "alias"
+			)
+			if (aliasDirective == null) {
+				return false
+			}
+			const asArgument = aliasDirective.arguments?.find(
+				(argument) => argument.name.value === "as"
+			)
+
+			const nameNode =
+				asArgument?.value.kind === Kind.STRING ? asArgument.value : node.name
+
+			if (!nameNode.loc) {
+				throw new Error(
+					"Expected GraphQL AST node to have location information"
+				)
+			}
+
+			fieldNames[nameNode.value] = { loc: nameNode.loc }
+		},
+		InlineFragment(node) {
+			// TODO: Ignore inline fragments that are direct children of query as used in mutation or query definitions.
+			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
+				return false
+			}
+
+			const aliasDirective = node.directives?.find(
+				(directive) => directive.name.value === "alias"
+			)
+			if (aliasDirective == null) {
+				return
+			}
+			const asArgument = aliasDirective.arguments?.find(
+				(argument) => argument.name.value === "as"
+			)
+
+			if (asArgument?.value.kind !== Kind.STRING) {
+				// relay compiler error
+				return
+			}
+
+			const nameNode = asArgument.value
+
+			if (!nameNode.loc) {
+				throw new Error(
+					"Expected GraphQL AST node to have location information"
+				)
+			}
+
+			fieldNames[nameNode.value] = { loc: nameNode.loc }
+		},
 		Field(node) {
 			// TODO: Ignore fields that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
 				return false
 			}
 			const nameNode = node.alias ?? node.name
-			fieldNames[nameNode.value] = nameNode
+			if (!nameNode.loc) {
+				throw new Error(
+					"Expected GraphQL AST node to have location information"
+				)
+			}
+			fieldNames[nameNode.value] = { loc: nameNode.loc }
 		},
 		OperationDefinition(node) {
 			if (
@@ -53,21 +114,21 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 function isStringNode(
 	node: ESTree.Expression | ESTree.SpreadElement | null | undefined
 ): node is ESTree.SimpleLiteral {
-	return node != null && node.type === "Literal"
+	return node?.type === "Literal"
 }
 
 function isPageInfoField(field: string) {
 	switch (field) {
-		case "pageInfo":
-		case "page_info":
-		case "hasNextPage":
-		case "has_next_page":
-		case "hasPreviousPage":
-		case "has_previous_page":
-		case "startCursor":
-		case "start_cursor":
-		case "endCursor":
 		case "end_cursor":
+		case "endCursor":
+		case "has_next_page":
+		case "has_previous_page":
+		case "hasNextPage":
+		case "hasPreviousPage":
+		case "page_info":
+		case "pageInfo":
+		case "start_cursor":
+		case "startCursor":
 			return true
 		default:
 			return false
@@ -85,7 +146,7 @@ export const rule: Rule.RuleModule = {
 			// The `getByPath` utility accesses nested fields in the form
 			// `getByPath(thing, ['field', 'nestedField'])`.
 			const pathArg = node.arguments[1]
-			if (!pathArg || pathArg.type !== "ArrayExpression") {
+			if (pathArg?.type !== "ArrayExpression") {
 				return
 			}
 			pathArg.elements.forEach((element) => {
@@ -113,12 +174,12 @@ export const rule: Rule.RuleModule = {
 		}
 
 		return {
-			Program(_node) {
+			Program() {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
 				templateLiterals = []
 			},
-			"Program:exit"(_node) {
+			"Program:exit"() {
 				templateLiterals.forEach((templateLiteral) => {
 					const graphQLAst = getGraphQLAST(templateLiteral)
 					if (!graphQLAst) {
@@ -129,13 +190,14 @@ export const rule: Rule.RuleModule = {
 					const queriedFields = getGraphQLFieldNames(graphQLAst)
 					for (const field in queriedFields) {
 						if (
-							queriedFields[field] != undefined
+							queriedFields[field] != null
 							&& !foundMemberAccesses.has(field)
 							&& !isPageInfoField(field)
 							// Do not warn for unused __typename which can be a workaround
 							// when only interested in existence of an object.
 							&& field !== "__typename"
 							&& field !== "id"
+							&& field !== "__id"
 						) {
 							context.report({
 								node: templateLiteral,
@@ -154,11 +216,11 @@ export const rule: Rule.RuleModule = {
 					return
 				}
 				switch (node.callee.name) {
-					case "getByPath":
-						visitGetByPathCall(node)
-						break
 					case "dotAccess":
 						visitDotAccessCall(node)
+						break
+					case "getByPath":
+						visitGetByPathCall(node)
 						break
 				}
 			},
@@ -188,7 +250,7 @@ export const rule: Rule.RuleModule = {
 					currentMethod.push(node.key.name)
 				}
 			},
-			"MethodDefinition:exit"(_node) {
+			"MethodDefinition:exit"() {
 				currentMethod.pop()
 			},
 		}

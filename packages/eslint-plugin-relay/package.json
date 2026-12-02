@@ -1,29 +1,31 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "eslint-plugin-relay",
+	"name": "@animedes/eslint-plugin-relay",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
-		"lint": "eslint --cache . --fix",
-		"oxlint": "oxlint -c ./node_modules/oxlint-config/oxlintrc.json --fix",
-		"check": "tsc --noEmit"
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
+	},
+	"dependencies": {
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
 	},
 	"peerDependencies": {
-		"graphql": "16.11.0"
+		"@eslint/core": "*",
+		"@graphql-eslint/eslint-plugin": "catalog:",
+		"eslint": "catalog:",
+		"graphql": "catalog:"
 	},
 	"devDependencies": {
-		"@types/estree": "1.0.7",
-		"@typescript-eslint/parser": "8.32.0",
-		"eslint": "9.26.0",
-		"eslint-config": "workspace:*",
-		"eslint-typegen": "2.1.0",
-		"eslint-vitest-rule-tester": "2.2.0",
-		"oxlint-config": "workspace:*",
-		"ts-config": "workspace:^",
-		"tsx": "4.19.4",
-		"vitest": "3.1.3"
+		"@graphql-eslint/eslint-plugin": "catalog:",
+		"@types/estree": "catalog:",
+		"@types/node": "catalog:",
+		"@typescript-eslint/parser": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"eslint-vitest-rule-tester": "catalog:",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"vitest": "catalog:"
 	}
 }

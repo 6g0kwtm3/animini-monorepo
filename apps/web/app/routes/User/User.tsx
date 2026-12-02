@@ -1,47 +1,46 @@
-import type { ComponentProps, ReactNode } from "react"
-
+import { A } from "@animedes/a"
+import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"
 import { route_user, route_user_list } from "~/lib/route"
 
-import { A } from "a"
-import ReactRelay from "react-relay"
-import { TabsList, TabsListItem } from "~/components/Tabs"
+import type { ComponentProps, ReactNode } from "react"
 import type { User_user$key } from "~/gql/User_user.graphql"
 
 const { graphql } = ReactRelay
-
-const User_user = graphql`
-	fragment User_user on User {
-		id
-		name
-		bannerImage
-		avatar {
-			large
-			medium
-		}
-	}
-`
 
 interface UserProps extends ComponentProps<"div"> {
 	user: User_user$key
 }
 
 export function User({ user, ...props }: UserProps): ReactNode {
-	const data = useFragment(User_user, user)
+	const data = useFragment(
+		graphql`
+			fragment User_user on User @throwOnFieldError {
+				name
+				bannerImage
+				avatar {
+					large
+					medium
+				}
+			}
+		`,
+		user
+	)
 	const src = data.avatar?.large ?? data.avatar?.medium
 
 	return (
 		<>
 			<div className="" {...props}>
 				<div className="grid overflow-hidden rounded-xl">
-					{data.bannerImage && (
+					{data.bannerImage ? (
 						<img
 							src={data.bannerImage}
 							alt=""
 							className="col-start-1 row-start-1 object-cover"
 						/>
-					)}
-					{data.avatar && src && (
+					) : null}
+					{data.avatar && src ? (
 						<img
 							src={src}
 							alt=""
@@ -52,7 +51,7 @@ export function User({ user, ...props }: UserProps): ReactNode {
 									: undefined
 							}
 						/>
-					)}
+					) : null}
 				</div>
 				{/* <div>
 				<Ariakit.Heading className="truncate text-headline-lg">

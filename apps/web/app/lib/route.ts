@@ -1,24 +1,18 @@
-import { numberToString } from "./numberToString"
-
-interface Path {
-	pathname: Pathname
-	hash: Hash
-	search: SearchParams
-}
+import { numberToString } from "@animedes/components/numberToString"
 
 type SearchParams = `?${string}`
 type Hash = `#${string}`
 
 type Pathname =
 	| `/`
-	| `/media/${string}`
-	| `/media/${string}/edit`
-	| `/user/${string}`
-	| `/user/${string}/${"animelist" | "mangalist"}`
-	| `/user/${string}/${"animelist" | "mangalist"}/${string}`
 	| `/login`
+	| `/media/${string}/edit`
+	| `/media/${string}`
+	| `/user/${string}/${"animelist" | "mangalist"}/${string}`
+	| `/user/${string}/${"animelist" | "mangalist"}`
+	| `/user/${string}`
 
-type Route = `${Pathname | ""}${SearchParams | ""}${Hash | ""}`
+type Route = `${"" | Pathname}${"" | SearchParams}${"" | Hash}`
 
 export function route_media({ id }: { id: number }): `/media/${string}` {
 	return `/media/${numberToString(id)}` satisfies Route
@@ -39,16 +33,16 @@ export function route_user({
 }
 
 export function route_user_list(params: {
-	userName: string
 	typelist: "animelist" | "mangalist"
+	userName: string
 }): `/user/${string}/animelist` | `/user/${string}/mangalist` {
 	return `${route_user(params)}/${params.typelist}` satisfies Route
 }
-
+// oxlint-disable-next-line no-unused-vars
 function route_user_list_selected(params: {
-	userName: string
-	typelist: "animelist" | "mangalist"
 	selected: string
+	typelist: "animelist" | "mangalist"
+	userName: string
 }):
 	| `/user/${string}/animelist/${string}`
 	| `/user/${string}/mangalist/${string}` {

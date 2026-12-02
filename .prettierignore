@@ -1,7 +1,0 @@
-**/gql
-pnpm-lock.yaml
-worker-configuration.d.ts
-eslint-typegen.d.ts
-**/.react-router
-**/.tsup
-**/dist

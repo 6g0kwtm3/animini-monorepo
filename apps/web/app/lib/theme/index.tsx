@@ -1,3 +1,5 @@
+import colors from "@animedes/design/colors"
+import { precompileStyles, type OutStyles } from "@animedes/unstyled"
 import {
 	argbFromHex,
 	blueFromArgb,
@@ -8,59 +10,57 @@ import {
 	redFromArgb,
 	SchemeTonalSpot,
 } from "@material/material-color-utilities"
+
 import type { CSSProperties } from "react"
 
-import colors from "~/../colors.json"
-
-export type Theme = CSSProperties
+export type Theme = OutStyles
 
 const {
 	contentAccentToneDelta: _contentAccentToneDelta,
-	// eslint-disable-next-line @typescript-eslint/unbound-method
-	highestSurface: _highestSurface,
 	prototype: _prototype,
 	...rest
 } = MaterialDynamicColors
 
 const dynamicColors: Record<string, DynamicColor> = rest
 
-export function getThemeFromHex(hex: string): CSSProperties {
+export function getThemeFromHex(hex: string): Theme {
 	const main = Hct.fromInt(argbFromHex(hex))
 
-	return Object.fromEntries(
-		Object.keys(colors.light).flatMap((key) => {
-			const color = key.replaceAll(/-([a-z])/g, (_, l: string) =>
-				l.toUpperCase()
-			)
-
-			const dynamicColor = dynamicColors[color]
-			if (!dynamicColor) {
-				console.warn(`Unknown color ${color}`)
-				return []
-			}
-
-			return (
+	return precompileStyles(
+		Object.fromEntries(
+			(
 				[
 					["standard", 0],
 					["high", 0.35],
 				] as const
-			).flatMap(([contrast, contrastLevel]) => {
+			).flatMap(([contrast, contrastLevel]): readonly [string, string][] => {
 				return (
 					[
 						["light", false],
 						["dark", true],
 					] as const
-				).map(([theme, isDark]) => {
+				).flatMap(([theme, isDark]): readonly [string, string][] => {
 					const spot = new SchemeTonalSpot(main, isDark, contrastLevel)
 
-					return [
-						`--${key}-${theme}-${contrast}`,
-						formatArgb(dynamicColor.getArgb(spot)),
-					]
+					return Object.keys(colors.light).map((key): [string, string] => {
+						const color = key.replaceAll(/-([a-z])/g, (_, l: string) =>
+							l.toUpperCase()
+						)
+
+						const dynamicColor = dynamicColors[color]
+						if (!dynamicColor) {
+							throw new Error(`Unknown color ${color}`)
+						}
+
+						return [
+							`--${key}-${theme}-${contrast}`,
+							formatArgb(dynamicColor.getArgb(spot)),
+						]
+					})
 				})
 			})
-		})
-	) satisfies CSSProperties
+		) satisfies CSSProperties
+	)
 
 	// return light
 }

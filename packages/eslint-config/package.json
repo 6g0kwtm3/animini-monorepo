@@ -1,31 +1,26 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "eslint-config",
+	"name": "@animedes/eslint-config",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"dependencies": {
-		"@eslint/js": "9.26.0",
-		"eslint": "9.26.0",
-		"eslint-plugin-oxlint": "0.16.10",
-		"eslint-plugin-react": "7.37.5",
-		"eslint-plugin-react-compiler": "beta",
-		"eslint-plugin-react-hooks": "6.0.0-rc1",
-		"eslint-plugin-react-refresh": "0.4.20",
-		"eslint-plugin-turbo": "2.5.3",
-		"eslint-typegen": "2.1.0",
-		"oxlint-config": "workspace:*",
-		"typescript-eslint": "8.32.0"
+		"@animedes/eslint-plugin-json": "workspace:@animedes/eslint-plugin-json@*",
+		"@eslint/js": "catalog:",
+		"@eslint/json": "catalog:",
+		"eslint-plugin-oxlint": "catalog:",
+		"eslint-plugin-perfectionist": "catalog:",
+		"eslint-plugin-turbo": "catalog:",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
+		"typescript-eslint": "catalog:"
 	},
-	"devDependencies": {},
+	"peerDependencies": {
+		"eslint": "catalog:"
+	},
 	"exports": {
-		"./base": {
+		".": {
 			"types": "./types.d.ts",
-			"default": "./src/base/eslint.config.ts"
-		},
-		"./react": {
-			"types": "./types.d.ts",
-			"default": "./src/react/eslint.config.ts"
+			"default": "./src/eslint.config.ts"
 		}
 	}
 }

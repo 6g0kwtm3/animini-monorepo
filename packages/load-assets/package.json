@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@animedes/load-assets",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
+	},
+	"peerDependencies": {
+		"@types/react": "catalog:",
+		"react": "catalog:",
+		"react-router": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"eslint": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"typescript": "catalog:"
+	},
+	"dependencies": {
+		"@animedes/markdown": "workspace:@animedes/markdown@*"
+	}
+}

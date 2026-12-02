@@ -1,47 +1,27 @@
-import type { MetaFunction } from "react-router"
-
-import { ErrorBoundary } from "@sentry/react"
-import type { ReactNode } from "react"
-import ReactRelay from "react-relay"
-import { Card } from "~/components/Card"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import {
-	List,
-	ListItem,
-	ListItemContent,
-	ListItemContentSubtitle as ListItemSubtitle,
-	ListItemContentTitle as ListItemTitle,
-} from "~/components/List"
-
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 // console.log(R)
-
-import { A } from "a"
-import { Markdown } from "markdown"
-import type { routeNavFeedQuery } from "~/gql/routeNavFeedQuery.graphql"
+import { Composite, CompositeItem, useCompositeStore } from "@ariakit/react"
+import { useId, type ReactNode } from "react"
+import ReactRelay from "react-relay"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+
+import { TextActivity } from "./TextActivity"
+
 import type { Route } from "./+types/route"
-import { options } from "./options"
+import type { routeNavFeedQuery } from "~/gql/routeNavFeedQuery.graphql"
 const { graphql } = ReactRelay
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	const page = args.context.get(loadQuery)<routeNavFeedQuery>(
 		graphql`
-			query routeNavFeedQuery($perPage: Int) {
+			query routeNavFeedQuery($perPage: Int)
+			@raw_response_type
+			@throwOnFieldError {
 				Page(perPage: $perPage) {
 					activities(sort: [ID_DESC], type_in: [TEXT]) {
-						__typename
-						... on TextActivity {
+						... on TextActivity @alias {
 							id
-							createdAt
-							text
-							user {
-								id
-								name
-								avatar {
-									large
-									medium
-								}
-							}
+							...TextActivity_textActivity @alias
 						}
 					}
 				}
@@ -64,72 +44,44 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 	const data = usePreloadedQuery(loaderData.page)
 
+	const id = useId()
+	const activities = data.Page?.activities?.filter((el) => el != null)
+
 	return (
 		<LayoutBody>
 			<LayoutPane>
-				<ul className="flex flex-col gap-2">
-					{data.Page?.activities
-						?.filter((el) => el != null)
-						.map((activity) => {
-							if (activity.__typename === "TextActivity") {
-								return (
-									<li
-										key={activity.id}
-										data-key={activity.id}
-										className="animate-appear [animation-range:entry_5%_cover_20%] [animation-timeline:view()]"
-									>
-										<Card
-											variant="filled"
-											render={<article />}
-											className="grid max-w-7xl gap-4 rounded-[1.75rem]"
-										>
-											<List className="-mx-4 -my-4" render={<address />}>
-												<ListItem className="hover:state-none">
-													<div className="col-start-1 h-10 w-10">
-														{activity.user?.avatar?.large && (
-															<img
-																alt=""
-																loading="lazy"
-																src={activity.user.avatar.large}
-																className="bg-(image:--bg) h-10 w-10 rounded-full bg-cover object-cover"
-																style={
-																	activity.user.avatar.medium
-																		? {
-																				"--bg": `url(${activity.user.avatar.medium})`,
-																			}
-																		: undefined
-																}
-															/>
-														)}
-													</div>
-													<ListItemContent>
-														<ListItemTitle>
-															{activity.user?.name && (
-																<A href={`/user/${activity.user.name}`}>
-																	{activity.user.name}
-																</A>
-															)}
-														</ListItemTitle>
-														<ListItemSubtitle>
-															{activity.createdAt}
-														</ListItemSubtitle>
-													</ListItemContent>
-													{/* <ListItemTrailingSupportingText></ListItemTrailingSupportingText> */}
-												</ListItem>
-											</List>
-											<ErrorBoundary fallback={<>Failed to parse markdown</>}>
-												{activity.text && (
-													<Markdown options={options}>{activity.text}</Markdown>
-												)}
-											</ErrorBoundary>
-										</Card>
-									</li>
-								)
-							}
-							activity.__typename satisfies "%other"
-							return null
-						})}
-				</ul>
+				<title id={id}>Feed</title>
+				<Composite
+					store={useCompositeStore()}
+					render={<div></div>}
+					role="feed"
+					aria-labelledby={id}
+					className="flex flex-col gap-2"
+				>
+					{activities?.map((node, i) => {
+						if (node.TextActivity) {
+							const activity = node.TextActivity
+							return (
+								<CompositeItem
+									render={<article></article>}
+									aria-posinset={i + 1}
+									aria-setsize={activities.length}
+									key={activity.id}
+									data-key={activity.id}
+									className="animate-appear [animation-range:entry_5%_cover_20%] [animation-timeline:view()]"
+								>
+									<TextActivity
+										activityKey={activity.TextActivity_textActivity}
+										first={i === 0}
+										last={i === activities.length - 1}
+									></TextActivity>
+								</CompositeItem>
+							)
+						}
+
+						return null
+					})}
+				</Composite>
 				{/* <div className="flex justify-center gap-4">
 					<Button>Previous page</Button>
 					<Button>Next page</Button>
@@ -138,7 +90,3 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 		</LayoutBody>
 	)
 }
-
-export const meta = (() => {
-	return [{ title: "Feed" }]
-}) satisfies MetaFunction

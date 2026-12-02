@@ -1,6 +1,5 @@
-import type { PreloadedQuery } from "react-relay"
 import ReactRelay from "react-relay"
-
+import { createContext as createMiddlewareContext } from "react-router"
 import RelayRuntime, {
 	type Disposable,
 	type MutationConfig,
@@ -8,12 +7,13 @@ import RelayRuntime, {
 	type OperationType,
 } from "relay-runtime"
 
-import { unstable_createContext } from "react-router"
-import ResolverFragments from "relay-runtime/lib/store/ResolverFragments"
-import type { Route } from "../../+types/root"
+import { onAbortNavigationSignal } from "../abort-signal-middleware"
 import environment from "./environment"
 
-export const { readFragment } = ResolverFragments
+import type { Route } from "../../+types/root"
+import type { PreloadedQuery } from "react-relay"
+
+export const { readFragment } = RelayRuntime
 
 const {
 	commitMutation: commitMutation_,
@@ -23,14 +23,9 @@ const {
 	useQueryLoader: useQueryLoader_,
 } = ReactRelay
 
-export const {
-	readInlineData,
-	useFragment,
-	usePreloadedQuery: usePreloadedQuery_,
-
-	RelayEnvironmentProvider,
-} = ReactRelay
-
+export const { useFragment, RelayEnvironmentProvider } = ReactRelay
+const { usePreloadedQuery: usePreloadedQuery_ } = ReactRelay
+// oxlint-disable-next-line no-unused-vars
 function useQueryLoader<T extends RelayRuntime.OperationType>(
 	query: ReactRelay.GraphQLTaggedNode
 ) {
@@ -54,18 +49,25 @@ type LoadQuery = <T extends RelayRuntime.OperationType>(
 	...args: Shift<Shift<Parameters<typeof loadQuery_<T>>>>
 ) => NodeAndQueryFragment<T>
 
-export const loadQuery = unstable_createContext<LoadQuery>()
+export const loadQuery = createMiddlewareContext<LoadQuery>()
 
-export const loadQueryMiddleware: Route.unstable_MiddlewareFunction = (
-	{ context, request },
+export const loadQueryMiddleware: Route.MiddlewareFunction = (
+	{ context },
 	next
 ) => {
-	// TODO: dispose on route leave
 	context.set(loadQuery, (query, ...args) => {
+		const signal = context.get(onAbortNavigationSignal)
+		if (signal.aborted) {
+			throw signal.reason
+		}
 		const queryRef = loadQuery_(environment, query, ...args)
-		request.signal.addEventListener("abort", () => {
-			queryRef.dispose()
-		})
+		signal.addEventListener(
+			"abort",
+			() => {
+				queryRef.dispose()
+			},
+			{ once: true }
+		)
 		return [query, queryRef]
 	})
 
@@ -76,7 +78,7 @@ export function usePreloadedQuery<T extends OperationType>(
 	nodeAndQuery: NodeAndQueryFragment<T>,
 	options?: { UNSTABLE_renderPolicy?: RelayRuntime.RenderPolicy | undefined }
 ) {
-	return usePreloadedQuery_(...nodeAndQuery, options)
+	return usePreloadedQuery_(nodeAndQuery[0], nodeAndQuery[1], options)
 }
 
 export function commitLocalUpdate(
@@ -95,7 +97,7 @@ export function mutation<P extends MutationParameters>(
 	config: MutationConfig<P>
 ): Promise<P["response"]> {
 	return new Promise<P["response"]>((resume, reject) => {
-		commitMutation<P>({
+		void commitMutation<P>({
 			...config,
 			onCompleted: (value) => {
 				resume(value)

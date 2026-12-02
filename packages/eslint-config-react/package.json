@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@animedes/eslint-config-react",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"dependencies": {
+		"eslint": "catalog:",
+		"@animedes/eslint-plugin-jsx": "workspace:@animedes/eslint-plugin-jsx@*",
+		"eslint-plugin-oxlint": "catalog:",
+		"eslint-plugin-react": "catalog:",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*"
+	},
+	"devDependencies": {
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
+	},
+	"exports": {
+		".": {
+			"types": "./types.d.ts",
+			"default": "./src/eslint.config.ts"
+		}
+	}
+}

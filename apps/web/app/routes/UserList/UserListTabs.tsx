@@ -1,38 +1,42 @@
+import { A } from "@animedes/a"
+import { numberToString } from "@animedes/components/numberToString"
+import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+import ReactRelay from "react-relay"
 import { useSearchParams } from "react-router"
+import { useFragment } from "~/lib/Network"
 import * as Order from "~/lib/Order"
 
-import { TabsList, TabsListItem } from "~/components/Tabs"
-
-import { UserListTabsQuery as UserListTabsQueryOperation } from "~/gql/UserListTabsQuery.graphql"
-
-import { A } from "a"
-import ReactRelay from "react-relay"
-import { usePreloadedQuery, type NodeAndQueryFragment } from "~/lib/Network"
+import type { UserListTabs_query$key } from "~/gql/UserListTabs_query.graphql"
 
 const { graphql } = ReactRelay
 
-export const UserListTabsQuery = graphql`
-	query UserListTabsQuery($userName: String!, $type: MediaType!) {
+const UserListTabs_query = graphql`
+	fragment UserListTabs_query on Query @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type) {
 			lists {
 				name
+				entries {
+					id
+				}
 			}
 		}
 	}
 `
 
-export function UserListTabs(props: {
-	queryRef: NodeAndQueryFragment<UserListTabsQueryOperation>
-}) {
-	const data = usePreloadedQuery(props.queryRef)
-
+export function UserListTabs(props: { queryKey: UserListTabs_query$key }) {
+	const data = useFragment(UserListTabs_query, props.queryKey)
 	const lists = data.MediaListCollection?.lists
 		?.filter((el) => el != null)
-		.sort(
+		.toSorted(
 			Order.reverse(Order.mapInput(Order.string, (list) => list.name ?? ""))
 		)
 
 	const [searchParams] = useSearchParams()
+
+	const total = lists?.reduce<null | number>(
+		(acc, list) => (list.entries ? list.entries.length + (acc ?? 0) : acc),
+		null
+	)
 
 	return (
 		<TabsList>
@@ -40,7 +44,7 @@ export function UserListTabs(props: {
 				id={"undefined"}
 				render={<A href={`.?${searchParams}`} relative="path"></A>}
 			>
-				All
+				All {total != null ? `(${numberToString(total)})` : ""}
 			</TabsListItem>
 			{lists?.map((list) => {
 				return (
@@ -52,6 +56,9 @@ export function UserListTabs(props: {
 							render={<A href={`${list.name}?${searchParams}`}></A>}
 						>
 							{list.name}
+							{list.entries?.length != null
+								? ` (${numberToString(list.entries.length)})`
+								: ""}
 						</TabsListItem>
 					)
 				)
