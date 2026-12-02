@@ -12,7 +12,7 @@
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"bench": "vitest bench --run",
-		"check": "tsc --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"dependencies": {
 		"@animedes/hash": "workspace:"
@@ -27,12 +27,11 @@
 		"@ariakit/react": "catalog:",
 		"@codspeed/vitest-plugin": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
-		"ts-config": "workspace:@animedes/ts-config@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
-		"@typescript/native": "catalog:",
-		"utilities": "workspace:@animedes/utilities@*",
+		"@animedes/utilities": "workspace:@animedes/utilities@*",
 		"vitest": "catalog:"
 	}
 }

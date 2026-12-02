@@ -28,6 +28,7 @@ storybook-static
 # stryker temp files
 .stryker-tmp
 reports
+junit-report.xml
 
 # APM dependencies
 apm_modules/

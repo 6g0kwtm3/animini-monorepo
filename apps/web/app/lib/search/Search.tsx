@@ -43,7 +43,7 @@ function useOptimisticLocation() {
 	return location
 }
 
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 import { useEffectEvent } from "react"
 
 export function Search(props: { children?: ReactNode }): ReactNode {

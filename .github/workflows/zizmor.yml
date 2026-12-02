@@ -16,9 +16,17 @@ concurrency:
 permissions: {}
 
 jobs:
+  relay-zizmor:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-zizmor
+      os: linux
+
   zizmor:
+    needs: relay-zizmor
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-zizmor.outputs.runner }}
     permissions:
       security-events: write
       contents: read # only needed for private or internal repos
@@ -30,4 +38,4 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
