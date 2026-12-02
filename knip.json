@@ -5,7 +5,11 @@
 	},
 	"workspaces": {
 		".": {
-			"ignoreDependencies": ["@animedes/react-stable", "@playwright/test"],
+			"ignoreDependencies": [
+				"@animedes/react-stable",
+				"@playwright/test",
+				"@animedes/oxlint-config"
+			],
 			"ignoreBinaries": ["jactionlint"]
 		},
 		"apps/storybook": { "entry": ["env.ts", ".storybook/modes.ts"] },
@@ -34,6 +38,6 @@
 				"src/Sheet.tsx"
 			]
 		},
-		"packages/m3-react": { "ignoreDependencies": ["m3-core"] }
+		"packages/m3-react": { "ignoreDependencies": ["@animedes/m3-core"] }
 	}
 }

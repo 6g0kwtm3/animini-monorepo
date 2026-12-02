@@ -1,5 +1,7 @@
 lockfile_version: '1'
-apm_version: 0.33.0
+apm_version: 0.38.1
+manifest_targets:
+- opencode
 dependencies:
 - repo_url: cursor/plugins
   name: no-comments
@@ -241,6 +243,49 @@ dependencies:
     .agents/skills/test-intent/references/flaky.md: sha256:5aa96c96d19325b2fef74995cfb044bf25ec479a67dc2bc077f36a8b978c536c
     .agents/skills/test-intent/references/structure.md: sha256:aee203b3fba57cbad9b962c7ffbfb51b61b3ea72a27e57a601c8512bf3e4b2c3
   content_hash: sha256:2b7cbf9886cfcf2d9c4e45e3516e94d01bd5c15ada374f7a943920b3fe591cc5
+- repo_url: relayrunner/relayrunner
+  name: relayrunner
+  host: github.com
+  resolved_commit: df9726c2ca7b72c66cec61be2477450102422211
+  resolved_ref: df9726c2ca7b72c66cec61be2477450102422211
+  version: 0.0.0
+  package_type: skill_bundle
+  deployed_files:
+  - .agents/skills/relayrunner
+  - .agents/skills/relayrunner-ci-insights
+  - .agents/skills/relayrunner-ci-insights/LICENSE
+  - .agents/skills/relayrunner-ci-insights/SKILL.md
+  - .agents/skills/relayrunner-route-jobs
+  - .agents/skills/relayrunner-route-jobs/LICENSE
+  - .agents/skills/relayrunner-route-jobs/SKILL.md
+  - .agents/skills/relayrunner-route-jobs/references/skipped-jobs.md
+  - .agents/skills/relayrunner/LICENSE
+  - .agents/skills/relayrunner/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/relayrunner-ci-insights/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/relayrunner-ci-insights/SKILL.md: sha256:6377d655792d032bc71f11571505a03639f103183fe6411078cf7973597f46c6
+    .agents/skills/relayrunner-route-jobs/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/relayrunner-route-jobs/SKILL.md: sha256:750dcb41b9312d2d82ac570f0a75c61d8b23f45fe1dbe255f614aadb92a125bc
+    .agents/skills/relayrunner-route-jobs/references/skipped-jobs.md: sha256:a517ce1b9f66b9a3c0e56fbb62909b6819a7191761548df49be45fe94c22dbce
+    .agents/skills/relayrunner/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/relayrunner/SKILL.md: sha256:62b64d7f35d88e76a05a5e22f6434b11649fed8ce5624c52dccaaa79a879ac79
+  content_hash: sha256:397698071dbe5eab6b58c8807680eb1e9608e0c5a7c503290ed9154420ee60a2
+  carried_licenses:
+  - path: .agents/skills/security-audit/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: .claude/skills/security-audit/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: skills/relayrunner-ci-insights/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: skills/relayrunner-route-jobs/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: skills/relayrunner/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 deployments:
 - kind: project-relative
   target: opencode
@@ -710,6 +755,96 @@ deployments:
   - mattpocock/skills
   active_owner: mattpocock/skills
   content_hash: sha256:5af65e43ab41a350436697b81e27b7f848d36782043b73c322bb2c9fa9cc55dc
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: null
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-ci-insights
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: null
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-ci-insights/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-ci-insights/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:6377d655792d032bc71f11571505a03639f103183fe6411078cf7973597f46c6
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-route-jobs
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: null
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-route-jobs/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-route-jobs/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:750dcb41b9312d2d82ac570f0a75c61d8b23f45fe1dbe255f614aadb92a125bc
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner-route-jobs/references/skipped-jobs.md
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:a517ce1b9f66b9a3c0e56fbb62909b6819a7191761548df49be45fe94c22dbce
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: opencode
+  value: .agents/skills/relayrunner/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - relayrunner/relayrunner
+  active_owner: relayrunner/relayrunner
+  content_hash: sha256:62b64d7f35d88e76a05a5e22f6434b11649fed8ce5624c52dccaaa79a879ac79
 - kind: project-relative
   target: opencode
   value: .agents/skills/research
