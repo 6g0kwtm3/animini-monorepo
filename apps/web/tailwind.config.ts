@@ -1,20 +1,15 @@
 import { numberToString } from "@animedes/components/numberToString"
 import * as Predicate from "@animedes/components/Predicate"
 import { list, navigation, searchView } from "@animedes/components/tailwind"
-import { utilities } from "@anitrove/design"
-import colors from "@anitrove/design/colors"
-import fonts, { letterSpacing, pxToRem } from "@anitrove/design/fonts"
+import { utilities } from "@animedes/design"
+import colors from "@animedes/design/colors"
+import fonts, { letterSpacing, pxToRem } from "@animedes/design/fonts"
 import typography from "@tailwindcss/typography"
 import plugin from "tailwindcss/plugin"
 
 import type { Config } from "tailwindcss"
 
 export const config = {
-	content: [
-		"app/**/*.{ts,tsx}",
-		"./node_modules/@animedes/components/src/**/*.{ts,tsx}",
-	],
-
 	theme: {
 		screens: { sm: "600px", md: "840px", lg: "1200px", xl: "1600px" },
 		borderRadius: {

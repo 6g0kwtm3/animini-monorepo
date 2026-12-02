@@ -1,11 +1,20 @@
+import { numberToString } from "@animedes/utilities"
 import { expect } from "@playwright/test"
 import { HttpResponse } from "msw"
 import routeNavLoginQuery, {
 	type routeNavLoginQuery$rawResponse,
 	type routeNavLoginQuery$variables,
 } from "~/gql/routeNavLoginQuery.graphql"
+import { CookieToToken } from "~/lib/viewer"
 
-import { SuccessHandler, test } from "./fixtures"
+import {
+	anilist,
+	CANARY_ID,
+	CANARY_NAME,
+	CANARY_TOKEN,
+	SuccessHandler,
+	test,
+} from "./fixtures"
 import { FeedPage } from "./pages/IndexPage"
 import { LoginPage } from "./pages/Nav"
 
@@ -18,15 +27,18 @@ declare module "graphql" {
 	}
 }
 
-const TOKEN = "test-token"
-const Viewer = { id: "1", name: "User" }
-import { anilist } from "./fixtures"
+const Viewer = { id: CANARY_ID, name: CANARY_NAME }
+
 const validTokenHandlers = [
 	anilist.query<routeNavLoginQuery$rawResponse, routeNavLoginQuery$variables>(
 		routeNavLoginQuery.fragment.name,
 		({ request }) =>
-			request.headers.get("authorization") === `Bearer ${TOKEN}`
-				? HttpResponse.json({ data: { Viewer } })
+			request.headers.get("authorization") === `Bearer ${CANARY_TOKEN}`
+				? HttpResponse.json({
+						data: {
+							Viewer: { id: numberToString(Viewer.id), name: Viewer.name },
+						},
+					})
 				: HttpResponse.json({
 						data: { Viewer: null },
 						errors: [
@@ -62,10 +74,14 @@ const invalidTokenHandlers = [
 test("logging in with a valid token signs the user in", async ({
 	newPage,
 	worker,
-	isElectron,
+	cookies,
 	browserName,
+	goto,
+	markPII,
 }) => {
-	test.skip(isElectron, "Electron doesn't support goto")
+	markPII(Viewer.name)
+	markPII(Viewer.id)
+	markPII(CANARY_TOKEN)
 	worker.use(...validTokenHandlers)
 	await using page = await newPage()
 	await expect(page.getByTestId("hydrated")).toBeVisible()
@@ -77,35 +93,36 @@ test("logging in with a valid token signs the user in", async ({
 
 	const indexPage = await FeedPage.new(page)
 	const nav = indexPage.nav
-	await page.goto("/login")
+	await goto(page, "/login")
 	const loginPage = await LoginPage.new(page)
-	await loginPage.token.fill(TOKEN)
+	await loginPage.token.fill(CANARY_TOKEN)
 	await loginPage.login.click()
 
-	await expect(page).toHaveURL(/\/user\/User\/animelist/)
+	await expect(page).toHaveURL(new RegExp(`/user/${CANARY_NAME}/animelist`))
 	await expect(nav.profile).toBeVisible()
 	await expect(nav.login).toHaveCount(0)
 
-	const cookie = (await page.context().cookies()).find(
+	const cookie = (await cookies()).find(
 		(cookie) => cookie.name === "anilist-token"
 	)
 	if (cookie?.value == null) throw new Error("cookie not found")
-	expect(JSON.parse(cookie.value)).toEqual({
-		token: TOKEN,
-		viewer: { id: 1, name: "User" },
+	expect(CookieToToken.from(cookie.value)).toEqual({
+		sessionId: expect.stringContaining(""),
+		token: CANARY_TOKEN,
+		viewer: { id: CANARY_ID, name: CANARY_NAME },
 	})
 })
 
 test("logging in with an invalid token keeps the user logged out", async ({
 	newPage,
 	worker,
-	isElectron,
+	cookies,
 	browserName,
+	markPII,
 }) => {
-	test.skip(
-		isElectron,
-		"Electron persists a session, so the logged-out start can't be guaranteed"
-	)
+	markPII(Viewer.name)
+	markPII(Viewer.id)
+	markPII(`${CANARY_TOKEN}-invalid`)
 	worker.use(...invalidTokenHandlers)
 	await using page = await newPage()
 	await expect(page.getByTestId("hydrated")).toBeVisible()
@@ -117,15 +134,14 @@ test("logging in with an invalid token keeps the user logged out", async ({
 
 	const indexPage = await FeedPage.new(page)
 	const loginPage = await indexPage.nav.gotoLogin()
-	await loginPage.token.fill(`${TOKEN}-invalid`)
+	await loginPage.token.fill(`${CANARY_TOKEN}-invalid`)
 	await loginPage.login.click()
 
 	await expect(page).toHaveURL(/\/login/)
 	await expect(indexPage.nav.login).toBeVisible()
 	await expect(indexPage.nav.profile).toHaveCount(0)
 
-	const cookies = await page.context().cookies()
 	expect(
-		cookies.find((cookie) => cookie.name === "anilist-token")
+		(await cookies()).find((cookie) => cookie.name === "anilist-token")
 	).toBeUndefined()
 })

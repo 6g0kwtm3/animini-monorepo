@@ -1,9 +1,9 @@
-import { mapValue, type Value } from "@anitrove/unstyled/value"
+import { mapValue, type Value } from "@animedes/unstyled/value"
 
 import colors from "./design-colors.ts"
 import * as tokens from "./design-tokens.ts"
 
-import type { RawStyles } from "@anitrove/unstyled"
+import type { RawStyles } from "@animedes/unstyled"
 import type { Property } from "csstype"
 
 export function typescale(scale: Value<keyof typeof tokens.typescale>) {

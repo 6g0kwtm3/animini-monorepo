@@ -1,10 +1,16 @@
 {
+	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"vitest": {
 		"entry": ["**/*.@(spec|test|setup|bench|test-d).?(c|m)[jt]s?(x)"]
 	},
 	"workspaces": {
 		".": {
-			"ignoreDependencies": ["@animedes/react-stable", "@playwright/test"]
+			"ignoreDependencies": [
+				"@animedes/react-stable",
+				"@playwright/test",
+				"@animedes/oxlint-config"
+			],
+			"ignoreBinaries": ["jactionlint"]
 		},
 		"apps/storybook": { "entry": ["env.ts", ".storybook/modes.ts"] },
 		"apps/web": {
@@ -32,6 +38,6 @@
 				"src/Sheet.tsx"
 			]
 		},
-		"packages/m3-react": { "ignoreDependencies": ["m3-core"] }
+		"packages/m3-react": { "ignoreDependencies": ["@animedes/m3-core"] }
 	}
 }

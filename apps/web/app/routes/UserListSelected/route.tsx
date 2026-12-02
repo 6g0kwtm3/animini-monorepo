@@ -3,11 +3,11 @@ import { Card } from "@animedes/components/Card"
 import { List } from "@animedes/components/List"
 // import {} from 'glob'
 import { Loading, Skeleton } from "@animedes/components/Skeleton"
-import { precompileStyles } from "@anitrove/unstyled"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
-import { captureException } from "@sentry/react"
+import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
 import { Suspense, useMemo, useState } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -24,7 +24,6 @@ import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
-import { invariant } from "~/lib/invariant"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
 import { useWindowVirtualizer } from "./use-window-virtualizer"
@@ -45,22 +44,13 @@ const NavUserListEntriesQuery = graphql`
 	@throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
-			...SyncMedia_mediaListCollection @alias
-			...AddToList_mediaListCollection @alias
 			lists {
 				name
 				entries {
 					id
 					status
-					...MediaListItem_entry @alias
-					...SyncMedia_entry_plural
-					...SyncMedia_source @alias
-					...ProgressIncrement_entry @alias
-					...AddToList_originalEntry @alias
 					media @required(action: LOG) {
 						id
-						...MediaListItem_media @alias
-						...AddToList_media @alias
 						relations {
 							edges {
 								id
@@ -72,16 +62,25 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
+						...MediaListItem_media @alias
+						...AddToList_media @alias
 					}
+					...MediaListItem_entry @alias
+					...SyncMedia_entry_plural
+					...SyncMedia_source @alias
+					...ProgressIncrement_entry @alias
+					...AddToList_originalEntry @alias
 				}
 			}
+			...SyncMedia_mediaListCollection @alias
+			...AddToList_mediaListCollection @alias
 		}
 		...ProgressIncrement_query @alias
 	}
 `
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
-	const params = invariant(Params(args.params))
+	const params = Params.assert(args.params)
 	return {
 		Library: Promise.resolve<
 			Record<string, [AnitomyResult, ...AnitomyResult[]]>
@@ -107,7 +106,7 @@ const SetStatusFormData = type({
 })
 
 async function setStatus(formData: FormData) {
-	const variables = invariant(SetStatusFormData(Object.fromEntries(formData)))
+	const variables = SetStatusFormData.assert(Object.fromEntries(formData))
 
 	const client = client_get_client()
 	const data = await client.mutation<routeUserSetStatusMutation>({
@@ -146,7 +145,7 @@ export const clientAction = (async (args) => {
 }) satisfies ClientActionFunction
 
 function fetchSelectedList(args: ClientLoaderFunctionArgs) {
-	const params = invariant(Params(args.params))
+	const params = Params.assert(args.params)
 
 	const selectedList = args.context.get(
 		loadQuery
