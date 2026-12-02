@@ -1,5 +1,5 @@
-import colors from "@anitrove/design/colors"
-import { precompileStyles, type OutStyles } from "@anitrove/unstyled"
+import colors from "@animedes/design/colors"
+import { precompileStyles, type OutStyles } from "@animedes/unstyled"
 import {
 	argbFromHex,
 	blueFromArgb,
