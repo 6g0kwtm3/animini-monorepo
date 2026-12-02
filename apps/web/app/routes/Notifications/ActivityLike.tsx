@@ -1,8 +1,5 @@
-import { A } from "@anitrove/a"
+import { A } from "@animedes/a"
 import "temporal-polyfill-lite/global"
-import { precompileStyles } from "@anitrove/unstyled"
-
-import ReactRelay from "react-relay"
 import {
 	ListItem,
 	ListItemContent,
@@ -10,23 +7,33 @@ import {
 	ListItemContentTitle,
 	ListItemImg,
 	ListItemTrailingSupportingText,
-} from "~/components/List"
+} from "@animedes/components/List"
+import { numberToString } from "@animedes/components/numberToString"
+import { precompileStyles } from "@animedes/unstyled"
+import ReactRelay from "react-relay"
+import { useFragment } from "~/lib/Network"
+import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
+
+import { RelativeTimeSince } from "./RelativeTimeSince"
+
 import type { ActivityLike_notification$key } from "~/gql/ActivityLike_notification.graphql"
 import type { ActivityLike_viewer$key } from "~/gql/ActivityLike_viewer.graphql"
-import { useFragment } from "~/lib/Network"
-import { numberToString } from "~/lib/numberToString"
-import { getLocale } from "~/paraglide/runtime"
-import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
-import { RelativeTimeSince } from "./RelativeTimeSince"
 const { graphql } = ReactRelay
 
-export function ActivityLike(props: {
+interface ActivityLikeProps extends React.ComponentProps<typeof ListItem> {
 	notification: ActivityLike_notification$key
 	viewer: ActivityLike_viewer$key
-}) {
+}
+
+export function ActivityLike({
+	notification: notificationKey,
+	viewer: viewerKey,
+	...props
+}: ActivityLikeProps) {
 	const notification = useFragment(
 		graphql`
-			fragment ActivityLike_notification on ActivityLikeNotification {
+			fragment ActivityLike_notification on ActivityLikeNotification
+			@throwOnFieldError {
 				id
 				createdAt
 				activityId
@@ -40,16 +47,16 @@ export function ActivityLike(props: {
 				}
 			}
 		`,
-		props.notification
+		notificationKey
 	)
 
 	const viewer = useFragment(
 		graphql`
-			fragment ActivityLike_viewer on User {
+			fragment ActivityLike_viewer on User @throwOnFieldError {
 				unreadNotificationCount
 			}
 		`,
-		props.viewer
+		viewerKey
 	)
 
 	return (
@@ -58,6 +65,7 @@ export function ActivityLike(props: {
 				render={
 					<A href={`/activity/${numberToString(notification.activityId)}`}></A>
 				}
+				{...props}
 			>
 				<ListItemImg>
 					{notification.user.avatar?.large ? (
@@ -103,30 +111,4 @@ export function ActivityLike(props: {
 			</ListItem>
 		)
 	)
-}
-
-function format(seconds: number) {
-	const rtf = new Intl.RelativeTimeFormat(getLocale(), {})
-
-	if (Math.abs(seconds) < 60) {
-		return rtf.format(Math.trunc(seconds), "seconds")
-	}
-
-	if (Math.abs(seconds) < 60 * 60) {
-		return rtf.format(Math.trunc(seconds / 60), "minutes")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24) {
-		return rtf.format(Math.trunc(seconds / (60 * 60)), "hours")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 7) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24)), "days")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 365) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 7)), "weeks")
-	}
-
-	return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 365)), "years")
 }

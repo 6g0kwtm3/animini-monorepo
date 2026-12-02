@@ -1,3 +1,15 @@
+import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Card } from "@animedes/components/Card"
+import { List } from "@animedes/components/List"
+// import {} from 'glob'
+import { Loading, Skeleton } from "@animedes/components/Skeleton"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
+import * as Ariakit from "@ariakit/react"
+import { captureException } from "@sentry/react-router"
+import { type } from "arktype"
+import { Suspense, useMemo, useState } from "react"
+import ReactRelay from "react-relay"
 import {
 	Outlet,
 	isRouteErrorResponse,
@@ -5,88 +17,70 @@ import {
 	type ClientActionFunction,
 	type ClientLoaderFunctionArgs,
 } from "react-router"
-
-import { precompileStyles } from "@anitrove/unstyled"
-
-// import {} from 'glob'
-
-import type { AnitomyResult } from "anitomy"
-
-import type { ReactNode } from "react"
-import { Fragment, Suspense } from "react"
-
-import * as Ariakit from "@ariakit/react"
-import { Card } from "~/components/Card"
-import { List } from "~/components/List"
-import { Loading, Skeleton } from "~/components/Skeleton"
-
+import { type routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
 import { client_get_client } from "~/lib/client"
-
+import { AddToList } from "~/lib/entry/AddToList"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
+import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
-
-import ReactRelay from "react-relay"
+import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
-import { type routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
+import { useWindowVirtualizer } from "./use-window-virtualizer"
 
-import { captureException } from "@sentry/react"
-import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
-import { BreadcrumbItem } from "~/components/Breadcrumb"
+import type { Route } from "./+types/route"
+import type { AnitomyResult } from "anitomy"
+import type { ComponentRef, ReactNode } from "react"
 import type { AddToList_media$key } from "~/gql/AddToList_media.graphql"
 import type { AddToList_originalEntry$key } from "~/gql/AddToList_originalEntry.graphql"
 import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
 import type { routeUserSetStatusMutation } from "~/gql/routeUserSetStatusMutation.graphql"
-import { AddToList } from "~/lib/entry/AddToList"
-import { ProgressIncrement } from "~/lib/entry/Progress"
-import { SyncMedia } from "~/lib/entry/SyncMedia"
-import { invariant } from "~/lib/invariant"
-import type { Route } from "./+types/route"
 
 const { graphql } = ReactRelay
 
 const NavUserListEntriesQuery = graphql`
 	query routeNavUserListEntriesQuery($userName: String!, $type: MediaType!)
-	@raw_response_type {
+	@raw_response_type
+	@throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
-			...SyncMedia_mediaListCollection
-			...AddToList_mediaListCollection
 			lists {
 				name
 				entries {
 					id
 					status
-					...MediaListItem_entry
-					...SyncMedia_entry
-					...SyncMedia_source
-					...ProgressIncrement_entry
-					...AddToList_originalEntry
 					media @required(action: LOG) {
 						id
-						...MediaListItem_media
-						...AddToList_media
 						relations {
 							edges {
 								id
-								relationType(version: 2)
+								relationType(version: 3)
 								node {
 									id
-									...MediaListItem_media
-									...AddToList_media
+									...MediaListItem_media @alias
+									...AddToList_media @alias
 								}
 							}
 						}
+						...MediaListItem_media @alias
+						...AddToList_media @alias
 					}
+					...MediaListItem_entry @alias
+					...SyncMedia_entry_plural
+					...SyncMedia_source @alias
+					...ProgressIncrement_entry @alias
+					...AddToList_originalEntry @alias
 				}
 			}
+			...SyncMedia_mediaListCollection @alias
+			...AddToList_mediaListCollection @alias
 		}
+		...ProgressIncrement_query @alias
 	}
 `
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
-	const params = invariant(Params(args.params))
+	const params = Params.assert(args.params)
 	return {
 		Library: Promise.resolve<
 			Record<string, [AnitomyResult, ...AnitomyResult[]]>
@@ -97,10 +91,8 @@ export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 }
 
 const UserSetStatus = graphql`
-	mutation routeUserSetStatusMutation(
-		$mediaId: Int!
-		$status: MediaListStatus!
-	) {
+	mutation routeUserSetStatusMutation($mediaId: Int!, $status: MediaListStatus!)
+	@raw_response_type {
 		SaveMediaListEntry(mediaId: $mediaId, status: $status) {
 			id
 			progress
@@ -114,7 +106,7 @@ const SetStatusFormData = type({
 })
 
 async function setStatus(formData: FormData) {
-	const variables = invariant(SetStatusFormData(Object.fromEntries(formData)))
+	const variables = SetStatusFormData.assert(Object.fromEntries(formData))
 
 	const client = client_get_client()
 	const data = await client.mutation<routeUserSetStatusMutation>({
@@ -153,7 +145,7 @@ export const clientAction = (async (args) => {
 }) satisfies ClientActionFunction
 
 function fetchSelectedList(args: ClientLoaderFunctionArgs) {
-	const params = invariant(Params(args.params))
+	const params = Params.assert(args.params)
 
 	const selectedList = args.context.get(
 		loadQuery
@@ -164,7 +156,7 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 		],
 	})
 
-	return { selectedList }
+	return { selectedList, params }
 }
 
 const Params = type({
@@ -213,146 +205,274 @@ export default function Page(props: Route.ComponentProps): ReactNode {
 function AwaitList(props: Route.ComponentProps) {
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
+	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
+		const allEntries = new Map(
+			data?.MediaListCollection.lists?.flatMap(
+				(list) =>
+					list?.entries?.flatMap((entry) =>
+						entry?.media.id ? [[Number(entry.media.id), entry]] : []
+					) ?? []
+			)
+		)
+
+		const mediaList = new Map<number, MediaListMapEntry>()
+
+		const selectedList =
+			props.params.selected !== undefined
+				? data?.MediaListCollection.lists?.filter(
+						(list) => list?.name === props.params.selected
+					)
+				: data?.MediaListCollection.lists
+
+		const selectedIds = new Set(
+			selectedList?.flatMap((list) =>
+				list?.entries?.map((entry) => Number(entry?.media.id))
+			) ?? []
+		)
+
+		for (const entry of data?.MediaListCollection.lists?.flatMap(
+			(list) => list?.entries
+		) ?? []) {
+			if (entry?.media == null) {
+				continue
+			}
+
+			const compilation = entry.media.relations?.edges?.find((edge) => {
+				if (edge?.relationType === "COMPILATION") {
+					return true
+				}
+			})
+
+			if (compilation?.node == null) {
+				mergeMapEntries(mediaList, Number(entry.media.id), {
+					media: entry.media,
+					originalEntry: entry.AddToList_originalEntry,
+					relations: new Map(
+						entry.media.relations?.edges?.flatMap((edge) =>
+							edge?.relationType === "CONTAINS" && edge.node?.id
+								? [[Number(edge.node.id), edge.node]]
+								: []
+						)
+					),
+				})
+				continue
+			}
+
+			mergeMapEntries(mediaList, Number(compilation.node.id), {
+				media: compilation.node,
+				originalEntry: entry.AddToList_originalEntry,
+				relations: new Map([[Number(entry.media.id), entry.media]]),
+			})
+		}
+
+		const output = mediaList
+			.entries()
+			.filter(([id]) => selectedIds.has(id))
+			.flatMap(([id, { media, relations, originalEntry }]) => {
+				return [
+					{
+						type: "MediaListItem",
+						id,
+						media,
+						relations,
+						originalEntry,
+					} as const,
+					...relations
+						.entries()
+						.map(([id, node]) => {
+							return {
+								type: "Relation",
+								id,
+								media,
+								relations,
+								originalEntry,
+								node,
+							} as const
+						})
+						.toArray(),
+				]
+			})
+			.toArray()
+
+		return {
+			allEntries,
+			mediaList,
+			output,
+			estimateSize: (index: number) => {
+				const item = output[index]
+				if (item == null) {
+					return 0
+				}
+				switch (item.type) {
+					case "MediaListItem": {
+						return 72
+					}
+					case "Relation": {
+						return 70
+					}
+				}
+			},
+		}
+	}, [data?.MediaListCollection.lists, props.params.selected])
+
+	const type: "anime" | "manga" = (
+		{ animelist: "anime", mangalist: "manga" } as const
+	)[props.loaderData.params.typelist]
+
+	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
+
+	const { virtualizer, totalSize, virtualItems } = useWindowVirtualizer({
+		count: output.length,
+		estimateSize,
+		gap: 2,
+		scrollMargin: ref?.offsetTop ?? 0,
+		overscan: 10,
+	})
+
 	if (data == null) {
 		return null
 	}
 
-	const allEntries = new Map(
-		data.MediaListCollection.lists?.flatMap(
-			(list) =>
-				list?.entries?.flatMap((entry) =>
-					entry?.media.id ? [[Number(entry.media.id), entry]] : []
-				) ?? []
-		)
-	)
-
-	const mediaList = new Map<number, MediaListMapEntry>()
-
-	let selectedList = data.MediaListCollection.lists
-
-	if (props.params.selected !== undefined) {
-		selectedList = data.MediaListCollection.lists?.filter(
-			(list) => list?.name === props.params.selected
-		)
-	}
-
-	for (const entry of selectedList?.flatMap((list) => list?.entries) ?? []) {
-		if (entry?.media == null) {
-			continue
-		}
-
-		const compilation = entry.media.relations?.edges?.find((edge) => {
-			if (edge?.relationType === "COMPILATION") {
-				return true
-			}
-		})
-
-		if (compilation?.node == null) {
-			mergeMapEntries(mediaList, Number(entry.media.id), {
-				media: entry.media,
-				originalEntry: entry,
-				relations: new Map(
-					entry.media.relations?.edges?.flatMap((edge) =>
-						edge?.relationType === "CONTAINS" && edge.node?.id
-							? [[Number(edge.node.id), edge.node]]
-							: []
-					)
-				),
-			})
-			continue
-		}
-
-		mergeMapEntries(mediaList, Number(compilation.node.id), {
-			media: compilation.node,
-			originalEntry: entry,
-			relations: new Map([[Number(entry.media.id), entry.media]]),
-		})
-	}
-
 	return (
-		<List
-			render={<Ariakit.Composite render={<Ariakit.CompositeTypeahead />} />}
-			style={precompileStyles({ containerType: "inline-size" })}
-			data-size={mediaList.size}
-		>
-			{mediaList
-				.entries()
-				.map(([id, { media, relations, originalEntry }]) => {
-					const entry = allEntries.get(id)
-
-					return (
-						<Fragment key={id}>
-							<MediaListItem key={id} data-key={id} media={media} entry={entry}>
-								<Skeleton>
-									{entry ? (
-										<div className="flex justify-end">
-											{entry.status === "COMPLETED"
-												&& (() => {
-													const outOfSync = relations
-														.keys()
-														.filter((mediaId) => {
-															if (
-																allEntries.get(mediaId)?.status !== "COMPLETED"
-															) {
-																return true
-															}
-														})
-														.toArray()
-
-													return outOfSync.length !== 0 ? (
-														<SyncMedia
-															source={entry}
-															targetMediaIds={outOfSync}
-															targetEntries={outOfSync
-																.map((mediaId) => allEntries.get(mediaId))
-																.filter((entry) => entry != null)}
-															mediaListCollection={data.MediaListCollection}
-														></SyncMedia>
-													) : null
-												})()}
-											<ProgressIncrement entry={entry} />
-										</div>
-									) : (
-										<AddToList
-											media={media}
-											originalEntry={originalEntry}
-											mediaListCollection={data.MediaListCollection}
-										></AddToList>
-									)}
-								</Skeleton>
-							</MediaListItem>
-							{relations
-								.entries()
-								.map(([id, node]) => {
-									const entry = allEntries.get(id)
-									return (
-										<MediaListItem
-											key={id}
-											data-key={id}
-											media={node}
-											entry={entry}
-											style={precompileStyles({ marginBlockStart: "-.125rem" })}
-										>
-											<Skeleton>
-												{entry ? (
-													<ProgressIncrement entry={entry} />
-												) : (
-													<AddToList
-														media={node}
-														originalEntry={originalEntry}
-														mediaListCollection={data.MediaListCollection}
-													></AddToList>
-												)}
-											</Skeleton>
-										</MediaListItem>
-									)
-								})
-								.toArray()}
-						</Fragment>
-					)
-				})
-				.toArray()}
-		</List>
+		<div ref={setRef} className="">
+			<List
+				render={<Ariakit.Composite render={<Ariakit.CompositeTypeahead />} />}
+				style={precompileStyles({
+					containerType: "inline-size",
+					height: `${totalSize}px`,
+					position: "relative",
+				})}
+				data-size={mediaList.size}
+				lines={"two"}
+			>
+				{virtualItems.map((virtualItem) => {
+					const item = output[virtualItem.index]
+					if (item == null) {
+						return null
+					}
+					switch (item.type) {
+						case "MediaListItem": {
+							const { id, media, relations, originalEntry } = item
+							const entry = allEntries.get(id)
+							return (
+								<div
+									style={{
+										transform: `translateY(${virtualItem.start - virtualizer.options.scrollMargin}px)`,
+									}}
+									className="absolute top-0 left-0 w-full"
+									ref={virtualizer.measureElement}
+									data-index={virtualItem.index}
+									key={id}
+									data-key={id}
+								>
+									<MediaListItem
+										first={virtualItem.index === 0}
+										last={virtualItem.index === output.length - 1}
+										key={id}
+										data-key={id}
+										media={media.MediaListItem_media}
+										entry={entry?.MediaListItem_entry}
+										type={type}
+									>
+										<Skeleton>
+											{entry ? (
+												<div className="flex justify-end">
+													{entry.status === "COMPLETED"
+														&& (() => {
+															const outOfSync = relations
+																.keys()
+																.filter((mediaId) => {
+																	if (
+																		allEntries.get(mediaId)?.status
+																		!== "COMPLETED"
+																	) {
+																		return true
+																	}
+																})
+																.toArray()
+															return outOfSync.length !== 0 ? (
+																<SyncMedia
+																	source={entry.SyncMedia_source}
+																	targetMediaIds={outOfSync}
+																	targetEntries={outOfSync
+																		.map((mediaId) => allEntries.get(mediaId))
+																		.filter((entry) => entry != null)}
+																	mediaListCollection={
+																		data.MediaListCollection
+																			.SyncMedia_mediaListCollection
+																	}
+																></SyncMedia>
+															) : null
+														})()}
+													<ProgressIncrement
+														entry={entry.ProgressIncrement_entry}
+														query={data.ProgressIncrement_query}
+													/>
+												</div>
+											) : (
+												<AddToList
+													media={media.AddToList_media}
+													originalEntry={originalEntry}
+													mediaListCollection={
+														data.MediaListCollection
+															.AddToList_mediaListCollection
+													}
+												></AddToList>
+											)}
+										</Skeleton>
+									</MediaListItem>
+								</div>
+							)
+						}
+						case "Relation": {
+							const { id, originalEntry, node } = item
+							const entry = allEntries.get(id)
+							return (
+								<div
+									style={{
+										transform: `translateY(${virtualItem.start - virtualizer.options.scrollMargin}px)`,
+									}}
+									className="absolute top-0 left-0 w-full"
+									ref={virtualizer.measureElement}
+									data-index={virtualItem.index}
+									key={id}
+									data-key={id}
+								>
+									<MediaListItem
+										first={virtualItem.index === 0}
+										last={virtualItem.index === output.length - 1}
+										key={id}
+										data-key={id}
+										media={node.MediaListItem_media}
+										entry={entry?.MediaListItem_entry}
+										type={type}
+										style={precompileStyles({ marginBlockStart: "-.125rem" })}
+									>
+										<Skeleton>
+											{entry ? (
+												<ProgressIncrement
+													entry={entry.ProgressIncrement_entry}
+													query={data.ProgressIncrement_query}
+												/>
+											) : (
+												<AddToList
+													media={node.AddToList_media}
+													originalEntry={originalEntry}
+													mediaListCollection={
+														data.MediaListCollection
+															.AddToList_mediaListCollection
+													}
+												></AddToList>
+											)}
+										</Skeleton>
+									</MediaListItem>
+								</div>
+							)
+						}
+					}
+				})}
+			</List>
+		</div>
 	)
 }
 
@@ -375,7 +495,7 @@ export function ErrorBoundary(): ReactNode {
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 
@@ -395,9 +515,18 @@ export function ErrorBoundary(): ReactNode {
 	)
 }
 interface MediaListMapEntry {
-	media: MediaListItem_media$key & AddToList_media$key
+	media: {
+		AddToList_media: AddToList_media$key
+		MediaListItem_media: MediaListItem_media$key
+	}
 	originalEntry: AddToList_originalEntry$key
-	relations: Map<number, MediaListItem_media$key & AddToList_media$key>
+	relations: Map<
+		number,
+		{
+			AddToList_media: AddToList_media$key
+			MediaListItem_media: MediaListItem_media$key
+		}
+	>
 }
 
 function mergeMapEntries(

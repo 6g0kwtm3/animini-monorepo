@@ -6,9 +6,8 @@
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"dependencies": {
 		"@typescript-eslint/utils": "latest"
@@ -16,18 +15,18 @@
 	"peerDependencies": {
 		"eslint": "catalog:",
 		"graphql": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "^6.0.0 || ^7.0.0"
 	},
 	"devDependencies": {
 		"@types/estree": "catalog:",
 		"@typescript-eslint/parser": "catalog:",
 		"@typescript-eslint/typescript-estree": "latest",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-typegen": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
 		"eslint-vitest-rule-tester": "catalog:",
-		"ts-config": "workspace:@animedes/ts-config@*",
-		"tsx": "catalog:",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"vitest": "catalog:",
-		"@types/node": "catalog:"
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"@typescript/native": "catalog:"
 	}
 }

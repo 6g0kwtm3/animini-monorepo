@@ -1,4 +1,16 @@
-import { captureException } from "@sentry/react"
+import { ClientMiddleware } from "@animedes/a/prefetch"
+import { Card } from "@animedes/components/Card"
+import {
+	LayoutBody,
+	LayoutPane,
+	Layout as M3Layout,
+} from "@animedes/components/Layout"
+import { numberToString } from "@animedes/components/numberToString"
+import { SnackbarQueue } from "@animedes/components/Snackbar"
+import theme from "@animedes/design/theme"
+import * as Ariakit from "@ariakit/react"
+import { captureException } from "@sentry/react-router"
+import { type ReactNode } from "react"
 import {
 	isRouteErrorResponse,
 	Links,
@@ -10,20 +22,8 @@ import {
 	useRouteError,
 	type ClientLoaderFunctionArgs,
 	type LinksFunction,
+	type MiddlewareFunction,
 } from "react-router"
-import { SnackbarQueue } from "./components/Snackbar"
-
-import * as Ariakit from "@ariakit/react"
-import { type ReactNode } from "react"
-import { Card } from "./components/Card"
-import { Viewer } from "./lib/Remix"
-
-import theme from "@anitrove/design/theme"
-
-import tailwind from "./tailwind.css?url"
-
-import { useSentryToolbar } from "@sentry/toolbar"
-import type { IEnvironment } from "relay-runtime"
 import { useIsHydrated } from "~/lib/useIsHydrated"
 
 import environment, {
@@ -31,28 +31,35 @@ import environment, {
 	RelayEnvironmentProvider,
 } from "./lib/Network"
 import { languageToLocale } from "./lib/useLocale"
+import tailwind from "./tailwind.css?url"
+
+import type { IEnvironment } from "relay-runtime"
 
 const RelayEnvironment = RelayEnvironmentProvider as (props: {
 	children: ReactNode
 	environment: IEnvironment
 }) => ReactNode
 
-import fonts from "@anitrove/design/fonts"
-import { precompileStyles } from "@anitrove/unstyled"
-import { LayoutBody, LayoutPane, Layout as M3Layout } from "./components/Layout"
+import fonts from "@animedes/design/fonts"
+import { precompileStyles } from "@animedes/unstyled"
+
 import {
 	onAbortNavigationMiddleware,
 	useSetupOnAbortNavigation,
 } from "./lib/abort-signal-middleware"
+import { waitForClientMiddleware } from "./lib/feature-flags"
 import { LoadingIndicator } from "./lib/loading-renderer"
-import { numberToString } from "./lib/numberToString"
+import { API_URL } from "./lib/Network/environment"
 
 const fontWeights = [
 	...new Set(Object.values(fonts).map((font) => font.fontWeight)),
 ]
 
 export const links: LinksFunction = () => {
+	const apiUrl = new URL(API_URL)
 	return [
+		{ rel: "preconnect", href: API_URL, crossOrigin: "anonymous" },
+		{ rel: "dns-prefetch", href: apiUrl.host + apiUrl.pathname },
 		{ rel: "stylesheet", href: tailwind },
 		{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 		{
@@ -70,23 +77,10 @@ export const links: LinksFunction = () => {
 }
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
-	const viewer = Viewer()
-
 	return {
-		Viewer: viewer,
 		// nonce: Buffer.from(crypto.randomUUID()).toString('base64'),
 		language: args.request.headers.get("accept-language"),
 	}
-}
-
-function SentryToolbar() {
-	useSentryToolbar({
-		initProps: {
-			organizationSlug: "animini",
-			projectIdOrSlug: "javascript-react",
-		},
-	})
-	return null
 }
 
 export function Layout({ children }: { children: ReactNode }): ReactNode {
@@ -126,12 +120,13 @@ export function Layout({ children }: { children: ReactNode }): ReactNode {
 				<Links />
 			</head>
 			<body>
-				<RelayEnvironment environment={environment}>
-					<SnackbarQueue>
-						<Ariakit.HeadingLevel>{children}</Ariakit.HeadingLevel>
-					</SnackbarQueue>
-				</RelayEnvironment>
-				{/* {import.meta.env.DEV && <SentryToolbar></SentryToolbar>} */}
+				<ClientMiddleware value={clientMiddleware as MiddlewareFunction[]}>
+					<RelayEnvironment environment={environment}>
+						<SnackbarQueue>
+							<Ariakit.HeadingLevel>{children}</Ariakit.HeadingLevel>
+						</SnackbarQueue>
+					</RelayEnvironment>
+				</ClientMiddleware>
 				<ScrollRestoration
 				//  nonce={nonce}
 				/>
@@ -145,6 +140,7 @@ export function Layout({ children }: { children: ReactNode }): ReactNode {
 
 export const clientMiddleware = [
 	onAbortNavigationMiddleware,
+	waitForClientMiddleware,
 	loadQueryMiddleware,
 ]
 
@@ -188,7 +184,7 @@ export function ErrorBoundary(): ReactNode {
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 

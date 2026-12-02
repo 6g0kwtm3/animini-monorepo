@@ -1,24 +1,17 @@
+import { A } from "@animedes/a"
+import { numberToString } from "@animedes/components/numberToString"
+import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+import ReactRelay from "react-relay"
 import { useSearchParams } from "react-router"
+import { useFragment } from "~/lib/Network"
 import * as Order from "~/lib/Order"
 
-import { TabsList, TabsListItem } from "~/components/Tabs"
-
-import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
-
-import { A } from "@anitrove/a"
-import ReactRelay from "react-relay"
 import type { UserListTabs_query$key } from "~/gql/UserListTabs_query.graphql"
-import {
-	useFragment,
-	usePreloadedQuery,
-	type NodeAndQueryFragment,
-} from "~/lib/Network"
-import { numberToString } from "~/lib/numberToString"
 
 const { graphql } = ReactRelay
 
 const UserListTabs_query = graphql`
-	fragment UserListTabs_query on Query {
+	fragment UserListTabs_query on Query @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type) {
 			lists {
 				name
@@ -30,11 +23,8 @@ const UserListTabs_query = graphql`
 	}
 `
 
-export function UserListTabs(props: {
-	queryRef: NodeAndQueryFragment<UserListTabsQueryOperation>
-}) {
-	const queryKey: UserListTabs_query$key = usePreloadedQuery(props.queryRef)
-	const data = useFragment(UserListTabs_query, queryKey)
+export function UserListTabs(props: { queryKey: UserListTabs_query$key }) {
+	const data = useFragment(UserListTabs_query, props.queryKey)
 	const lists = data.MediaListCollection?.lists
 		?.filter((el) => el != null)
 		.toSorted(

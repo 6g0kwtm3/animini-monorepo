@@ -10,10 +10,12 @@
 		"./box": "./src/unstyled-box.tsx"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"bench": "vitest bench --run",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
+	},
+	"dependencies": {
+		"@animedes/hash": "workspace:"
 	},
 	"peerDependencies": {
 		"@ariakit/react": "catalog:",
@@ -25,13 +27,11 @@
 		"@ariakit/react": "catalog:",
 		"@codspeed/vitest-plugin": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:@animedes/ts-config@*",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
-		"utilities": "workspace:@animedes/utilities@*",
+		"@animedes/utilities": "workspace:@animedes/utilities@*",
 		"vitest": "catalog:"
 	}
 }

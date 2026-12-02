@@ -3,11 +3,12 @@ import {
 	type TSESTree,
 } from "@typescript-eslint/typescript-estree"
 import { ESLintUtils } from "@typescript-eslint/utils"
+import * as ts from "typescript"
+
 import type {
 	RuleContext,
 	RuleModule,
 } from "@typescript-eslint/utils/ts-eslint"
-import * as ts from "typescript"
 
 export const rule: RuleModule<string> = {
 	meta: {
@@ -18,8 +19,8 @@ export const rule: RuleModule<string> = {
 			"return-value-not-used": "Return value of {{ name }} is not used.",
 		},
 		fixable: "code",
+		defaultOptions: [],
 	},
-	defaultOptions: [],
 	create(context: RuleContext<string, []>) {
 		return {
 			ExpressionStatement(node: TSESTree.ExpressionStatement) {
