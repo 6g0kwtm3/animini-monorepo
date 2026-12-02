@@ -2,6 +2,7 @@ import * as typescriptParser from "@typescript-eslint/parser"
 import { createRuleTester } from "eslint-vitest-rule-tester"
 import path from "node:path"
 import { test } from "vitest"
+
 import { rule } from "./rule-no-unsound-array-covariance"
 
 const { valid, invalid } = createRuleTester({
