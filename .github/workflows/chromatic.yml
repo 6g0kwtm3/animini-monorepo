@@ -58,7 +58,7 @@ jobs:
 
       - name: Publish to Chromatic
         id: chromatic
-        uses: chromaui/action@0a7067e5ffc663a631b14db505d8a94b26e1bf2f # latest
+        uses: chromaui/action@be7717762c5efa8c59c1e51b7ee173ae9968aa73 # latest
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           zip: true

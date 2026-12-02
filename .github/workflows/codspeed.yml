@@ -23,15 +23,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  relay-bench:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-bench
+      os: linux
+
   bench:
+    needs: relay-bench
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.relay-bench.outputs.runner }}
     name: Benchmark
     steps:
-      - name: Install Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
-        with:
-          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -47,10 +51,10 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@b1f28b5eccf7cb5bfe6a2a89cb3053eb67f1150c # v5.8.0
+        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
           run: pnpm exec turbo bench
           mode: simulation

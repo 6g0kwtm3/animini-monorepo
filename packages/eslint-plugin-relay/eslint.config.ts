@@ -1,5 +1,5 @@
 // @ts-check
 
-import base from "eslint-config"
+import base from "@animedes/eslint-config"
 
 export default [...base]

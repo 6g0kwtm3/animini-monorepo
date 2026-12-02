@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { Card } from "@animedes/components/Card"
 import {
 	List,
@@ -7,11 +8,10 @@ import {
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { utilities } from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
-import { Box } from "@anitrove/unstyled/box"
+import * as design from "@animedes/design"
+import { utilities } from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
+import { Box } from "@animedes/unstyled/box"
 // console.log(R)
 import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"

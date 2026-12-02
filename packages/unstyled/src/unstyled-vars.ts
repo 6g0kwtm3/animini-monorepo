@@ -1,4 +1,4 @@
-import { numberOrStringToString } from "utilities"
+import { numberOrStringToString } from "@animedes/utilities"
 
 import type { OutStyles } from "./unstyled-print.ts"
 

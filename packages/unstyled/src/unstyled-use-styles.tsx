@@ -17,7 +17,7 @@ import { print, type DynamicVars, type OutStyles } from "./unstyled-print"
  * @example
  * 	// Usage in
  * 	//	components```ts
- * 	import { useStyles, precompileStyles } from "@anitrove/unstyled";
+ * 	import { useStyles, precompileStyles } from "@animedes/unstyled";
  *
  * 	const [className, styleElement] = useStyles(precompileStyles({
  * 	color: "blue",

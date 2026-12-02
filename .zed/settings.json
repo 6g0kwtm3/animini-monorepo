@@ -1,0 +1,14 @@
+{
+	"lsp": {
+		"typescript-language-server": {
+			"settings": { "typescript": { "tsdk": "./node_modules/.bin/tsrs" } }
+		},
+		"oxlint": {
+			"initialization_options": {
+				"settings": {
+					"configPath": "./node_modules/@animedes/oxlint-config/oxlintrc.json"
+				}
+			}
+		}
+	}
+}
