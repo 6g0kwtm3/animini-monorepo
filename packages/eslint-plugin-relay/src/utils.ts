@@ -1,7 +1,8 @@
+import { parse, TokenKind, type ASTNode } from "graphql"
+import path from "node:path"
+
 import type { Rule } from "eslint"
 import type * as ESTree from "estree"
-import { parse, TokenKind, type ASTNode, type NameNode } from "graphql"
-import path from "path"
 
 export function hasPrecedingEslintDisableComment(
 	node: ASTNode,
@@ -13,29 +14,28 @@ export function hasPrecedingEslintDisableComment(
 		&& prevNode.value.startsWith(commentText)
 	)
 }
+export interface NodeWithLoc {
+	loc: { end: number; start: number }
+}
 
-/**
- * Returns a range object for auto fixers.
- */
-export function getRange(
+/** Returns a range object for auto fixers. */
+function getRange(
 	context: Rule.RuleContext,
 	templateNode: GraphqlTemplateExpression,
-	graphQLNode: ASTNode
+	graphQLNode: NodeWithLoc
 ): [number, number] {
-	const graphQLStart = templateNode.quasi.quasis[0].range![0] + 1
+	const graphQLStart = templateNode.quasi.quasis[0].range[0] + 1
 	return [
-		graphQLStart + graphQLNode.loc!.start,
-		graphQLStart + graphQLNode.loc!.end,
+		graphQLStart + graphQLNode.loc.start,
+		graphQLStart + graphQLNode.loc.end,
 	]
 }
 
-/**
- * Returns a loc object for error reporting.
- */
+/** Returns a loc object for error reporting. */
 export function getLoc(
 	context: Rule.RuleContext,
 	templateNode: GraphqlTemplateExpression,
-	graphQLNode: ASTNode
+	graphQLNode: NodeWithLoc
 ): ESTree.SourceLocation {
 	const startAndEnd = getRange(context, templateNode, graphQLNode)
 	const start = startAndEnd[0]
@@ -46,12 +46,16 @@ export function getLoc(
 	}
 }
 
-export interface GraphqlIdentifier extends ESTree.Identifier {
+interface GraphqlIdentifier extends ESTree.Identifier {
 	name: "graphql"
 }
 
-export interface GraphqlTemplateLiteral extends ESTree.TemplateLiteral {
-	quasis: [ESTree.TemplateElement]
+interface GraphqlTemplateElement extends ESTree.TemplateElement {
+	range: [number, number]
+}
+
+interface GraphqlTemplateLiteral extends ESTree.TemplateLiteral {
+	quasis: [GraphqlTemplateElement]
 }
 
 export interface GraphqlTemplateExpression

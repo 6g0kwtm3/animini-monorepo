@@ -1,33 +1,56 @@
 {
 	"$schema": "https://json.schemastore.org/package.json",
-	"name": "animini",
+	"name": "@animedes/anitrove",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
+	"repository": {
+		"url": "https://github.com/6g0kwtm3/animini-monorepo"
+	},
 	"scripts": {
-		"build": "turbo run build --continue=dependencies-successful --affected",
-		"check": "turbo run check --continue=dependencies-successful --affected",
-		"lint": "turbo run lint --continue=dependencies-successful --affected",
-		"dev": "turbo watch dev dts relay-watch",
-		"format": "prettier . -w --cache --cache-strategy metadata",
+		"build": "turbo run --log-prefix=none build --continue=dependencies-successful --affected",
+		"check": "turbo run --log-prefix=none check --continue=dependencies-successful --affected",
+		"turbo:lint": "turbo run --log-prefix=none lint --continue=dependencies-successful --affected",
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"actionlint": "jactionlint",
+		"dev": "turbo watch dev",
+		"format": "oxfmt",
+		"bench": "turbo run --log-prefix=none bench --affected",
 		"test": "vitest --run --changed origin/master",
-		"knip": "knip --files --dependencies --cache",
+		"test-e2e": "turbo run --log-prefix=none test-e2e --continue=dependencies-successful --log-order=stream",
+		"stryker": "stryker run --incremental",
+		"knip": "knip --cache",
 		"boundaries": "turbo boundaries",
-		"oxlint": "turbo run oxlint --continue=dependencies-successful --affected"
+		"oxlint": "oxlint -c ./node_modules/@animedes/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
 	},
 	"devDependencies": {
-		"@types/node": "22.15.2",
-		"knip": "5.50.5",
-		"oxlint": "0.16.7",
-		"prettier": "3.5.3",
-		"prettier-plugin-tailwindcss": "0.6.11",
-		"turbo": "2.5.2",
-		"typescript": "5.8.3",
-		"vitest": "3.1.2",
-		"wrangler": "4.13.2"
+		"@animedes/eslint-plugin-json": "workspace:@animedes/eslint-plugin-json@*",
+		"@animedes/react-stable": "catalog:",
+		"@ark/attest": "catalog:",
+		"@eslint/json": "catalog:",
+		"@playwright/test": "catalog:",
+		"@stryker-mutator/api": "catalog:",
+		"@stryker-mutator/core": "catalog:",
+		"@stryker-mutator/vitest-runner": "catalog:",
+		"@types/node": "catalog:",
+		"eslint": "catalog:",
+		"eslint-plugin-pnpm": "catalog:",
+		"knip": "catalog:",
+		"oxfmt": "catalog:",
+		"oxlint": "catalog:",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
+		"tsrs": "catalog:",
+		"turbo": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:",
+		"wrangler": "catalog:"
 	},
-	"packageManager": "pnpm@10.9.0+sha512.0486e394640d3c1fb3c9d43d49cf92879ff74f8516959c235308f5a8f62e2e19528a65cdc2a3058f587cde71eba3d5b56327c8c33a97e4c4051ca48a10ca2d5f",
-	"engines": {
-		"node": ">=22.14.0"
+	"packageManager": "pnpm@12.22.0",
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "26.13.1",
+			"onFail": "error"
+		}
 	}
 }

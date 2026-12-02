@@ -1,23 +1,33 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "m3-react",
+	"name": "@animedes/m3-react",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		"./button": "./src/m3-react-button.tsx",
+		"./list": "./src/m3-react-list.tsx"
+	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
-		"lint": "eslint --cache . --fix",
-		"oxlint": "oxlint -c ./node_modules/oxlint-config/oxlintrc.json --fix",
-		"check": "tsc --noEmit"
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"bench": "vitest bench --run",
+		"check": "tsrs --noEmit --fast"
 	},
 	"devDependencies": {
-		"eslint": "9.25.1",
-		"eslint-config": "workspace:*",
-		"eslint-typegen": "2.1.0",
-		"m3-core": "workspace:*",
-		"oxlint-config": "workspace:*",
-		"ts-config": "workspace:^",
-		"tsx": "4.19.3"
+		"@codspeed/vitest-plugin": "catalog:",
+		"eslint": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/m3-core": "workspace:@animedes/m3-core@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"vitest": "catalog:"
+	},
+	"dependencies": {
+		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*"
+	},
+	"peerDependencies": {
+		"csstype": "catalog:",
+		"@eslint/core": "*"
 	}
 }

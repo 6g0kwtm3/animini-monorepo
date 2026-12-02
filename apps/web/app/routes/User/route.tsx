@@ -1,4 +1,13 @@
+import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Icon } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { Tabs, TabsPanel } from "@animedes/components/Tabs"
+import { ExtraOutlet } from "@animedes/extra-outlet"
 import { type ReactNode } from "react"
+import ReactRelay from "react-relay"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -6,35 +15,28 @@ import {
 	useFetcher,
 	useLocation,
 	useParams,
-	type ShouldRevalidateFunction,
 } from "react-router"
-
-import ReactRelay from "react-relay"
-import { Icon } from "~/components/Button"
-
-import { AppBar, AppBarTitle, Card } from "~/components"
-import { M3 } from "~/lib/components"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
-
+import MaterialSymbolsLogout from "~icons/material-symbols/logout"
 import MaterialSymbolsPersonAddOutline from "~icons/material-symbols/person-add-outline"
 import MaterialSymbolsPersonRemoveOutline from "~icons/material-symbols/person-remove-outline"
-import type { Route } from "./+types/route"
+
 import { User } from "./User"
 
-import { ExtraOutlet } from "extra-outlet"
+import type { Route } from "./+types/route"
 import type { routeNavUserQuery } from "~/gql/routeNavUserQuery.graphql"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import MaterialSymbolsLogout from "~icons/material-symbols/logout"
 const { graphql } = ReactRelay
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => {
+export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { userName } = args.params
 
 	const data = args.context.get(loadQuery)<routeNavUserQuery>(
 		graphql`
-			query routeNavUserQuery($userName: String!, $token: Boolean!)
-			@raw_response_type {
-				Viewer @include(if: $token) {
+			query routeNavUserQuery($userName: String!, $hasToken: Boolean!)
+			@raw_response_type
+			@throwOnFieldError {
+				Viewer @include(if: $hasToken) {
 					id
 					name
 				}
@@ -43,43 +45,30 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 					isFollowing
 					name
 					options {
-						profileTheme
+						profileTheme @catch(to: NULL)
 					}
-					...User_user
+					...User_user @alias
 				}
 			}
 		`,
-		{ token: !!sessionStorage.getItem("anilist-token"), userName }
+		{ hasToken: (await cookieStore.get("anilist-token")) != null, userName }
 	)
 
 	return { routeNavUserQuery: data }
 }
 
-export const shouldRevalidate: ShouldRevalidateFunction = ({
-	defaultShouldRevalidate,
-	formMethod,
-	currentParams,
-	nextParams,
-}) => {
-	if (formMethod === "GET" && currentParams.userName === nextParams.userName) {
-		return false
-	}
-	return defaultShouldRevalidate
-}
-
+import { A } from "@animedes/a"
+import * as design from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
-import { button } from "~/lib/button"
-import type { Route as FollowRoute } from "../UserFollow/+types/route"
 
-import { A } from "a"
-import { data as json } from "react-router"
-import { numberToString } from "~/lib/numberToString"
+import type { Route as FollowRoute } from "../UserFollow/+types/route"
 
 export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 	const data = usePreloadedQuery(loaderData.routeNavUserQuery)
 
-	if (!data.user) {
-		throw json("User not found", { status: 404 })
+	if (data.user == null) {
+		throw new Error("User not found")
 	}
 
 	const follow = useFetcher<FollowRoute.ComponentProps["actionData"]>({
@@ -94,30 +83,29 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 		?? data.user.isFollowing
 
 	return (
-		<M3.LayoutBody
-			style={data.user.options?.profileTheme ?? undefined}
-			className="max-sm:pe-0 max-sm:ps-0"
+		<LayoutBody
+			style={mergeStyles(
+				data.user.options?.profileTheme ?? undefined,
+				precompileStyles(design.utilities.paddingX({ [design.media.maxSm]: 0 }))
+			)}
 		>
-			<M3.LayoutPane>
-				<M3.Card
+			<LayoutPane>
+				<Card
 					variant="elevated"
 					className="contrast-standard theme-light contrast-more:contrast-high dark:theme-dark p-0 max-sm:contents"
 				>
-					<M3.Tabs selectedId={params.typelist}>
+					<Tabs selectedId={params.typelist}>
 						<div className="sticky top-0 z-50">
 							<AppBar variant="large" className="sm:bg-surface-container-low">
 								<AppBarTitle>
-									<span>
-										<A href="..">{data.user.name}</A>
+									<Breadcrumb>
+										<BreadcrumbItem href=".">{data.user.name}</BreadcrumbItem>
 										<ExtraOutlet id="title" />
-									</span>
+									</Breadcrumb>
 								</AppBarTitle>
 								<div className="flex-1" />
-								{data.Viewer?.name && data.Viewer.name !== data.user.name && (
-									<follow.Form
-										method="post"
-										action={`/user/${numberToString(data.user.id)}/follow`}
-									>
+								{data.Viewer?.name && data.Viewer.name !== data.user.name ? (
+									<follow.Form method="post" action={`/follow/${data.user.id}`}>
 										<input
 											type="hidden"
 											name="isFollowing"
@@ -125,33 +113,37 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 											id=""
 										/>
 
-										<M3.Icon
+										<Icon
 											type="submit"
-											tooltip
-											title={isFollow ? m.unfollow_button() : m.follow_button()}
+											label={{
+												kind: "ariakit-tooltip",
+												value: isFollow
+													? m.unfollow_button()
+													: m.follow_button(),
+											}}
 										>
 											{isFollow ? (
 												<MaterialSymbolsPersonRemoveOutline />
 											) : (
 												<MaterialSymbolsPersonAddOutline />
 											)}
-										</M3.Icon>
+										</Icon>
 									</follow.Form>
-								)}
+								) : null}
 								{data.Viewer?.name === data.user.name && <Logout />}
 								<ExtraOutlet id="actions" />
 							</AppBar>
 						</div>
 
-						<User user={data.user} />
-						<M3.TabsPanel tabId={params.typelist ?? "undefined"}>
+						<User user={data.user.User_user} />
+						<TabsPanel tabId={params.typelist ?? "undefined"}>
 							<Outlet />
-						</M3.TabsPanel>
-					</M3.Tabs>
-				</M3.Card>
-			</M3.LayoutPane>
+						</TabsPanel>
+					</Tabs>
+				</Card>
+			</LayoutPane>
 			<ExtraOutlet id="side" />
-		</M3.LayoutBody>
+		</LayoutBody>
 	)
 }
 function Logout(): ReactNode {
@@ -162,7 +154,10 @@ function Logout(): ReactNode {
 			method="post"
 			action={`/logout/?${new URLSearchParams({ redirect: pathname })}`}
 		>
-			<Icon type="submit" tooltip title="Logout">
+			<Icon
+				type="submit"
+				label={{ kind: "ariakit-tooltip", value: m.logout() }}
+			>
 				<MaterialSymbolsLogout />
 			</Icon>
 		</Form>
@@ -175,8 +170,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 	// when true, this is what used to go to `CatchBoundary`
 	if (isRouteErrorResponse(error)) {
 		return (
-			<M3.LayoutBody>
-				<M3.LayoutPane>
+			<LayoutBody>
+				<LayoutPane>
 					<div>
 						<Ariakit.Heading>Oops</Ariakit.Heading>
 						<p>Status: {error.status}</p>
@@ -185,8 +180,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 							Try again
 						</A>
 					</div>
-				</M3.LayoutPane>
-			</M3.LayoutBody>
+				</LayoutPane>
+			</LayoutBody>
 		)
 	}
 
@@ -195,13 +190,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 
 	return (
-		<M3.LayoutBody>
-			<M3.LayoutPane>
+		<LayoutBody>
+			<LayoutPane>
 				<Card variant="elevated">
 					<Ariakit.Heading className="text-headline-md text-balance">
 						Uh oh ...
@@ -212,7 +207,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 						Try again
 					</A>
 				</Card>
-			</M3.LayoutPane>
-		</M3.LayoutBody>
+			</LayoutPane>
+		</LayoutBody>
 	)
 }

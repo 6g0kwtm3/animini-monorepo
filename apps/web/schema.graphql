@@ -25,7 +25,7 @@ type ActivityLikeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -70,7 +70,7 @@ type ActivityMentionNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -110,7 +110,7 @@ type ActivityMessageNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The message activity
@@ -150,7 +150,7 @@ type ActivityReply {
 	"""
 	The id of the reply
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the reply
@@ -175,6 +175,11 @@ type ActivityReply {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -215,7 +220,7 @@ type ActivityReplyLikeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -260,7 +265,7 @@ type ActivityReplyNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -305,7 +310,7 @@ type ActivityReplySubscribedNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -394,7 +399,7 @@ type AiringNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The associated media of the airing schedule
@@ -417,7 +422,7 @@ type AiringProgression {
 	episode: Float
 
 	"""
-	The average score for the media
+	The weighted average score for the media
 	"""
 	score: Float
 
@@ -444,7 +449,7 @@ type AiringSchedule {
 	"""
 	The id of the airing schedule item
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The associate media of the airing episode
@@ -541,6 +546,11 @@ type Character {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -554,9 +564,14 @@ type Character {
 	gender: String
 
 	"""
+	The characters height
+	"""
+	height: Height
+
+	"""
 	The id of the character
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	Character images
@@ -791,6 +806,31 @@ enum CharacterSort {
 }
 
 """
+Character and staff submission categories, also used to filter by
+"""
+enum CharacterStaffSubmissionCategory {
+	"""
+	Submissions that only change the image
+	"""
+	IMAGES_ONLY
+
+	"""
+	Submissions with a note but no changes
+	"""
+	NOTE_ONLY
+
+	"""
+	Submissions with exactly one change
+	"""
+	SINGLE_CHANGE
+
+	"""
+	Submissions by users with 50+ accepted and a 90%+ acceptance rate
+	"""
+	TRUSTED_SUBMITTER
+}
+
+"""
 A submission for a character that features in an anime or manga
 """
 type CharacterSubmission {
@@ -798,6 +838,16 @@ type CharacterSubmission {
 	Data Mod assigned to handle the submission
 	"""
 	assignee: User
+
+	"""
+	Filter categories the submission falls into
+	"""
+	categories: [CharacterStaffSubmissionCategory]
+
+	"""
+	Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+	"""
+	clearedFields: [String]
 
 	"""
 	Character that the submission is referencing
@@ -808,7 +858,7 @@ type CharacterSubmission {
 	"""
 	The id of the submission
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	Whether the submission is locked
@@ -867,6 +917,46 @@ type CharacterSubmissionEdge {
 	The voice actors of the character
 	"""
 	voiceActors: [Staff]
+}
+
+"""
+Notification for when a character submission is accepted, partially accepted, or rejected
+"""
+type CharacterSubmissionUpdateNotification {
+	"""
+	The character that was modified.
+	"""
+	character: Character
+
+	"""
+	The notification context text
+	"""
+	contexts: [String]
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	The notes of the submission
+	"""
+	notes: String
+
+	"""
+	The status of the submission
+	"""
+	status: String
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
 }
 
 """
@@ -993,7 +1083,7 @@ type FollowingNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The type of notification
@@ -1007,6 +1097,81 @@ type FollowingNotification {
 
 	"""
 	The id of the user who followed the authenticated user
+	"""
+	userId: Int!
+}
+
+"""
+Notification for when a user asks to follow the authenticated user
+"""
+type FollowRequestNotification {
+	"""
+	The notification context text
+	"""
+	context: String
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	If the request is still waiting for an answer
+	"""
+	pending: Boolean
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+
+	"""
+	The user who sent the request
+	"""
+	user: User
+
+	"""
+	The id of the user who sent the request
+	"""
+	userId: Int!
+}
+
+"""
+Notification for when a user accepts the authenticated user's request to follow them
+"""
+type FollowRequestAcceptedNotification {
+	"""
+	The notification context text
+	"""
+	context: String
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+
+	"""
+	The user who accepted the request
+	"""
+	user: User
+
+	"""
+	The id of the user who accepted the request
 	"""
 	userId: Int!
 }
@@ -1079,7 +1244,72 @@ type GenreStats {
 }
 
 """
-Page of data (Used for internal use only)
+A height, height range, or initial height. A single height has equal min and max.
+"""
+type Height {
+	"""
+	The height when first introduced, if it changes later. Min and max are null when this is set.
+	"""
+	initial: HeightValue
+
+	"""
+	The highest height in the range
+	"""
+	max: HeightValue
+
+	"""
+	The lowest height in the range
+	"""
+	min: HeightValue
+}
+
+"""
+A height (equal min and max), height range, or initial height
+"""
+input HeightInput {
+	"""
+	The height when first introduced, if it changes later. Cannot be combined with min and max.
+	"""
+	initial: HeightValueInput
+
+	"""
+	The highest height in the range, required with min
+	"""
+	max: HeightValueInput
+
+	"""
+	The lowest height in the range, required with max
+	"""
+	min: HeightValueInput
+}
+
+"""
+A height in metric and imperial units
+"""
+type HeightValue {
+	"""
+	Height in feet and inches, rounded to the nearest inch (5'7")
+	"""
+	imperial: String
+
+	"""
+	Height in centimetres (169.5)
+	"""
+	metric: Float
+}
+
+"""
+A height in centimetres
+"""
+input HeightValueInput {
+	"""
+	Height in centimetres (169.5)
+	"""
+	metric: Float!
+}
+
+"""
+Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter.
 """
 type InternalPage {
 	activities(
@@ -1114,7 +1344,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -1124,7 +1354,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -1139,7 +1369,7 @@ type InternalPage {
 		mediaId: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -1149,7 +1379,7 @@ type InternalPage {
 		mediaId_not: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -1159,7 +1389,7 @@ type InternalPage {
 		messengerId: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_in: [Int]
 
@@ -1169,7 +1399,7 @@ type InternalPage {
 		messengerId_not: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_not_in: [Int]
 
@@ -1184,7 +1414,7 @@ type InternalPage {
 		type: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_in: [ActivityType]
 
@@ -1194,7 +1424,7 @@ type InternalPage {
 		type_not: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_not_in: [ActivityType]
 
@@ -1204,7 +1434,7 @@ type InternalPage {
 		userId: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -1214,7 +1444,7 @@ type InternalPage {
 		userId_not: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_not_in: [Int]
 	): [ActivityUnion]
@@ -1256,7 +1486,7 @@ type InternalPage {
 		episode_greater: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_in: [Int]
 
@@ -1271,7 +1501,7 @@ type InternalPage {
 		episode_not: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_not_in: [Int]
 
@@ -1281,7 +1511,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -1291,7 +1521,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -1301,7 +1531,7 @@ type InternalPage {
 		mediaId: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -1311,7 +1541,7 @@ type InternalPage {
 		mediaId_not: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -1328,6 +1558,11 @@ type InternalPage {
 	characterSubmissions(
 		assigneeId: Int
 		characterId: Int
+
+		"""
+		Filter by the kind of changes in the submission
+		"""
+		filter: CharacterStaffSubmissionCategory
 
 		"""
 		The order the results will be returned in
@@ -1351,7 +1586,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -1361,7 +1596,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -1402,6 +1637,8 @@ type InternalPage {
 		"""
 		userId: Int!
 	): [User]
+	followRequests: [User]
+	sentFollowRequests: [User]
 	likes(
 		"""
 		The id of the likeable type
@@ -1453,6 +1690,16 @@ type InternalPage {
 		Filter by the media's country of origin
 		"""
 		countryOfOrigin: CountryCode
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_in: [CountryCode]
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_not_in: [CountryCode]
 
 		"""
 		Filter by the media's episode length
@@ -1510,7 +1757,7 @@ type InternalPage {
 		format: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_in: [MediaFormat]
 
@@ -1520,7 +1767,7 @@ type InternalPage {
 		format_not: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_not_in: [MediaFormat]
 
@@ -1530,12 +1777,12 @@ type InternalPage {
 		genre: String
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_in: [String]
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_not_in: [String]
 
@@ -1550,7 +1797,7 @@ type InternalPage {
 		idMal: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_in: [Int]
 
@@ -1560,12 +1807,12 @@ type InternalPage {
 		idMal_not: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_not_in: [Int]
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -1575,7 +1822,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -1600,12 +1847,12 @@ type InternalPage {
 		licensedById: Int
 
 		"""
-		Filter media by sites id with a online streaming or reading license
+		Filter media by sites id with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedById_in: [Int]
 
 		"""
-		Filter media by sites name with a online streaming or reading license
+		Filter media by sites name with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedBy_in: [String]
 
@@ -1665,7 +1912,7 @@ type InternalPage {
 		source: MediaSource
 
 		"""
-		Filter by the source type of the media
+		Filter by the source type of the media (max 10,000 items)
 		"""
 		source_in: [MediaSource]
 
@@ -1695,7 +1942,7 @@ type InternalPage {
 		status: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_in: [MediaStatus]
 
@@ -1705,7 +1952,7 @@ type InternalPage {
 		status_not: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_not_in: [MediaStatus]
 
@@ -1720,22 +1967,22 @@ type InternalPage {
 		tagCategory: String
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_in: [String]
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_not_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_not_in: [String]
 
@@ -1758,6 +2005,26 @@ type InternalPage {
 		Filter by the media's volume count
 		"""
 		volumes_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_not: Int
 	): [Media]
 	mediaList(
 		"""
@@ -1801,12 +2068,12 @@ type InternalPage {
 		mediaId: Int
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -1851,7 +2118,7 @@ type InternalPage {
 		status: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_in: [MediaListStatus]
 
@@ -1861,7 +2128,7 @@ type InternalPage {
 		status_not: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_not_in: [MediaListStatus]
 
@@ -1876,7 +2143,7 @@ type InternalPage {
 		userId: Int
 
 		"""
-		Filter by a user's id
+		Filter by a user's id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -1887,6 +2154,11 @@ type InternalPage {
 	): [MediaList]
 	mediaSubmissions(
 		assigneeId: Int
+
+		"""
+		Filter by the kind of changes in the submission
+		"""
+		filter: MediaSubmissionCategory
 		mediaId: Int
 
 		"""
@@ -1964,7 +2236,7 @@ type InternalPage {
 		mediaId: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -1974,7 +2246,7 @@ type InternalPage {
 		mediaId_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -2027,8 +2299,53 @@ type InternalPage {
 		Filter by trending amount
 		"""
 		trending_not: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_not: Int
 	): [MediaTrend]
-	modActions(modId: Int, userId: Int): [ModAction]
+	modActions(
+		modId: Int
+
+		"""
+		(max 10,000 items)
+		"""
+		modId_in: [Int]
+		modId_not: Int
+
+		"""
+		(max 10,000 items)
+		"""
+		modId_not_in: [Int]
+		userId: Int
+	): [ModAction]
+	mutualFollowers(
+		"""
+		The order the results will be returned in
+		"""
+		sort: [UserSort]
+
+		"""
+		User id to fetch mutual followers for
+		"""
+		userId: Int!
+	): [User]
 	notifications(
 		"""
 		Reset the unread notification count to 0 on load
@@ -2041,7 +2358,7 @@ type InternalPage {
 		type: NotificationType
 
 		"""
-		Filter by the type of notifications
+		Filter by the type of notifications (max 10,000 items)
 		"""
 		type_in: [NotificationType]
 	): [NotificationUnion]
@@ -2050,6 +2367,12 @@ type InternalPage {
 	The pagination information
 	"""
 	pageInfo: PageInfo
+	recentlyRepliedActivities(
+		"""
+		Filter by the owner user id
+		"""
+		userId: Int
+	): [ActivityUnion]
 	recommendations(
 		"""
 		Filter by recommendation id
@@ -2156,7 +2479,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -2166,7 +2489,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -2187,6 +2510,11 @@ type InternalPage {
 	): [Staff]
 	staffSubmissions(
 		assigneeId: Int
+
+		"""
+		Filter by the kind of changes in the submission
+		"""
+		filter: CharacterStaffSubmissionCategory
 
 		"""
 		The order the results will be returned in
@@ -2211,7 +2539,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -2221,7 +2549,7 @@ type InternalPage {
 		id_not: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -2268,7 +2596,7 @@ type InternalPage {
 		id: Int
 
 		"""
-		Filter by the thread id
+		Filter by the thread id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -2373,7 +2701,7 @@ type ListActivity {
 	"""
 	The id of the activity
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the activity
@@ -2499,9 +2827,9 @@ type Media {
 	autoCreateForumThread: Boolean
 
 	"""
-	A weighted average score of all the user's scores of the media
+	A weighted average score of all the users' scores of the media
 	"""
-	averageScore: Int
+	averageScore: Int @deprecated(reason: "Use weightedScore")
 
 	"""
 	The banner image of the media
@@ -2593,7 +2921,7 @@ type Media {
 	"""
 	The id of the media
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The mal id of the media
@@ -2823,7 +3151,7 @@ type Media {
 	): MediaTrendConnection
 
 	"""
-	The type of the media anime or manga
+	The type of the media; anime or manga
 	"""
 	type: MediaType
 
@@ -2836,6 +3164,11 @@ type Media {
 	The amount of volumes the manga has when complete
 	"""
 	volumes: Int
+
+	"""
+	A weighted average score of all the users' scores of the media
+	"""
+	weightedScore: Int
 }
 
 """
@@ -2919,7 +3252,7 @@ type MediaDataChangeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The media that received data changes
@@ -2964,7 +3297,7 @@ type MediaDeletionNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The reason for the media deletion
@@ -3022,7 +3355,7 @@ type MediaEdge {
 	"""
 	relationType(
 		"""
-		Provide 2 to use new version 2 of relation enum
+		Provide 3 to use new version 3 of relation enum
 		"""
 		version: Int
 	): MediaRelation
@@ -3062,7 +3395,7 @@ type MediaExternalLink {
 	"""
 	The id of the external link
 	"""
-	id: Int!
+	id: ID!
 	isDisabled: Boolean
 
 	"""
@@ -3095,7 +3428,7 @@ input MediaExternalLinkInput {
 	"""
 	The id of the external link
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The site location of the external link
@@ -3200,7 +3533,7 @@ type MediaList {
 	"""
 	The id of the list entry
 	"""
-	id: Int!
+	id: ID!
 	media: Media
 
 	"""
@@ -3490,10 +3823,7 @@ type MediaListTypeOptions {
 	"""
 	The list theme options
 	"""
-	theme: Json
-		@deprecated(
-			reason: "This field has not yet been fully implemented and may change without warning"
-		)
+	theme: Json @deprecated(reason: "No longer used")
 }
 
 """
@@ -3518,7 +3848,7 @@ type MediaMergeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The media that was merged into
@@ -3563,7 +3893,7 @@ type MediaRank {
 	"""
 	The id of the rank
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The numerical rank of the media
@@ -3646,6 +3976,11 @@ enum MediaRelation {
 	PREQUEL
 
 	"""
+	Version 3 only. The media is set in the same universe as another media
+	"""
+	SAME_UNIVERSE
+
+	"""
 	Released after the relation
 	"""
 	SEQUEL
@@ -3673,22 +4008,22 @@ enum MediaRelation {
 
 enum MediaSeason {
 	"""
-	Months September to November
+	Predominantly started airing between October and November
 	"""
 	FALL
 
 	"""
-	Months March to May
+	Predominantly started airing between April and June
 	"""
 	SPRING
 
 	"""
-	Months June to August
+	Predominantly started airing between July and September
 	"""
 	SUMMER
 
 	"""
-	Months December to February
+	Predominantly started airing between January and March
 	"""
 	WINTER
 }
@@ -3889,6 +4224,11 @@ type MediaSubmission {
 	Data Mod assigned to handle the submission
 	"""
 	assignee: User
+
+	"""
+	Filter categories the submission falls into
+	"""
+	categories: [MediaSubmissionCategory]
 	changes: [String]
 	characters: [MediaSubmissionComparison]
 	createdAt: Int
@@ -3897,7 +4237,7 @@ type MediaSubmission {
 	"""
 	The id of the submission
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	Whether the submission is locked
@@ -3921,6 +4261,61 @@ type MediaSubmission {
 	"""
 	submitter: User
 	submitterStats: Json
+}
+
+"""
+Media submission categories, also used to filter by
+"""
+enum MediaSubmissionCategory {
+	"""
+	Submissions that only change characters
+	"""
+	CHARACTERS_ONLY
+
+	"""
+	Submissions adding ADR staff or voice actors not in the anime's original language
+	"""
+	DUB
+
+	"""
+	Submissions that only change the cover or banner image
+	"""
+	IMAGES_ONLY
+
+	"""
+	Submissions for media that doesn't exist yet
+	"""
+	NEW
+
+	"""
+	Submissions for entries releasing next season
+	"""
+	NEXT_SEASON
+
+	"""
+	Submissions with a note but no changes
+	"""
+	NOTE_ONLY
+
+	"""
+	Submissions for currently releasing media, or current-season media that hasn't started airing
+	"""
+	RELEASING
+
+	"""
+	Submissions with exactly one change
+	"""
+	SINGLE_CHANGE
+
+	"""
+	Submissions that only change staff
+	"""
+	STAFF_ONLY
+
+	"""
+	Submissions by users with 50+ accepted and a 90%+ acceptance rate
+	"""
+	TRUSTED_SUBMITTER
 }
 
 """
@@ -3958,6 +4353,51 @@ type MediaSubmissionEdge {
 }
 
 """
+Notification for when a media submission is accepted, partially accepted, or rejected
+"""
+type MediaSubmissionUpdateNotification {
+	"""
+	The notification context text
+	"""
+	contexts: [String]
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	The media that was created or modified. If this submission was to create a new media and it was rejected, this will be null.
+	"""
+	media: Media
+
+	"""
+	The notes of the submission
+	"""
+	notes: String
+
+	"""
+	The status of the submission
+	"""
+	status: String
+
+	"""
+	The title of the media that was submitted. If this submission was to edit an existing media, this will be null.
+	"""
+	submittedTitle: String
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+}
+
+"""
 A tag that describes a theme or element of the media
 """
 type MediaTag {
@@ -3974,7 +4414,7 @@ type MediaTag {
 	"""
 	The id of the tag
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the tag is only for adult 18+ media
@@ -4079,7 +4519,7 @@ type MediaTrend {
 	"""
 	A weighted average score of all the user's scores of the media
 	"""
-	averageScore: Int
+	averageScore: Int @deprecated(reason: "Use weightedScore")
 
 	"""
 	The day the data was recorded (timestamp)
@@ -4120,6 +4560,11 @@ type MediaTrend {
 	The amount of media activity on the day
 	"""
 	trending: Int!
+
+	"""
+	A weighted average score of all the user's scores of the media
+	"""
+	weightedScore: Int
 }
 
 type MediaTrendConnection {
@@ -4186,7 +4631,7 @@ type MessageActivity {
 	"""
 	The id of the activity
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the activity
@@ -4197,6 +4642,11 @@ type MessageActivity {
 	If the activity is locked and can receive replies
 	"""
 	isLocked: Boolean
+
+	"""
+	If the activity is pinned to the top of the users activity feed
+	"""
+	isPinned: Boolean
 
 	"""
 	If the message is private and only viewable to the sender and recipients
@@ -4226,6 +4676,11 @@ type MessageActivity {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -4276,7 +4731,7 @@ type ModAction {
 	"""
 	The id of the action
 	"""
-	id: Int!
+	id: ID!
 	mod: User
 	objectId: Int
 	objectType: String
@@ -4291,6 +4746,7 @@ enum ModActionType {
 	EDIT
 	EXPIRE
 	NOTE
+	PIN
 	REPORT
 	RESET
 }
@@ -4308,6 +4764,11 @@ enum ModRole {
 	An anime data moderator
 	"""
 	ANIME_DATA
+
+	"""
+	A character data moderator
+	"""
+	CHARACTER_DATA
 
 	"""
 	A community moderator
@@ -4363,9 +4824,44 @@ enum ModRole {
 	A social media moderator
 	"""
 	SOCIAL_MEDIA
+
+	"""
+	A staff data moderator
+	"""
+	STAFF_DATA
 }
 
 type Mutation {
+	"""
+	Let a user who asked to follow the authenticated user follow them
+	"""
+	ApproveFollowRequest(
+		"""
+		The id of the user who sent the request
+		"""
+		userId: Int
+	): User
+
+	"""
+	Withdraw the authenticated user's pending request to follow a user
+	"""
+	CancelFollowRequest(
+		"""
+		The id of the user the request was sent to
+		"""
+		userId: Int
+	): User
+
+	"""
+	Turn down a user's request to follow the authenticated user. They are not told.
+	"""
+	DeclineFollowRequest(
+		"""
+		The id of the user who sent the request
+		"""
+		userId: Int
+	): User
+
 	"""
 	Delete an activity item of the authenticated users
 	"""
@@ -4400,6 +4896,16 @@ type Mutation {
 		"""
 		type: MediaType
 	): Deleted
+
+	"""
+	Removes a follower
+	"""
+	DeleteFollower(
+		"""
+		The id of the user to remove the follower status of
+		"""
+		userId: Int
+	): User
 
 	"""
 	Delete a media list entry
@@ -4476,7 +4982,7 @@ type Mutation {
 		id: Int
 
 		"""
-		The reply text
+		The reply text (Min: 2, Max: 8000)
 		"""
 		text: String
 	): ActivityReply
@@ -4501,7 +5007,7 @@ type Mutation {
 	"""
 	SaveMediaListEntry(
 		"""
-		Array of advanced scores
+		Array of advanced scores (Min: 0, Max: 100)
 		"""
 		advancedScores: [Float]
 
@@ -4531,12 +5037,12 @@ type Mutation {
 		mediaId: Int
 
 		"""
-		Text notes
+		Text notes (Min: 0, Max: 6000)
 		"""
 		notes: String
 
 		"""
-		Priority of planning
+		Priority of planning (Min: 0, Max: 255)
 		"""
 		priority: Int
 
@@ -4546,27 +5052,27 @@ type Mutation {
 		private: Boolean
 
 		"""
-		The amount of episodes/chapters consumed by the user
+		The amount of episodes/chapters consumed by the user (Min: 0)
 		"""
 		progress: Int
 
 		"""
-		The amount of volumes read by the user
+		The amount of volumes read by the user (Min: 0)
 		"""
 		progressVolumes: Int
 
 		"""
-		The amount of times the user has rewatched/read the media
+		The amount of times the user has rewatched/read the media (Min: 0, Max: 1000)
 		"""
 		repeat: Int
 
 		"""
-		The score of the media in the user's chosen scoring method
+		The score of the media in the user's chosen scoring method (Min: 0, Max: 100)
 		"""
 		score: Float
 
 		"""
-		The score of the media in 100 point
+		The score of the media in 100 point (Min: 0, Max: 100)
 		"""
 		scoreRaw: Int
 
@@ -4601,7 +5107,7 @@ type Mutation {
 		locked: Boolean
 
 		"""
-		The activity message text
+		The activity message text (Min: 2, Max: 10000)
 		"""
 		message: String
 
@@ -4641,7 +5147,7 @@ type Mutation {
 	"""
 	SaveReview(
 		"""
-		The main review text. Min:2200 characters
+		The main review text (Min: 2600)
 		"""
 		body: String
 
@@ -4661,12 +5167,12 @@ type Mutation {
 		private: Boolean
 
 		"""
-		A short summary/preview of the review. Min:20, Max:120 characters
+		The score of the review (Min: 0, Max: 100)
 		"""
 		score: Int
 
 		"""
-		A short summary/preview of the review. Min:20, Max:120 characters
+		A short summary/preview of the review (Min: 20, Max: 120)
 		"""
 		summary: String
 	): Review
@@ -4686,7 +5192,7 @@ type Mutation {
 		locked: Boolean
 
 		"""
-		The activity text
+		The activity text (Min: 5, Max: 10000)
 		"""
 		text: String
 	): TextActivity
@@ -4696,7 +5202,7 @@ type Mutation {
 	"""
 	SaveThread(
 		"""
-		The main text body of the thread
+		The main text body of the thread (Min: 10, Max: 30000)
 		"""
 		body: String
 
@@ -4726,7 +5232,7 @@ type Mutation {
 		sticky: Boolean
 
 		"""
-		The title of the thread
+		The title of the thread (Min: 6, Max: 120)
 		"""
 		title: String
 	): Thread
@@ -4736,7 +5242,7 @@ type Mutation {
 	"""
 	SaveThreadComment(
 		"""
-		The comment markdown text
+		The comment markdown text (Min: 1, Max: 12000)
 		"""
 		comment: String
 
@@ -4944,7 +5450,7 @@ type Mutation {
 	"""
 	UpdateMediaListEntries(
 		"""
-		Array of advanced scores
+		Array of advanced scores (Min: 0, Max: 100)
 		"""
 		advancedScores: [Float]
 
@@ -4964,12 +5470,12 @@ type Mutation {
 		ids: [Int]
 
 		"""
-		Text notes
+		Text notes (Min: 0, Max: 6000)
 		"""
 		notes: String
 
 		"""
-		Priority of planning
+		Priority of planning (Min: 0, Max: 255)
 		"""
 		priority: Int
 
@@ -4979,27 +5485,27 @@ type Mutation {
 		private: Boolean
 
 		"""
-		The amount of episodes/chapters consumed by the user
+		The amount of episodes/chapters consumed by the user (Min: 0)
 		"""
 		progress: Int
 
 		"""
-		The amount of volumes read by the user
+		The amount of volumes read by the user (Min: 0)
 		"""
 		progressVolumes: Int
 
 		"""
-		The amount of times the user has rewatched/read the media
+		The amount of times the user has rewatched/read the media (Min: 0, Max: 1000)
 		"""
 		repeat: Int
 
 		"""
-		The score of the media in the user's chosen scoring method
+		The score of the media in the user's chosen scoring method (Min: 0, Max: 100)
 		"""
 		score: Float
 
 		"""
-		The score of the media in 100 point
+		The score of the media in 100 point (Min: 0, Max: 100)
 		"""
 		scoreRaw: Int
 
@@ -5020,7 +5526,7 @@ type Mutation {
 		about: String
 
 		"""
-		Minutes between activity for them to be merged together. 0 is Never, Above 2 weeks (20160 mins) is Always.
+		Minutes between activity for them to be merged together. 0 is Never, Above 2 weeks (20160 mins) is Always. (Min: 0)
 		"""
 		activityMergeTime: Int
 
@@ -5036,14 +5542,29 @@ type Mutation {
 		disabledListActivity: [ListActivityOptionInput]
 
 		"""
+		If the user should see others' activities for media marked as adult
+		"""
+		displayAdultActivities: Boolean
+
+		"""
 		If the user should see media marked as adult-only
 		"""
 		displayAdultContent: Boolean
 
 		"""
-		Profile highlight color
+		User's donator badge, only displayed for donators (Max: 24)
 		"""
 		donatorBadge: String
+
+		"""
+		If the user should see media marked as adult-only in quick search results
+		"""
+		includeAdultContentInQuickSearch: Boolean
+
+		"""
+		If the user should see media marked as adult-only in search results
+		"""
+		includeAdultContentInSearch: Boolean
 
 		"""
 		The user's anime list options
@@ -5162,6 +5683,11 @@ enum NotificationType {
 	AIRING
 
 	"""
+	A user's character submission has been accepted, partially accepted, or rejected
+	"""
+	CHARACTER_SUBMISSION_UPDATE
+
+	"""
 	A user has followed you
 	"""
 	FOLLOWING
@@ -5182,9 +5708,19 @@ enum NotificationType {
 	MEDIA_MERGE
 
 	"""
+	A user's submission has been accepted, partially accepted, or rejected
+	"""
+	MEDIA_SUBMISSION_UPDATE
+
+	"""
 	A new anime or manga has been added to the site where its related media is on the user's list
 	"""
 	RELATED_MEDIA_ADDITION
+
+	"""
+	A user's staff submission has been accepted, partially accepted, or rejected
+	"""
+	STAFF_SUBMISSION_UPDATE
 
 	"""
 	A user has liked your forum comment
@@ -5223,11 +5759,16 @@ union NotificationUnion =
 	| ActivityReplyNotification
 	| ActivityReplySubscribedNotification
 	| AiringNotification
+	| CharacterSubmissionUpdateNotification
 	| FollowingNotification
+	| FollowRequestAcceptedNotification
+	| FollowRequestNotification
 	| MediaDataChangeNotification
 	| MediaDeletionNotification
 	| MediaMergeNotification
+	| MediaSubmissionUpdateNotification
 	| RelatedMediaAdditionNotification
+	| StaffSubmissionUpdateNotification
 	| ThreadCommentLikeNotification
 	| ThreadCommentMentionNotification
 	| ThreadCommentReplyNotification
@@ -5235,7 +5776,7 @@ union NotificationUnion =
 	| ThreadLikeNotification
 
 """
-Page of data
+Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter.
 """
 type Page {
 	activities(
@@ -5270,7 +5811,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -5280,7 +5821,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -5295,7 +5836,7 @@ type Page {
 		mediaId: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -5305,7 +5846,7 @@ type Page {
 		mediaId_not: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -5315,7 +5856,7 @@ type Page {
 		messengerId: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_in: [Int]
 
@@ -5325,7 +5866,7 @@ type Page {
 		messengerId_not: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_not_in: [Int]
 
@@ -5340,7 +5881,7 @@ type Page {
 		type: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_in: [ActivityType]
 
@@ -5350,7 +5891,7 @@ type Page {
 		type_not: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_not_in: [ActivityType]
 
@@ -5360,7 +5901,7 @@ type Page {
 		userId: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -5370,7 +5911,7 @@ type Page {
 		userId_not: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_not_in: [Int]
 	): [ActivityUnion]
@@ -5412,7 +5953,7 @@ type Page {
 		episode_greater: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_in: [Int]
 
@@ -5427,7 +5968,7 @@ type Page {
 		episode_not: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_not_in: [Int]
 
@@ -5437,7 +5978,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -5447,7 +5988,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -5457,7 +5998,7 @@ type Page {
 		mediaId: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -5467,7 +6008,7 @@ type Page {
 		mediaId_not: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -5488,7 +6029,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -5498,7 +6039,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -5539,6 +6080,8 @@ type Page {
 		"""
 		userId: Int!
 	): [User]
+	followRequests: [User]
+	sentFollowRequests: [User]
 	likes(
 		"""
 		The id of the likeable type
@@ -5590,6 +6133,16 @@ type Page {
 		Filter by the media's country of origin
 		"""
 		countryOfOrigin: CountryCode
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_in: [CountryCode]
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_not_in: [CountryCode]
 
 		"""
 		Filter by the media's episode length
@@ -5647,7 +6200,7 @@ type Page {
 		format: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_in: [MediaFormat]
 
@@ -5657,7 +6210,7 @@ type Page {
 		format_not: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_not_in: [MediaFormat]
 
@@ -5667,12 +6220,12 @@ type Page {
 		genre: String
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_in: [String]
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_not_in: [String]
 
@@ -5687,7 +6240,7 @@ type Page {
 		idMal: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_in: [Int]
 
@@ -5697,12 +6250,12 @@ type Page {
 		idMal_not: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_not_in: [Int]
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -5712,7 +6265,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -5737,12 +6290,12 @@ type Page {
 		licensedById: Int
 
 		"""
-		Filter media by sites id with a online streaming or reading license
+		Filter media by sites id with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedById_in: [Int]
 
 		"""
-		Filter media by sites name with a online streaming or reading license
+		Filter media by sites name with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedBy_in: [String]
 
@@ -5802,7 +6355,7 @@ type Page {
 		source: MediaSource
 
 		"""
-		Filter by the source type of the media
+		Filter by the source type of the media (max 10,000 items)
 		"""
 		source_in: [MediaSource]
 
@@ -5832,7 +6385,7 @@ type Page {
 		status: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_in: [MediaStatus]
 
@@ -5842,7 +6395,7 @@ type Page {
 		status_not: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_not_in: [MediaStatus]
 
@@ -5857,22 +6410,22 @@ type Page {
 		tagCategory: String
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_in: [String]
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_not_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_not_in: [String]
 
@@ -5895,6 +6448,26 @@ type Page {
 		Filter by the media's volume count
 		"""
 		volumes_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_not: Int
 	): [Media]
 	mediaList(
 		"""
@@ -5938,12 +6511,12 @@ type Page {
 		mediaId: Int
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -5988,7 +6561,7 @@ type Page {
 		status: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_in: [MediaListStatus]
 
@@ -5998,7 +6571,7 @@ type Page {
 		status_not: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_not_in: [MediaListStatus]
 
@@ -6013,7 +6586,7 @@ type Page {
 		userId: Int
 
 		"""
-		Filter by a user's id
+		Filter by a user's id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -6084,7 +6657,7 @@ type Page {
 		mediaId: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -6094,7 +6667,7 @@ type Page {
 		mediaId_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -6147,7 +6720,38 @@ type Page {
 		Filter by trending amount
 		"""
 		trending_not: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_not: Int
 	): [MediaTrend]
+	mutualFollowers(
+		"""
+		The order the results will be returned in
+		"""
+		sort: [UserSort]
+
+		"""
+		User id to fetch mutual followers for
+		"""
+		userId: Int!
+	): [User]
 	notifications(
 		"""
 		Reset the unread notification count to 0 on load
@@ -6160,7 +6764,7 @@ type Page {
 		type: NotificationType
 
 		"""
-		Filter by the type of notifications
+		Filter by the type of notifications (max 10,000 items)
 		"""
 		type_in: [NotificationType]
 	): [NotificationUnion]
@@ -6248,7 +6852,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6258,7 +6862,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6284,7 +6888,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6294,7 +6898,7 @@ type Page {
 		id_not: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6341,7 +6945,7 @@ type Page {
 		id: Int
 
 		"""
-		Filter by the thread id
+		Filter by the thread id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6476,7 +7080,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6486,7 +7090,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by the activity id
+		Filter by the activity id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6501,7 +7105,7 @@ type Query {
 		mediaId: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -6511,7 +7115,7 @@ type Query {
 		mediaId_not: Int
 
 		"""
-		Filter by the associated media id of the activity
+		Filter by the associated media id of the activity (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -6521,7 +7125,7 @@ type Query {
 		messengerId: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_in: [Int]
 
@@ -6531,7 +7135,7 @@ type Query {
 		messengerId_not: Int
 
 		"""
-		Filter by the id of the user who sent a message
+		Filter by the id of the user who sent a message (max 10,000 items)
 		"""
 		messengerId_not_in: [Int]
 
@@ -6546,7 +7150,7 @@ type Query {
 		type: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_in: [ActivityType]
 
@@ -6556,7 +7160,7 @@ type Query {
 		type_not: ActivityType
 
 		"""
-		Filter by the type of activity
+		Filter by the type of activity (max 10,000 items)
 		"""
 		type_not_in: [ActivityType]
 
@@ -6566,7 +7170,7 @@ type Query {
 		userId: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -6576,7 +7180,7 @@ type Query {
 		userId_not: Int
 
 		"""
-		Filter by the owner user id
+		Filter by the owner user id (max 10,000 items)
 		"""
 		userId_not_in: [Int]
 	): ActivityUnion
@@ -6626,7 +7230,7 @@ type Query {
 		episode_greater: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_in: [Int]
 
@@ -6641,7 +7245,7 @@ type Query {
 		episode_not: Int
 
 		"""
-		Filter by the airing episode number
+		Filter by the airing episode number (max 10,000 items)
 		"""
 		episode_not_in: [Int]
 
@@ -6651,7 +7255,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6661,7 +7265,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by the id of the airing schedule item
+		Filter by the id of the airing schedule item (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6671,7 +7275,7 @@ type Query {
 		mediaId: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -6681,7 +7285,7 @@ type Query {
 		mediaId_not: Int
 
 		"""
-		Filter by the id of associated media
+		Filter by the id of associated media (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -6707,7 +7311,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6717,7 +7321,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by character id
+		Filter by character id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6750,7 +7354,7 @@ type Query {
 	): [MediaExternalLink]
 
 	"""
-	Follow query
+	Follower query
 	"""
 	Follower(
 		"""
@@ -6765,7 +7369,7 @@ type Query {
 	): User
 
 	"""
-	Follow query
+	Following query
 	"""
 	Following(
 		"""
@@ -6803,6 +7407,11 @@ type Query {
 	Provide AniList markdown to be converted to html (Requires auth)
 	"""
 	Markdown(
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
+
 		"""
 		The markdown to be parsed to html
 		"""
@@ -6852,6 +7461,16 @@ type Query {
 		Filter by the media's country of origin
 		"""
 		countryOfOrigin: CountryCode
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_in: [CountryCode]
+
+		"""
+		Filter by the media's country of origin (max 10,000 items)
+		"""
+		countryOfOrigin_not_in: [CountryCode]
 
 		"""
 		Filter by the media's episode length
@@ -6909,7 +7528,7 @@ type Query {
 		format: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_in: [MediaFormat]
 
@@ -6919,7 +7538,7 @@ type Query {
 		format_not: MediaFormat
 
 		"""
-		Filter by the media's format
+		Filter by the media's format (max 10,000 items)
 		"""
 		format_not_in: [MediaFormat]
 
@@ -6929,12 +7548,12 @@ type Query {
 		genre: String
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_in: [String]
 
 		"""
-		Filter by the media's genres
+		Filter by the media's genres (max 10,000 items)
 		"""
 		genre_not_in: [String]
 
@@ -6949,7 +7568,7 @@ type Query {
 		idMal: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_in: [Int]
 
@@ -6959,12 +7578,12 @@ type Query {
 		idMal_not: Int
 
 		"""
-		Filter by the media's MyAnimeList id
+		Filter by the media's MyAnimeList id (max 10,000 items)
 		"""
 		idMal_not_in: [Int]
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -6974,7 +7593,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -6999,12 +7618,12 @@ type Query {
 		licensedById: Int
 
 		"""
-		Filter media by sites id with a online streaming or reading license
+		Filter media by sites id with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedById_in: [Int]
 
 		"""
-		Filter media by sites name with a online streaming or reading license
+		Filter media by sites name with a online streaming or reading license (max 10,000 items)
 		"""
 		licensedBy_in: [String]
 
@@ -7064,7 +7683,7 @@ type Query {
 		source: MediaSource
 
 		"""
-		Filter by the source type of the media
+		Filter by the source type of the media (max 10,000 items)
 		"""
 		source_in: [MediaSource]
 
@@ -7094,7 +7713,7 @@ type Query {
 		status: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_in: [MediaStatus]
 
@@ -7104,7 +7723,7 @@ type Query {
 		status_not: MediaStatus
 
 		"""
-		Filter by the media's current release status
+		Filter by the media's current release status (max 10,000 items)
 		"""
 		status_not_in: [MediaStatus]
 
@@ -7119,22 +7738,22 @@ type Query {
 		tagCategory: String
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_in: [String]
 
 		"""
-		Filter by the media's tags with in a tag category
+		Filter by the media's tags with in a tag category (max 10,000 items)
 		"""
 		tagCategory_not_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_in: [String]
 
 		"""
-		Filter by the media's tags
+		Filter by the media's tags (max 10,000 items)
 		"""
 		tag_not_in: [String]
 
@@ -7157,6 +7776,26 @@ type Query {
 		Filter by the media's volume count
 		"""
 		volumes_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by the media's average score
+		"""
+		weightedScore_not: Int
 	): Media
 
 	"""
@@ -7204,12 +7843,12 @@ type Query {
 		mediaId: Int
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
 		"""
-		Filter by the media id of the list entry
+		Filter by the media id of the list entry (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -7254,7 +7893,7 @@ type Query {
 		status: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_in: [MediaListStatus]
 
@@ -7264,7 +7903,7 @@ type Query {
 		status_not: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_not_in: [MediaListStatus]
 
@@ -7279,7 +7918,7 @@ type Query {
 		userId: Int
 
 		"""
-		Filter by a user's id
+		Filter by a user's id (max 10,000 items)
 		"""
 		userId_in: [Int]
 
@@ -7369,7 +8008,7 @@ type Query {
 		status: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_in: [MediaListStatus]
 
@@ -7379,7 +8018,7 @@ type Query {
 		status_not: MediaListStatus
 
 		"""
-		Filter by the watching/reading status
+		Filter by the watching/reading status (max 10,000 items)
 		"""
 		status_not_in: [MediaListStatus]
 
@@ -7474,7 +8113,7 @@ type Query {
 		mediaId: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_in: [Int]
 
@@ -7484,7 +8123,7 @@ type Query {
 		mediaId_not: Int
 
 		"""
-		Filter by the media id
+		Filter by the media id (max 10,000 items)
 		"""
 		mediaId_not_in: [Int]
 
@@ -7537,7 +8176,52 @@ type Query {
 		Filter by trending amount
 		"""
 		trending_not: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_greater: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_lesser: Int
+
+		"""
+		Filter by weighted scores
+		"""
+		weightedScore_not: Int
 	): MediaTrend
+
+	"""
+	Mutual follower query
+	"""
+	MutualFollower(
+		"""
+		The order the results will be returned in
+		"""
+		sort: [UserSort]
+
+		"""
+		User id to fetch mutual followers for
+		"""
+		userId: Int!
+	): User
+
+	"""
+	Follow request query
+	"""
+	FollowRequest: User
+
+	"""
+	Follow requests sent by the authenticated user
+	"""
+	SentFollowRequest: User
 
 	"""
 	Notification query
@@ -7554,7 +8238,7 @@ type Query {
 		type: NotificationType
 
 		"""
-		Filter by the type of notifications
+		Filter by the type of notifications (max 10,000 items)
 		"""
 		type_in: [NotificationType]
 	): NotificationUnion
@@ -7665,7 +8349,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -7675,7 +8359,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by the staff id
+		Filter by the staff id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -7705,7 +8389,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -7715,7 +8399,7 @@ type Query {
 		id_not: Int
 
 		"""
-		Filter by the studio id
+		Filter by the studio id (max 10,000 items)
 		"""
 		id_not_in: [Int]
 
@@ -7745,7 +8429,7 @@ type Query {
 		id: Int
 
 		"""
-		Filter by the thread id
+		Filter by the thread id (max 10,000 items)
 		"""
 		id_in: [Int]
 
@@ -7848,7 +8532,7 @@ type Recommendation {
 	"""
 	The id of the recommendation
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The media the recommendation is from
@@ -7929,7 +8613,7 @@ type RelatedMediaAdditionNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The associated media of the airing schedule
@@ -7948,13 +8632,14 @@ type RelatedMediaAdditionNotification {
 }
 
 type Report {
+	assignee: User
 	cleared: Boolean
 
 	"""
 	When the entry data was created
 	"""
 	createdAt: Int
-	id: Int!
+	id: ID!
 	reason: String
 	reported: User
 	reporter: User
@@ -7972,6 +8657,11 @@ type Review {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -7982,7 +8672,7 @@ type Review {
 	"""
 	The id of the review
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The media the review is of
@@ -8080,8 +8770,8 @@ enum ReviewRating {
 Review sort enums
 """
 enum ReviewSort {
-	CREATED_AT
-	CREATED_AT_DESC
+	CREATED_AT @deprecated(reason: "Use ID instead")
+	CREATED_AT_DESC @deprecated(reason: "Use ID_DESC instead")
 	ID
 	ID_DESC
 	RATING
@@ -8124,7 +8814,7 @@ type RevisionHistory {
 	"""
 	The id of the media
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The media the mod feed entry references
@@ -8386,6 +9076,11 @@ type Staff {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -8399,6 +9094,11 @@ type Staff {
 	gender: String
 
 	"""
+	The persons height
+	"""
+	height: Height
+
+	"""
 	The persons birthplace or hometown
 	"""
 	homeTown: String
@@ -8406,7 +9106,7 @@ type Staff {
 	"""
 	The id of the staff member
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The staff images
@@ -8672,6 +9372,11 @@ Voice actor role for a character
 """
 type StaffRoleType {
 	"""
+	Media specific character name for this voice actor role
+	"""
+	characterName: String
+
+	"""
 	Used for grouping roles where multiple dubs exist for the same language. Either dubbing company name or language variant.
 	"""
 	dubGroup: String
@@ -8729,12 +9434,22 @@ type StaffSubmission {
 	Data Mod assigned to handle the submission
 	"""
 	assignee: User
+
+	"""
+	Filter categories the submission falls into
+	"""
+	categories: [CharacterStaffSubmissionCategory]
+
+	"""
+	Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+	"""
+	clearedFields: [String]
 	createdAt: Int
 
 	"""
 	The id of the submission
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	Whether the submission is locked
@@ -8769,6 +9484,46 @@ type StaffSubmission {
 }
 
 """
+Notification for when a staff submission is accepted, partially accepted, or rejected
+"""
+type StaffSubmissionUpdateNotification {
+	"""
+	The notification context text
+	"""
+	contexts: [String]
+
+	"""
+	The time the notification was created at
+	"""
+	createdAt: Int
+
+	"""
+	The id of the Notification
+	"""
+	id: ID!
+
+	"""
+	The notes of the submission
+	"""
+	notes: String
+
+	"""
+	The staff that was modified.
+	"""
+	staff: Staff
+
+	"""
+	The status of the submission
+	"""
+	status: String
+
+	"""
+	The type of notification
+	"""
+	type: NotificationType
+}
+
+"""
 The distribution of the watching/reading status of media or a user's list
 """
 type StatusDistribution {
@@ -8795,7 +9550,7 @@ type Studio {
 	"""
 	The id of the studio
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the studio is an animation studio or a different kind of company
@@ -8946,7 +9701,7 @@ type TextActivity {
 	"""
 	The id of the activity
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the activity
@@ -9001,6 +9756,11 @@ type TextActivity {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -9031,6 +9791,11 @@ type Thread {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -9046,7 +9811,7 @@ type Thread {
 	"""
 	The id of the thread
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the thread
@@ -9146,7 +9911,7 @@ type ThreadCategory {
 	"""
 	The id of the category
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The name of the category
@@ -9171,6 +9936,11 @@ type ThreadComment {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -9181,7 +9951,7 @@ type ThreadComment {
 	"""
 	The id of the comment
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the currently authenticated user liked the comment
@@ -9261,7 +10031,7 @@ type ThreadCommentLikeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The thread that the relevant comment belongs to
@@ -9311,7 +10081,7 @@ type ThreadCommentMentionNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The thread that the relevant comment belongs to
@@ -9361,7 +10131,7 @@ type ThreadCommentReplyNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The thread that the relevant comment belongs to
@@ -9419,7 +10189,7 @@ type ThreadCommentSubscribedNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The thread that the relevant comment belongs to
@@ -9464,7 +10234,7 @@ type ThreadLikeNotification {
 	"""
 	The id of the Notification
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	The thread that the relevant comment belongs to
@@ -9496,8 +10266,8 @@ type ThreadLikeNotification {
 Thread sort enums
 """
 enum ThreadSort {
-	CREATED_AT
-	CREATED_AT_DESC
+	CREATED_AT @deprecated(reason: "Use ID instead")
+	CREATED_AT_DESC @deprecated(reason: "Use ID_DESC instead")
 	ID
 	ID_DESC
 	IS_STICKY
@@ -9526,6 +10296,11 @@ type User {
 		Return the string in pre-parsed html instead of markdown
 		"""
 		asHtml: Boolean
+
+		"""
+		Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)
+		"""
+		htmlVersion: Int
 	): String
 
 	"""
@@ -9537,6 +10312,10 @@ type User {
 	The user's banner images
 	"""
 	bannerImage: String
+
+	"""
+	List of active bans. Mod-only
+	"""
 	bans: Json
 
 	"""
@@ -9567,7 +10346,7 @@ type User {
 	"""
 	The id of the user
 	"""
-	id: Int!
+	id: ID!
 
 	"""
 	If the user is blocked by the authenticated user
@@ -9583,6 +10362,16 @@ type User {
 	If the authenticated user if following this user
 	"""
 	isFollowing: Boolean
+
+	"""
+	If the authenticated user has a pending request to follow this user
+	"""
+	isFollowRequested: Boolean
+
+	"""
+	If the user's privacy setting hides their profile from the authenticated user
+	"""
+	isLocked: Boolean
 
 	"""
 	The user's media list options
@@ -9616,6 +10405,11 @@ type User {
 	previousNames: [UserPreviousName]
 
 	"""
+	The user's account privacy setting
+	"""
+	privacy: UserPrivacy
+
+	"""
 	The url for the user page on the AniList website
 	"""
 	siteUrl: String
@@ -9643,7 +10437,7 @@ type User {
 }
 
 """
-A user's activity history stats.
+A user's activity history stats for the previous 6 months. Refreshes only periodically
 """
 type UserActivityHistory {
 	"""
@@ -9717,12 +10511,12 @@ type UserLengthStatistic {
 User data for moderators
 """
 type UserModData {
-	alts: [User]
 	bans: Json
+	browserAlts: [User]
 	counts: Json
 	email: String
 	ip: Json
-	privacy: Int
+	ipAlts: [User]
 }
 
 """
@@ -9745,9 +10539,24 @@ type UserOptions {
 	disabledListActivity: [ListActivityOption]
 
 	"""
+	Whether the user wants to see others' activities for adult media. Sub-option of displayAdultContent
+	"""
+	displayAdultActivities: Boolean
+
+	"""
 	Whether the user has enabled viewing of 18+ content
 	"""
 	displayAdultContent: Boolean
+
+	"""
+	Whether the user wants to see adult media in quick search results by default. Sub-option of displayAdultContent
+	"""
+	includeAdultContentInQuickSearch: Boolean
+
+	"""
+	Whether the user wants to see adult media in search results by default. Sub-option of displayAdultContent
+	"""
+	includeAdultContentInSearch: Boolean
 
 	"""
 	Notification options
@@ -9798,6 +10607,26 @@ type UserPreviousName {
 	When the user most recently changed from this name.
 	"""
 	updatedAt: Int
+}
+
+"""
+User's account privacy setting
+"""
+enum UserPrivacy {
+	"""
+	Private user
+	"""
+	PRIVATE
+
+	"""
+	Public user
+	"""
+	PUBLIC
+
+	"""
+	Semi-Public user
+	"""
+	SEMI_PUBLIC
 }
 
 type UserReleaseYearStatistic {

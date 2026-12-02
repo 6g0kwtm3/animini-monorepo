@@ -1,9 +1,7 @@
-import { resolve } from "node:path"
-
+import { serve } from "@hono/node-server"
 /** @typedef {import("react-router").AppLoadContext} AppLoadContext */
 /** @typedef {import("react-router").ServerBuild} ServerBuild */
-/** @import { HttpBindings } from "@hono/node-server" */
-
+/** @import {HttpBindings} from "@hono/node-server" */
 /**
  * @typedef {object} InitRemixOptions
  * @property {ServerBuild | string} serverBuild The path to the server build, or
@@ -11,15 +9,15 @@ import { resolve } from "node:path"
  * @property {string} [mode] The mode to run the app in, either development or
  *   production
  * @property {string} [publicFolder] The path where static assets are served
+ * @property {string} [buildDirectory] The path where the server build is output
  *   from.
- * @property {()=> import('react-router').unstable_RouterContextProvider} [getLoadContext] A function to provide a
- *   `context` object to your loaders.
+ * @property {() => import("react-router").RouterContextProvider} [getLoadContext]
+ *   A function to provide a `context` object to your loaders.
  */
-
-import { serve } from "@hono/node-server"
 import { serveStatic } from "@hono/node-server/serve-static"
 import { app } from "electron"
 import { Hono } from "hono"
+import { resolve } from "node:path"
 import { createRequestHandler } from "react-router"
 import { pathToFileURL } from "url"
 /**
@@ -31,8 +29,10 @@ import { pathToFileURL } from "url"
 export async function initRemix({
 	serverBuild: serverBuildOption,
 	mode,
+	// oxlint-disable-next-line no-unused-vars
 	publicFolder: _publicFolderOption = "public",
 	getLoadContext,
+	buildDirectory,
 }) {
 	await app.whenReady()
 
@@ -53,7 +53,7 @@ export async function initRemix({
 
 	// handle asset requests
 	if (viteDevServer) {
-		server.use(
+		void server.use(
 			(ctx, next) =>
 				new Promise((resolve) => {
 					viteDevServer.middlewares(ctx.env.incoming, ctx.env.outgoing, () => {
@@ -62,13 +62,15 @@ export async function initRemix({
 				})
 		)
 	} else {
-		server.use(
+		void server.use(
 			"/assets",
-			serveStatic({ root: resolve(appRoot, "build/client/assets") })
+			serveStatic({ root: resolve(appRoot, buildDirectory, "client/assets") })
 		)
 	}
 
-	server.use(serveStatic({ root: resolve(appRoot, "build/client") }))
+	void server.use(
+		serveStatic({ root: resolve(appRoot, buildDirectory, "client") })
+	)
 
 	const serverBuild = viteDevServer
 		? () =>
@@ -82,14 +84,14 @@ export async function initRemix({
 			: serverBuildOption
 
 	// handle SSR requests
-	server.all("*", (ctx) => {
+	void server.all("*", (ctx) => {
 		return createRequestHandler(serverBuild, mode)(
 			ctx.req.raw,
 			getLoadContext()
 		)
 	})
 
-	const port = 5137
+	const port = Number(process.env.HONO_PORT) || 5137
 
 	await new Promise((resolve) =>
 		serve({ fetch: server.fetch, port }, () => {

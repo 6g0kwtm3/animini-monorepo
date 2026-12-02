@@ -1,18 +1,16 @@
+import { sentryOnBuildEnd } from "@sentry/react-router/vite"
+
 import type { Config } from "@react-router/dev/config"
 
-declare module "react-router" {
-	interface Future {
-		unstable_middleware: true
-	}
-}
-
 export default {
-	future: {
-		unstable_optimizeDeps: true,
-		unstable_splitRouteModules: true,
-		unstable_viteEnvironmentApi: true,
-		unstable_middleware: true,
-	},
+	future: { unstable_optimizeDeps: true },
+	splitRouteModules: true,
+	subResourceIntegrity: true,
 	ssr: false,
 	buildDirectory: "dist",
+	buildEnd: async ({ viteConfig, reactRouterConfig, buildManifest }) => {
+		// ...
+		// Call this at the end of the hook
+		await sentryOnBuildEnd({ viteConfig, reactRouterConfig, buildManifest })
+	},
 } satisfies Config

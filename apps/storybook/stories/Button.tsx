@@ -1,13 +1,14 @@
-import { Property } from "csstype"
 import PropTypes from "prop-types"
-import { ReactNode, type ComponentProps } from "react"
+import { type ReactNode, type ComponentProps } from "react"
+
+import type { Property } from "csstype"
 import "./button.css"
 
 interface ButtonProps extends ComponentProps<"button"> {
 	backgroundColor?: Property.BackgroundColor | undefined
 	label?: ReactNode
 	primary?: boolean
-	size?: "small" | "medium" | "large"
+	size?: "large" | "medium" | "small"
 }
 
 /** Primary UI component for user interaction */
@@ -27,7 +28,7 @@ export const Button = ({
 			className={["storybook-button", `storybook-button--${size}`, mode].join(
 				" "
 			)}
-			style={backgroundColor && { backgroundColor }}
+			style={backgroundColor ? { backgroundColor } : null}
 			{...props}
 		>
 			{label}

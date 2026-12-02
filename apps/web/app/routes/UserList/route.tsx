@@ -1,9 +1,32 @@
+import { A } from "@animedes/a"
+import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Icon } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { Checkbox, Radio } from "@animedes/components/Checkbox"
+import { Label } from "@animedes/components/Label"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import {
-	CheckboxProvider,
-	Group,
-	GroupLabel,
-	RadioProvider,
-} from "@ariakit/react"
+	List,
+	ListItem,
+	ListItemContent,
+	ListItemContentTitle,
+	Subheader,
+} from "@animedes/components/List"
+import { Sheet, SheetBody } from "@animedes/components/Sheet"
+import {
+	Tabs,
+	TabsList,
+	TabsListItem,
+	TabsPanel,
+} from "@animedes/components/Tabs"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
+import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
+import * as Ariakit from "@ariakit/react"
+import { captureException } from "@sentry/react-router"
+import { type } from "arktype"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -14,62 +37,20 @@ import {
 	useParams,
 	useRouteError,
 	useSubmit,
-	type ShouldRevalidateFunction,
 } from "react-router"
-
-import type { ReactNode } from "react"
-import { AppBar, AppBarTitle } from "~/components/AppBar"
-import { Button as ButtonText, Icon } from "~/components/Button"
-import { Card } from "~/components/Card"
-import { Checkbox, Radio } from "~/components/Checkbox"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { UserListTabsQuery as UserListTabsQueryOperation } from "~/gql/UserListTabsQuery.graphql"
-import {
-	ListItem,
-	ListItemContent,
-	ListItemContentTitle,
-} from "~/components/List"
-import { Sheet, SheetBody } from "~/components/Sheet"
-import { TabsList, TabsListItem } from "~/components/Tabs"
-
-import * as Ariakit from "@ariakit/react"
-
-import { M3 } from "~/lib/components"
+import { copySearchParams } from "~/lib/copySearchParams"
+import { MediaListSort } from "~/lib/MediaListSort"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
 
-import { MediaListSort } from "~/lib/MediaListSort"
+import { UserListTabs } from "./UserListTabs"
 
-import { copySearchParams } from "~/lib/copySearchParams"
-
-import { captureException } from "@sentry/react"
-import { A } from "a"
-import { type } from "arktype"
-import { ExtraOutlets } from "extra-outlet"
-import { Label } from "~/components/Label"
-import { button } from "~/lib/button"
-import { invariant } from "~/lib/invariant"
-import { loadQuery } from "~/lib/Network"
 import type { Route } from "./+types/route"
-import { UserListTabs, UserListTabsQuery } from "./UserListTabs"
-
-export const shouldRevalidate: ShouldRevalidateFunction = ({
-	currentParams,
-	nextParams,
-	formMethod,
-	defaultShouldRevalidate,
-}) => {
-	if (
-		formMethod?.toLocaleUpperCase() === "GET"
-		&& currentParams.userName === nextParams.userName
-		&& currentParams.typelist === nextParams.typelist
-	) {
-		return false
-	}
-	return defaultShouldRevalidate
-}
+import type { ReactNode } from "react"
+import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
 
 function useOptimisticSearchParams(): URLSearchParams {
 	const { search } = useOptimisticLocation()
@@ -87,9 +68,20 @@ function useOptimisticLocation() {
 	return location
 }
 
+import ReactRelay from "react-relay"
+const { graphql } = ReactRelay
+
+const UserListTabsQuery = graphql`
+	query routeUserListTabsQuery($userName: String!, $type: MediaType!)
+	@raw_response_type
+	@throwOnFieldError {
+		...UserListTabs_query @alias
+	}
+`
+
 const Typelist = type('"animelist"|"mangalist"')
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
-	const typelist = invariant(Typelist(args.params.typelist))
+	const typelist = Typelist.assert(args.params.typelist)
 
 	return {
 		UserListTabsQuery: args.context.get(loadQuery)<UserListTabsQueryOperation>(
@@ -102,157 +94,77 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
-export default function Filters({
-	loaderData,
-}: Route.ComponentProps): ReactNode {
-	const submit = useSubmit()
+function Actions(): ReactNode {
+	return (
+		<>
+			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
+				<MaterialSymbolsSearch />
+			</Icon>
+			<FilterButton />
+			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
+				<MaterialSymbolsMoreHoriz />
+			</Icon>
+		</>
+	)
+}
 
-	const searchParams = useOptimisticSearchParams()
-	const { pathname } = useLocation()
+function Title({ params }: Route.ComponentProps): ReactNode {
+	return (
+		<>
+			<BreadcrumbItem href=".">
+				{params.typelist === "animelist" ? "Anime list" : "Manga list"}
+			</BreadcrumbItem>
+			<ExtraOutlet id="title" />
+		</>
+	)
+}
+
+export default function Filters(props: Route.ComponentProps): ReactNode {
+	const { loaderData } = props
+
 	const params = useParams()
 
+	const data = usePreloadedQuery(loaderData.UserListTabsQuery)
+
 	return (
-		<ExtraOutlets>
-			<LayoutBody>
-				<LayoutPane variant="fixed" className="max-md:hidden">
-					<Card variant="elevated" className="max-h-full overflow-y-auto">
-						<Form
-							action={pathname}
-							replace
-							onChange={(e) => {
-								void submit(e.currentTarget)
-							}}
-							className="grid grid-cols-2 gap-2"
-						>
-							<CheckboxProvider value={searchParams.getAll("status")}>
-								<Group className="col-span-2" render={<fieldset />}>
-									<GroupLabel render={<legend />}>Status</GroupLabel>
-									<div className="flex flex-wrap gap-2">
-										{Object.entries(
-											params.typelist === "animelist"
-												? ANIME_STATUS_OPTIONS
-												: MANGA_STATUS_OPTIONS
-										).map(([value, label]) => {
-											return (
-												<M3.ChipFilter key={value} data-key={value}>
-													<M3.ChipFilterCheckbox name="status" value={value} />
-													{label}
-												</M3.ChipFilter>
-											)
-										})}
-									</div>
-								</Group>
-							</CheckboxProvider>
-							<CheckboxProvider value={searchParams.getAll("format")}>
-								<Group className="col-span-2" render={<fieldset />}>
-									<GroupLabel render={<legend />}>Format</GroupLabel>
-									<div className="flex flex-wrap gap-2">
-										{Object.entries(
-											params.typelist === "animelist"
-												? ANIME_FORMAT_OPTIONS
-												: MANGA_FORMAT_OPTIONS
-										).map(([value, label]) => {
-											return (
-												<M3.ChipFilter key={value} data-key={value}>
-													<M3.ChipFilterCheckbox name="format" value={value} />
-													{label}
-												</M3.ChipFilter>
-											)
-										})}
-									</div>
-								</Group>
-							</CheckboxProvider>
-							<CheckboxProvider value={searchParams.getAll("progress")}>
-								<Group className="col-span-2" render={<fieldset />}>
-									<GroupLabel render={<legend />}>Progress</GroupLabel>
-									<div className="flex flex-wrap gap-2">
-										{Object.entries(
-											params.typelist === "animelist"
-												? ANIME_PROGRESS_OPTIONS
-												: MANGA_PROGRESS_OPTIONS
-										).map(([value, label]) => {
-											return (
-												<M3.ChipFilter key={value} data-key={value}>
-													<M3.ChipFilterCheckbox
-														name="progress"
-														value={value}
-													/>
-													{label}
-												</M3.ChipFilter>
-											)
-										})}
-									</div>
-								</Group>
-							</CheckboxProvider>
-
-							<RadioProvider value={searchParams.get("sort")}>
-								<Group className="col-span-2" render={<fieldset />}>
-									<GroupLabel render={<legend />}>Sort</GroupLabel>
-									<div className="flex flex-wrap gap-2">
-										{Object.entries(
-											params.typelist === "animelist"
-												? ANIME_SORT_OPTIONS
-												: MANGA_SORT_OPTIONS
-										).map(([value, label]) => {
-											return (
-												<M3.ChipFilter key={value} data-key={value}>
-													<M3.ChipFilterRadio name="sort" value={value} />
-													{label}
-												</M3.ChipFilter>
-											)
-										})}
-									</div>
-								</Group>
-							</RadioProvider>
-
-							<ButtonText type="submit">Filter</ButtonText>
-							<ButtonText type="reset">Reset</ButtonText>
-						</Form>
-					</Card>
-				</LayoutPane>
-				<LayoutPane>
-					<Card variant="elevated" className="max-sm:contents">
-						<div className="flex flex-col gap-4">
-							<M3.Tabs selectedId={String(params.selected)}>
-								<div className="bg-surface sm:bg-surface-container-low sticky top-0 z-50 -mx-4 grid sm:-mt-4">
-									<AppBar
-										variant="large"
-										className="sm:bg-surface-container-low"
-									>
-										<Icon tooltip title="Show list search">
-											<MaterialSymbolsSearch />
-										</Icon>
-										<AppBarTitle>
-											{params.typelist === "animelist"
-												? "Anime list"
-												: "Manga list"}
-										</AppBarTitle>
-										<div className="flex-1" />
-										<Icon tooltip title="Show list search">
-											<MaterialSymbolsSearch />
-										</Icon>
-										<FilterButton />
-										<Icon tooltip title="Show more options">
-											<MaterialSymbolsMoreHoriz />
-										</Icon>
-									</AppBar>
-									<UserListTabs queryRef={loaderData.UserListTabsQuery} />
-								</div>
-								<M3.TabsPanel
-									tabId={params.selected}
-									className="flex flex-col gap-4"
-								>
-									<Ariakit.HeadingLevel>
-										<Outlet />
-									</Ariakit.HeadingLevel>
-								</M3.TabsPanel>
-							</M3.Tabs>
-						</div>
-					</Card>
-				</LayoutPane>
-			</LayoutBody>
-
-			<Filter />
+		<ExtraOutlets title={<Title {...props} />} actions={<Actions />}>
+			<div className="flex flex-col gap-4">
+				<Tabs selectedId={String(params.selected)}>
+					<div className="bg-surface sm:bg-surface-container-low sticky top-0 z-50 grid">
+						<AppBar variant="large" className="sm:bg-surface-container-low">
+							<Icon
+								label={{ kind: "ariakit-tooltip", value: m.show_list_search() }}
+							>
+								<MaterialSymbolsSearch />
+							</Icon>
+							<AppBarTitle>
+								{params.typelist === "animelist" ? "Anime list" : "Manga list"}
+							</AppBarTitle>
+							<div className="flex-1" />
+							<Icon
+								label={{ kind: "ariakit-tooltip", value: m.show_list_search() }}
+							>
+								<MaterialSymbolsSearch />
+							</Icon>
+							<FilterButton />
+							<Icon
+								label={{
+									kind: "ariakit-tooltip",
+									value: m.show_more_options(),
+								}}
+							>
+								<MaterialSymbolsMoreHoriz />
+							</Icon>
+						</AppBar>
+						<UserListTabs queryKey={data.UserListTabs_query} />
+					</div>
+					<TabsPanel tabId={params.selected} className="flex flex-col gap-4">
+						<Ariakit.HeadingLevel>
+							<Outlet />
+						</Ariakit.HeadingLevel>
+					</TabsPanel>
+				</Tabs>
+			</div>
 		</ExtraOutlets>
 	)
 }
@@ -269,9 +181,8 @@ function FilterButton() {
 
 	return (
 		<Icon
-			className={`md:hidden${searchParams.size > 0 ? "text-tertiary" : ""}`}
-			tooltip
-			title={"Show list filters"}
+			className={`md:hidden${searchParams.size !== 0 ? "text-tertiary" : ""}`}
+			label={{ kind: "ariakit-tooltip", value: "Show list filters" }}
 			render={<A href={{ search: `?${filterParams}`, pathname }}></A>}
 		>
 			<MaterialSymbolsFilterList />
@@ -279,6 +190,7 @@ function FilterButton() {
 	)
 }
 
+// oxlint-disable-next-line no-unused-vars
 function Filter() {
 	const { pathname } = useLocation()
 
@@ -305,14 +217,14 @@ function Filter() {
 				void submit(e.currentTarget, {})
 			}}
 		>
-			{sheet && <input type="hidden" name="sheet" value={sheet} />}
+			{sheet ? <input type="hidden" name="sheet" value={sheet} /> : null}
 			<Sheet
 				open={filter || sort}
 				onClose={() => {
 					void navigate({ search: `?${searchParams}` })
 				}}
 			>
-				<M3.Tabs selectedId={sheet}>
+				<Tabs selectedId={sheet}>
 					<TabsList
 						grow
 						className="bg-surface-container-low sticky top-0 z-10 rounded-t-xl"
@@ -321,20 +233,20 @@ function Filter() {
 							id="filter"
 							render={<A href={`?${filterParams}`}></A>}
 						>
-							Filter
+							{m.filter()}
 						</TabsListItem>
 						<TabsListItem id="sort" render={<A href={`?${sortParams}`}></A>}>
 							Sort
 						</TabsListItem>
 					</TabsList>
 
-					<M3.TabsPanel tabId={sheet}>
+					<TabsPanel tabId={sheet}>
 						<SheetBody>
-							{filter && <SheetFilter />}
-							{sort && <SheetSort />}
+							{filter ? <SheetFilter /> : null}
+							{sort ? <SheetSort /> : null}
 						</SheetBody>
-					</M3.TabsPanel>
-				</M3.Tabs>
+					</TabsPanel>
+				</Tabs>
 			</Sheet>
 		</Form>
 	)
@@ -346,22 +258,27 @@ function SheetSort() {
 	const params = useParams<"typelist">()
 
 	const lines = "one"
-	const listLines = "list-one"
 
 	return (
 		<Group>
-			<M3.Subheader lines={lines} render={<GroupLabel />} className="-mb-2">
+			<Subheader lines={lines} render={<GroupLabel />} className="-mb-2">
 				Sort
-			</M3.Subheader>
-			<M3.List className={listLines} render={<div />}>
+			</Subheader>
+			<List lines={"one"} render={<div />}>
 				<CheckboxProvider value={searchParams.getAll("sort")}>
 					{Object.entries(
 						params.typelist === "animelist"
 							? ANIME_SORT_OPTIONS
 							: MANGA_SORT_OPTIONS
-					).map(([value, label]) => {
+					).map(([value, label], i, arr) => {
 						return (
-							<ListItem render={<Label />} key={value} data-key={value}>
+							<ListItem
+								first={i === 0}
+								last={i === arr.length - 1}
+								render={<Label />}
+								key={value}
+								data-key={value}
+							>
 								<Radio name="sort" value={value} />
 								<ListItemContent>
 									<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -370,7 +287,7 @@ function SheetSort() {
 						)
 					})}
 				</CheckboxProvider>
-			</M3.List>
+			</List>
 		</Group>
 	)
 }
@@ -381,22 +298,31 @@ function SheetFilter() {
 	const params = useParams<"typelist">()
 
 	const lines = "one"
-	const listLines = "list-one"
 	return (
 		<>
 			<Group>
-				<M3.Subheader lines={lines} render={<GroupLabel />}>
+				<Subheader lines={lines} render={<GroupLabel />}>
 					Status
-				</M3.Subheader>
-				<M3.List render={<div />} className={`-mt-2 ${listLines}`}>
+				</Subheader>
+				<List
+					render={<div />}
+					lines="one"
+					style={precompileStyles({ marginTop: "-.5rem" })}
+				>
 					<CheckboxProvider value={searchParams.getAll("status")}>
 						{Object.entries(
 							params.typelist === "animelist"
 								? ANIME_STATUS_OPTIONS
 								: MANGA_STATUS_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="status" value={value} />
 									<div className="col-span-2 col-start-2">
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -405,21 +331,31 @@ function SheetFilter() {
 							)
 						})}
 					</CheckboxProvider>
-				</M3.List>
+				</List>
 			</Group>
 			<Group>
-				<M3.Subheader lines={lines} render={<GroupLabel />}>
+				<Subheader lines={lines} render={<GroupLabel />}>
 					Format
-				</M3.Subheader>
-				<M3.List render={<div />} className={`-mt-2 ${listLines}`}>
+				</Subheader>
+				<List
+					render={<div />}
+					lines="one"
+					style={precompileStyles({ marginTop: "-.5rem" })}
+				>
 					<CheckboxProvider value={searchParams.getAll("format")}>
 						{Object.entries(
 							params.typelist === "animelist"
 								? ANIME_FORMAT_OPTIONS
 								: MANGA_FORMAT_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="format" value={value} />
 									<ListItemContent>
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -428,21 +364,31 @@ function SheetFilter() {
 							)
 						})}
 					</CheckboxProvider>
-				</M3.List>
+				</List>
 			</Group>
 			<Group>
-				<M3.Subheader lines={lines} render={<GroupLabel />}>
+				<Subheader lines={lines} render={<GroupLabel />}>
 					Progress
-				</M3.Subheader>
-				<M3.List render={<div />} className={`-mt-2 ${listLines}`}>
+				</Subheader>
+				<List
+					render={<div />}
+					lines="one"
+					style={precompileStyles({ marginTop: "-.5rem" })}
+				>
 					<CheckboxProvider value={searchParams.getAll("progress")}>
 						{Object.entries(
 							params.typelist === "animelist"
 								? ANIME_PROGRESS_OPTIONS
 								: MANGA_PROGRESS_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="progress" value={value} />
 									<ListItemContent>
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -451,7 +397,7 @@ function SheetFilter() {
 							)
 						})}
 					</CheckboxProvider>
-				</M3.List>
+				</List>
 			</Group>
 		</>
 	)
@@ -459,7 +405,7 @@ function SheetFilter() {
 
 export type ReadonlyURLSearchParams = Omit<
 	URLSearchParams,
-	"set" | "append" | "delete" | "sort"
+	"append" | "delete" | "set" | "sort"
 >
 
 const ANIME_STATUS_OPTIONS = {
@@ -535,11 +481,11 @@ export function ErrorBoundary(): ReactNode {
 			</ExtraOutlets>
 		)
 	}
-	captureException(error)
+	void captureException(error)
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 

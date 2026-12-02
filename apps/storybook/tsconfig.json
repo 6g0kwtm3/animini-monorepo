@@ -1,6 +1,6 @@
 {
-	"$schema": "http://json.schemastore.org/tsconfig",
-	"extends": ["ts-config/tsconfig.json"],
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"extends": ["@animedes/ts-config/tsconfig.json"],
 	"compilerOptions": {
 		"module": "ESNext",
 		"moduleResolution": "Bundler",

@@ -1,38 +1,31 @@
-import * as Ariakit from "@ariakit/react"
-import type { ComponentProps, ReactNode } from "react"
-import { Suspense, useEffect } from "react"
-import {
-	Await,
-	Form,
-	useFetcher,
-	useLocation,
-	useNavigate,
-	useNavigation,
-	useRouteLoaderData,
-} from "react-router"
-import type { clientLoader as searchLoader } from "~/routes/Search/route"
-
-import {
-	TooltipPlain,
-	TooltipPlainContainer,
-	TooltipPlainTrigger,
-} from "~/components/Tooltip"
-
-import { List } from "~/components/List"
+import { List, Subheader } from "@animedes/components/List"
 import {
 	SearchView,
 	SearchViewBody,
 	SearchViewBodyGroup,
 	SearchViewInput,
 	SearchViewItem,
-} from "~/components/SearchView"
+} from "@animedes/components/SearchView"
+import {
+	TooltipPlain,
+	TooltipPlainContainer,
+	TooltipPlainTrigger,
+} from "@animedes/components/Tooltip"
+import * as Ariakit from "@ariakit/react"
+import { useLayoutEffect } from "react"
+import {
+	Form,
+	useFetcher,
+	useLocation,
+	useNavigate,
+	useNavigation,
+} from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
-import type { clientLoader as navLoader } from "~/routes/Nav/route"
-
-import { M3 } from "../components"
 
 import { SearchItem } from "./SearchItem"
-import { SearchTrending } from "./SearchTrending"
+
+import type { ComponentProps, ReactNode } from "react"
+import type { clientLoader as searchLoader } from "~/routes/Search/route"
 
 function useOptimisticSearchParams() {
 	const { search } = useOptimisticLocation()
@@ -50,82 +43,85 @@ function useOptimisticLocation() {
 	return location
 }
 
-export function Search(): ReactNode {
+import { precompileStyles } from "@animedes/unstyled"
+import { useEffectEvent } from "react"
+
+export function Search(props: { children?: ReactNode }): ReactNode {
 	const searchParams = useOptimisticSearchParams()
 
 	const submit = useFetcher<typeof searchLoader>()
-
 	const show = searchParams.get("sheet") === "search"
-	searchParams.delete("sheet")
-
-	const sheetParams = copySearchParams(searchParams)
-	sheetParams.set("sheet", "search")
 	const navigate = useNavigate()
 
-	// bind command + k
-	useEffect(() => {
-		const listener = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key === "k") {
-				event.preventDefault()
-				void navigate({ search: `?${sheetParams}` })
-			}
+	const listener = useEffectEvent((event: KeyboardEvent) => {
+		if ((event.metaKey || event.ctrlKey) && event.key === "k") {
+			event.preventDefault()
+			const openSheet = copySearchParams(searchParams)
+			openSheet.set("sheet", "search")
+			void navigate({ search: `?${openSheet}` })
 		}
+	})
+
+	// bind command + k
+	useLayoutEffect(() => {
 		window.addEventListener("keydown", listener)
 		return () => {
 			window.removeEventListener("keydown", listener)
 		}
-	}, [navigate, sheetParams])
+	}, [])
 
 	const media = submit.data?.page?.media?.filter((el) => el != null) ?? []
-
-	const data = useRouteLoaderData<typeof navLoader>("routes/_nav")
 
 	return (
 		<SearchView
 			aria-label="Search anime or manga"
 			open={show}
 			onClose={() => {
-				void navigate({ search: `?${searchParams}` })
+				const closedSheet = copySearchParams(searchParams)
+				closedSheet.delete("sheet")
+				void navigate({ search: `?${closedSheet}` })
 			}}
 			className="search-view-fullscreen sm:search-view-docked"
 			defaultValue={searchParams.get("q") ?? ""}
 		>
-			<Form role="search" action="/search" className={"flex w-full flex-col"}>
-				<>
-					<SearchViewInput
-						placeholder="Search anime or manga"
-						onChange={(e) => void submit.submit(e.currentTarget.form, {})}
-						name="q"
-					/>
+			<Form action="/search" className={"flex w-full flex-col"}>
+				<SearchViewInput
+					placeholder="Search anime or manga"
+					onChange={(e) => void submit.submit(e.currentTarget.form, {})}
+					name="q"
+				/>
 
-					{media.length > 0 ? (
-						<SearchViewBody>
-							<SearchViewBodyGroup>
-								<Ariakit.ComboboxGroupLabel
-									render={<M3.Subheader lines={"one"} />}
-								>
-									Results
-								</Ariakit.ComboboxGroupLabel>
+				{media.length !== 0 ? (
+					<SearchViewBody>
+						<SearchViewBodyGroup>
+							<Ariakit.ComboboxGroupLabel render={<Subheader lines={"one"} />}>
+								Results
+							</Ariakit.ComboboxGroupLabel>
 
-								<List render={<div />} className="list-one -mt-2">
-									{media.map((media) => (
-										<SearchViewItem
-											key={media.id}
-											data-key={media.id}
-											render={<SearchItem media={media} />}
-										/>
-									))}
-								</List>
-							</SearchViewBodyGroup>
-						</SearchViewBody>
-					) : data ? (
-						<Suspense fallback="">
-							<Await resolve={data.trending} errorElement={"Error"}>
-								{(data) => data && <SearchTrending query={data} />}
-							</Await>
-						</Suspense>
-					) : null}
-				</>
+							<List
+								render={<div />}
+								lines="one"
+								style={precompileStyles({ marginTop: "-.5rem" })}
+							>
+								{media.map((media, i, arr) => (
+									<SearchViewItem
+										key={media.id}
+										data-key={media.id}
+										render={
+											<SearchItem
+												first={i === 0}
+												last={i === arr.length - 1}
+												media={media.SearchItem_media}
+											/>
+										}
+									/>
+								))}
+							</List>
+						</SearchViewBodyGroup>
+					</SearchViewBody>
+				) : (
+					props.children
+				)}
 			</Form>
 		</SearchView>
 	)
