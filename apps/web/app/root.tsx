@@ -1,3 +1,4 @@
+import { ClientMiddleware } from "@animedes/a/prefetch"
 import { Card } from "@animedes/components/Card"
 import {
 	LayoutBody,
@@ -6,10 +7,9 @@ import {
 } from "@animedes/components/Layout"
 import { numberToString } from "@animedes/components/numberToString"
 import { SnackbarQueue } from "@animedes/components/Snackbar"
-import { ClientMiddleware } from "@anitrove/a/prefetch"
-import theme from "@anitrove/design/theme"
+import theme from "@animedes/design/theme"
 import * as Ariakit from "@ariakit/react"
-import { captureException } from "@sentry/react"
+import { captureException } from "@sentry/react-router"
 import { type ReactNode } from "react"
 import {
 	isRouteErrorResponse,
@@ -40,8 +40,8 @@ const RelayEnvironment = RelayEnvironmentProvider as (props: {
 	environment: IEnvironment
 }) => ReactNode
 
-import fonts from "@anitrove/design/fonts"
-import { precompileStyles } from "@anitrove/unstyled"
+import fonts from "@animedes/design/fonts"
+import { precompileStyles } from "@animedes/unstyled"
 
 import {
 	onAbortNavigationMiddleware,
@@ -49,13 +49,17 @@ import {
 } from "./lib/abort-signal-middleware"
 import { waitForClientMiddleware } from "./lib/feature-flags"
 import { LoadingIndicator } from "./lib/loading-renderer"
+import { API_URL } from "./lib/Network/environment"
 
 const fontWeights = [
 	...new Set(Object.values(fonts).map((font) => font.fontWeight)),
 ]
 
 export const links: LinksFunction = () => {
+	const apiUrl = new URL(API_URL)
 	return [
+		{ rel: "preconnect", href: API_URL, crossOrigin: "anonymous" },
+		{ rel: "dns-prefetch", href: apiUrl.host + apiUrl.pathname },
 		{ rel: "stylesheet", href: tailwind },
 		{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 		{

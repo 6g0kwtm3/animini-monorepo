@@ -1,4 +1,0 @@
-{
-	"relay.rootDirectory": "./apps/web",
-	"oxc.configPath": "./node_modules/oxlint-config/oxlintrc.json"
-}

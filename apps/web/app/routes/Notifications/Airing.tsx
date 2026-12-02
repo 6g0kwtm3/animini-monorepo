@@ -1,3 +1,5 @@
+import { A } from "@animedes/a"
+import "temporal-polyfill-lite/global"
 import {
 	ListItem,
 	ListItemContent,
@@ -6,8 +8,6 @@ import {
 	ListItemImg,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
-import "temporal-polyfill-lite/global"
-import { A } from "@anitrove/a"
 import ReactRelay from "react-relay"
 import { MediaCover } from "~/lib/entry/MediaCover"
 import { useFragment } from "~/lib/Network"
@@ -42,8 +42,8 @@ export function Airing({
 					title @required(action: LOG) {
 						userPreferred @required(action: LOG)
 					}
-					...MediaCover_media @alias
 					id
+					...MediaCover_media @alias
 				}
 			}
 		`,

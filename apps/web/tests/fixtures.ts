@@ -13,6 +13,8 @@ import { graphql } from "msw/graphql"
 import { join } from "path"
 
 import { TokenToCookie, Viewer } from "../app/lib/viewer/index"
+import { serverUrl } from "./serverUrl"
+
 export const anilist = graphql.link("https://graphql.anilist.co")
 
 export const CANARY_NAME = "e2e-pii-canary-name"
@@ -110,17 +112,34 @@ export const SuccessHandler = anilist.operation<object>(async (args) => {
 
 interface Options {
 	isElectron: boolean
+	_reuseContext: boolean
 }
-export interface Fixtures extends Options {
+export interface WorkerFixtures extends Options {
+	electronApp: ElectronApplication | null
+}
+export interface Fixtures {
 	handlers: AnyHandler[]
 	worker: NetworkFixture
-	electron: ElectronApplication | null
+	electron: undefined | { app: ElectronApplication; partition: string }
+	goto: (page: Page, path: string) => Promise<void>
 	newPage: () => Promise<Page>
+	cookies: () => Promise<readonly SessionCookie[]>
 	login: (viewer: typeof Viewer.infer) => Promise<void>
 	markPII: (value: number | string) => void
 }
 
-export const test = base.extend<Fixtures>({
+interface SessionCookie {
+	name: string
+	value: string
+}
+
+interface ElectronTestHooks {
+	openWindow: (partition: string) => Promise<void>
+}
+
+const TOKEN_COOKIE = `anilist-token`
+
+export const test = base.extend<Fixtures, WorkerFixtures>({
 	// Initial list of the network handlers.
 	handlers: [
 		[
@@ -186,27 +205,33 @@ export const test = base.extend<Fixtures>({
 		{ auto: true },
 	],
 
-	isElectron: [false, { option: true }],
+	isElectron: [false, { option: true, scope: "worker" }],
 
-	async electron({ baseURL, isElectron }, provide) {
-		if (isElectron) {
+	electron({ electronApp: app }, provide, testInfo) {
+		return provide(
+			app != null ? { app, partition: `test-${testInfo.testId}` } : undefined
+		)
+	},
+
+	electronApp: [
+		async ({ isElectron }, provide) => {
+			if (!isElectron) {
+				await provide(null)
+				return
+			}
+
 			const app = await Electron.launch({
 				args: ["."],
-				env: {
-					...process.env,
-					...(baseURL ? { EXISTING_SERVER_URL: baseURL } : {}),
-				},
-				// env: { HONO_PORT: String(5137 + testInfo.workerIndex) },
+				env: { ...process.env, ELECTRON_TEST_SERVER_URL: serverUrl },
 			})
 
 			await provide(app)
 			await app.close()
-			return
-		}
-		await provide(null)
-	},
+		},
+		{ scope: "worker" },
+	],
 
-	async context({ context, electron }, provide) {
+	async context({ context, electronApp: electron }, provide) {
 		if (electron == null) {
 			await provide(context)
 			return
@@ -218,20 +243,52 @@ export const test = base.extend<Fixtures>({
 		throw new Error("Use `newPage` instead")
 	},
 
-	async newPage({ context, electron }, provide) {
-		await provide(async () => {
-			if (electron == null) {
-				const page = await context.newPage()
-				await page.goto("/")
-				return page
-			}
-
-			const page = await electron.firstWindow()
-			return page
+	// Playwright does not give Electron's browser context a `baseURL`, so
+	// relative `page.goto()` calls fail there. We resolve app paths ourselves.
+	// oxlint-disable-next-line no-empty-pattern
+	goto: async ({}, provide) => {
+		await provide(async (page: Page, path: string) => {
+			await page.goto(new URL(path, serverUrl).href)
 		})
 	},
 
-	login({ context, markPII }, provide) {
+	async newPage({ context, electron, _reuseContext }, provide) {
+		await provide(async () => {
+			if (electron == null) {
+				let [page] = _reuseContext ? context.pages() : []
+				if (!page) {
+					page = await context.newPage()
+					await page.goto("/")
+				}
+
+				return page
+			}
+
+			const window = electron.app.waitForEvent("window")
+			await electron.app.evaluate(async ({ app }, partition) => {
+				const hooks = (app as unknown as { __animedesTest: ElectronTestHooks })
+					.__animedesTest
+				await hooks.openWindow(partition)
+			}, electron.partition)
+			return await window
+		})
+	},
+
+	cookies({ context, electron }, provide) {
+		return provide(async () => {
+			if (electron == null) {
+				const cookies = await context.cookies()
+				return cookies.map(({ name, value }) => ({ name, value }))
+			}
+
+			return await electron.app.evaluate(async ({ session }, partition) => {
+				const cookies = await session.fromPartition(partition).cookies.get({})
+				return cookies.map(({ name, value }) => ({ name, value }))
+			}, electron.partition)
+		})
+	},
+
+	login({ context, electron, markPII }, provide) {
 		return provide(async (viewer: typeof Viewer.infer) => {
 			markPII(viewer.id)
 			markPII(viewer.name)
@@ -242,18 +299,38 @@ export const test = base.extend<Fixtures>({
 				sessionId: crypto.randomUUID(),
 			})
 			markPII(value)
-			await context.addCookies([
-				{
-					name: `anilist-token`,
-					value: value,
-					sameSite: "Lax",
-					expires: Date.now() / 1000 + 8 * 7 * 24 * 60 * 60, // 8 weeks
-					// node doesn't support Temporal
-					// Temporal.Now.instant().add({ weeks: 8 }).epochMilliseconds / 1000,
-					path: "/",
-					domain: "localhost",
+			const expires = Date.now() / 1000 + 8 * 7 * 24 * 60 * 60 // 8 weeks
+			// node doesn't support Temporal
+			// Temporal.Now.instant().add({ weeks: 8 }).epochMilliseconds / 1000,
+
+			if (electron == null) {
+				await context.addCookies([
+					{
+						name: TOKEN_COOKIE,
+						value,
+						sameSite: "Lax",
+						expires,
+						path: "/",
+						domain: "localhost",
+					},
+				])
+				return
+			}
+
+			await electron.app.evaluate(
+				async ({ session }, { partition, name, value, expires }) => {
+					await session
+						.fromPartition(partition)
+						.cookies.set({
+							url: `http://localhost/`,
+							name,
+							value,
+							expirationDate: expires,
+							sameSite: "lax",
+						})
 				},
-			])
+				{ partition: electron.partition, name: TOKEN_COOKIE, value, expires }
+			)
 		})
 	},
 })

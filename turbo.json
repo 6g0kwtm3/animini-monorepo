@@ -13,17 +13,19 @@
 		"GITHUB_ACTION",
 		// electron:
 		"HONO_PORT",
-		"EXISTING_SERVER_URL",
+		"ELECTRON_TEST_SERVER_URL",
 		"ELECTRON_DISABLE_SANDBOX",
 		"DISPLAY"
 	],
 	"globalDependencies": [
 		"!.github/**",
 		"!.claude/**",
+		"!.agents/**",
 		"!docs/**",
 		"!.vscode/**",
 		".github/workflows/**"
 	],
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
 		"//#actionlint": { "inputs": [".github/**"] },
 		"generate-code": {},
@@ -45,8 +47,10 @@
 		},
 		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
 		"//#lint": { "cache": false },
-		"test-e2e": { "outputs": ["playwright-report/**", "test-results/**"] },
-		"//#test": {},
+		"test-e2e": {
+			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
+		},
+		"//#test": { "outputs": ["junit-report.xml"] },
 		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },
 		"//#format": { "cache": false },
 		"//#knip": {},
