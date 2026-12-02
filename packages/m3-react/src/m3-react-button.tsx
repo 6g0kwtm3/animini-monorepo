@@ -1,5 +1,5 @@
-import * as design from "@anitrove/design"
-import { media } from "@anitrove/design"
+import * as design from "@animedes/design"
+import { media } from "@animedes/design"
 import {
 	create,
 	is,
@@ -7,7 +7,7 @@ import {
 	provide,
 	Var,
 	type OutStyles,
-} from "@anitrove/unstyled"
+} from "@animedes/unstyled"
 
 const color = new Var<"elevated" | "filled" | "outlined" | "text" | "tonal">(
 	"--color"

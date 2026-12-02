@@ -47,7 +47,6 @@
 		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@animedes/react-stable": "workspace:",
 		"@ariakit/react": "catalog:",
 		"@iconify-json/material-symbols": "catalog:",
 		"@types/react": "catalog:",
@@ -59,15 +58,16 @@
 	"dependencies": {
 		"@animedes/a": "workspace:@animedes/a@*",
 		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/react-stable": "workspace:",
 		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
 		"tailwind-variants": "catalog:",
 		"tailwindcss": "catalog:"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-config-react": "workspace:@animedes/eslint-config-react@*",
-		"ts-config": "workspace:@animedes/ts-config@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:"
 	}
 }
