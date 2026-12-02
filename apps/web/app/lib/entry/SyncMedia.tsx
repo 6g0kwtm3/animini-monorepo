@@ -1,26 +1,30 @@
+import { Button, ButtonIcon } from "@animedes/components/Button"
 import { CompositeItem } from "@ariakit/react"
 import ReactRelay, { useMutation } from "react-relay"
-import { Button, ButtonIcon } from "~/components/Button"
-import type { SyncMedia_entry$key } from "~/gql/SyncMedia_entry.graphql"
+import MaterialSymbolsSyncArrowDown from "~icons/material-symbols/sync-arrow-down"
+
+import { useFragment } from "../Network"
+
+import type { SyncMedia_entry_plural$key } from "~/gql/SyncMedia_entry_plural.graphql"
 import type { SyncMedia_mediaListCollection$key } from "~/gql/SyncMedia_mediaListCollection.graphql"
 import type { SyncMedia_source$key } from "~/gql/SyncMedia_source.graphql"
 import type { SyncMedia_updatable$key } from "~/gql/SyncMedia_updatable.graphql"
 import type { SyncMediaMutation } from "~/gql/SyncMediaMutation.graphql"
-import MaterialSymbolsSyncArrowDown from "~icons/material-symbols/sync-arrow-down"
-import { useFragment } from "../Network"
 
 const { graphql } = ReactRelay
 
 export function SyncMedia(props: {
 	mediaListCollection: SyncMedia_mediaListCollection$key
 	source: SyncMedia_source$key
-	targetEntries: SyncMedia_entry$key
+	targetEntries: SyncMedia_entry_plural$key
 	targetMediaIds: number[]
 }) {
 	const targets = new Map(
 		useFragment(
 			graphql`
-				fragment SyncMedia_entry on MediaList @relay(plural: true) {
+				fragment SyncMedia_entry_plural on MediaList
+				@throwOnFieldError
+				@relay(plural: true) {
 					id
 					startedAt {
 						day
@@ -43,7 +47,7 @@ export function SyncMedia(props: {
 
 	const source = useFragment(
 		graphql`
-			fragment SyncMedia_source on MediaList {
+			fragment SyncMedia_source on MediaList @throwOnFieldError {
 				id
 				private
 				status
@@ -79,20 +83,12 @@ export function SyncMedia(props: {
 			) {
 				id
 				status
-				...MediaListItem_entry
-				...AddToList_originalEntry
-				...SyncMedia_entry
-				...SyncMedia_source
-				...ProgressIncrement_entry
-				...SyncMedia_assignable
 				media {
 					id
-					...MediaListItem_media
-					...AddToList_media
 					relations {
 						edges {
 							id
-							relationType(version: 2)
+							relationType(version: 3)
 							node {
 								id
 								...MediaListItem_media
@@ -100,21 +96,30 @@ export function SyncMedia(props: {
 							}
 						}
 					}
+					...MediaListItem_media
+					...AddToList_media
 				}
+				...MediaListItem_entry
+				...AddToList_originalEntry
+				...SyncMedia_entry_plural
+				...SyncMedia_source
+				...ProgressIncrement_entry
+				...SyncMedia_assignable
 			}
 		}
 	`)
 
 	const mediaListCollection = useFragment(
 		graphql`
-			fragment SyncMedia_mediaListCollection on MediaListCollection {
+			fragment SyncMedia_mediaListCollection on MediaListCollection
+			@throwOnFieldError {
 				lists {
-					...SyncMedia_updatable
 					status
 					entries {
 						id
 						...SyncMedia_assignable
 					}
+					...SyncMedia_updatable @alias
 				}
 			}
 		`,
@@ -161,7 +166,7 @@ export function SyncMedia(props: {
 													}
 												}
 											`,
-											list
+											list.SyncMedia_updatable
 										)
 
 									if (response?.SaveMediaListEntry != null) {

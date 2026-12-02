@@ -13,53 +13,56 @@
 		"GITHUB_ACTION",
 		// electron:
 		"HONO_PORT",
-		"EXISTING_SERVER_URL",
+		"ELECTRON_TEST_SERVER_URL",
 		"ELECTRON_DISABLE_SANDBOX",
 		"DISPLAY"
 	],
 	"globalDependencies": [
 		"!.github/**",
 		"!.claude/**",
+		"!.agents/**",
 		"!docs/**",
 		"!.vscode/**",
 		".github/workflows/**"
 	],
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
-		"dev": { "cache": false, "persistent": true, "with": ["check"] },
-		"start": { "cache": false, "persistent": true, "dependsOn": ["build"] },
+		"//#actionlint": { "inputs": [".github/**"] },
+		"generate-code": {},
+		"dev": { "cache": false, "persistent": true },
 		"build": {
 			"dependsOn": ["^build"],
-			"outputs": ["dist/**", "storybook-static/**"],
-			"passThroughEnv": ["SENTRY_AUTH_TOKEN"]
+			"outputs": ["dist/**", "storybook-static/**"]
 		},
+		"deploy": { "dependsOn": ["build"], "cache": false, "env": ["WRANGLER_*"] },
 		"transit": { "dependsOn": ["^transit"] },
-		"check": { "dependsOn": ["transit", "eslint-typegen"] },
-		"eslint-typegen": {
-			"inputs": ["eslint.config.ts"],
-			"outputs": ["eslint-typegen.d.ts"]
-		},
-		"//#eslint-typegen": {
-			"inputs": ["eslint.config.ts"],
-			"outputs": ["eslint-typegen.d.ts"]
-		},
+		"check": { "dependsOn": ["transit", "generate-code"] },
 		"//#oxlint": {
 			"dependsOn": [
 				"@animedes/web#relay",
 				"@animedes/web#router",
 				"@animedes/web#paraglide"
-			]
+			],
+			"cache": false
 		},
-		"lint": { "dependsOn": ["transit"] },
-		"//#lint": {},
-		"test-e2e": { "outputs": ["playwright-report/**", "test-results/**"] },
-		"//#test": {},
+		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
+		"//#lint": { "cache": false },
+		"test-e2e": {
+			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
+		},
+		"//#test": { "outputs": ["junit-report.xml"] },
 		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },
-		"//#format": {},
+		"//#format": { "cache": false },
 		"//#knip": {},
 		"//#stryker": {
 			"passThroughEnv": ["STRYKER_DASHBOARD_API_KEY"],
 			"cache": false
-		},
-		"bundlewatch": { "dependsOn": ["build"], "inputs": ["dist/**"] }
+		}
+	},
+	"futureFlags": {
+		"affectedUsingTaskInputs": true,
+		"githubActionsRemoteBaseRefFallback": true,
+		"watchUsingTaskInputs": true,
+		"filterUsingTasks": true
 	}
 }

@@ -20,27 +20,37 @@ env:
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
+  # jactionlint ignore=concurrency-cancels-release
   cancel-in-progress: true
 
 jobs:
+  relay-deploy-sentry:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy-sentry
+      os: linux
+
   deploy-sentry:
+    timeout-minutes: 10
     name: Deploy Sentry
-    runs-on: ubuntu-latest
+    needs: relay-deploy-sentry
+    runs-on: ${{ needs.relay-deploy-sentry.outputs.runner }}
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
         with:
           mode: firewall-free
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
           package-manager-cache: false
@@ -48,36 +58,56 @@ jobs:
       - name: Install dependencies 📦
         run: sfw pnpm install --frozen-lockfile --prefer-offline
 
+      - name: Check affected — build
+        id: affected-build
+        continue-on-error: true
+        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+
       - name: Build
+        if: steps.affected-build.outcome == 'failure'
         run: pnpm exec turbo --filter=@animedes/web build
 
       - name: Create Sentry release
-        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528 # v3.7.0
+        if: steps.affected-build.outcome == 'failure'
+        uses: getsentry/action-release@2e505a70ff06dac263413242aa3617fec90134e5 # v3.9.1
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         with:
-          environment: production
+          environment: ${{ github.ref_name != github.event.repository.default_branch && 'preview' || 'production' }}
           sourcemaps: apps/web/dist
+
+  relay-deploy:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy
+      os: linux
+
   deploy:
+    timeout-minutes: 10
     name: Deploy Cloudflare Pages
-    runs-on: ubuntu-latest
+    needs: relay-deploy
+    runs-on: ${{ needs.relay-deploy.outputs.runner }}
+    environment:
+      url: ${{ steps.deploy.outputs.url }}
+      name: ${{ github.ref_name != github.event.repository.default_branch && 'web-preview' || 'web-production' }}
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
         with:
           mode: firewall-free
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
           package-manager-cache: false
@@ -85,34 +115,112 @@ jobs:
       - name: Install dependencies 📦
         run: sfw pnpm install --frozen-lockfile --prefer-offline
 
-      - name: Build
-        run: pnpm exec turbo --filter=@animedes/web build
+      - name: Check affected — deploy
+        id: affected-deploy
+        continue-on-error: true
+        run: pnpm exec turbo query affected --packages @animedes/web --tasks deploy --exit-code
 
       - name: Deploy
-        run: pnpm exec wrangler pages deploy --branch=${BRANCH}
+        if: steps.affected-deploy.outcome == 'failure'
+        id: deploy
+        shell: bash
+        run: |
+          pnpm exec turbo --filter=@animedes/web deploy -- --branch="${BRANCH}"
+          url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+          VITE_SENTRY_MODE: ${{ github.ref_name != github.event.repository.default_branch && 'preview' || 'production' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
+  relay-deploy-flags:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-deploy-flags
+      os: linux
+  deploy-flags:
+    timeout-minutes: 10
+    name: Deploy Flags
+    needs: relay-deploy-flags
+    runs-on: ${{ needs.relay-deploy-flags.outputs.runner }}
+    environment:
+      url: ${{ steps.deploy.outputs.url }}
+      name: ${{ github.ref_name != github.event.repository.default_branch && 'flags-preview' || 'flags-production' }}
+    steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies 📦
+        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Check affected — deploy
+        id: affected-deploy
+        continue-on-error: true
+        run: pnpm exec turbo query affected --packages @animedes/web-flags --tasks deploy --exit-code
+
+      - name: Deploy
+        if: steps.affected-deploy.outcome == 'failure'
+        id: deploy
+        shell: bash
+        run: |
+          if [ "${VITE_SENTRY_MODE}" = "production" ]; then
+            pnpm exec turbo --filter=@animedes/web-flags deploy
+            filter='select(.type == "deploy") | .targets[0]'
+          else
+            pnpm --filter=@animedes/web-flags exec wrangler preview --name "${BRANCH}"
+            filter='select(.type == "preview") | (.preview_urls[0] // .deployment_urls[0] // empty)'
+          fi
+          url=$(jq -r "$filter" "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+          VITE_SENTRY_MODE: ${{ github.ref_name != github.event.repository.default_branch && 'preview' || 'production' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
+          BRANCH: ${{ github.head_ref || github.ref_name  }}
+  relay-stryker:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-stryker
+      os: linux
   stryker:
-    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: relay-stryker
+    runs-on: ${{ needs.relay-stryker.outputs.runner }}
     name: Coverage
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
         with:
           mode: firewall-free
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
           package-manager-cache: false
@@ -120,40 +228,45 @@ jobs:
       - name: Install dependencies 📦
         run: sfw pnpm install --frozen-lockfile --prefer-offline
 
-      - name: Check
-        run: pnpm exec turbo check
-
       - name: Cache Incremental
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: reports/stryker-incremental.json
-          key: stryker-incremental
+          key: stryker-incremental-${{ github.sha }}
+          restore-keys: |
+            stryker-incremental-
           enableCrossOsArchive: true
 
       - name: Coverage
         run: pnpm exec turbo stryker
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
-
+  relay-bundlewatch:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-bundlewatch
+      os: linux
   bundlewatch:
-    runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    needs: relay-bundlewatch
+    runs-on: ${{ needs.relay-bundlewatch.outputs.runner }}
     name: Bundlewatch
     steps:
       - name: Install Socket Firewall
         uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
         with:
           mode: firewall-free
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
           persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
           package-manager-cache: false
@@ -161,8 +274,120 @@ jobs:
       - name: Install dependencies 📦
         run: sfw pnpm install --frozen-lockfile --prefer-offline
 
+      - name: Check affected — build
+        id: affected-build
+        continue-on-error: true
+        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+
+      - name: Build
+        run: pnpm exec turbo --filter=@animedes/web build
+        if: steps.affected-build.outcome == 'failure'
+
       - name: Bundlewatch
-        run: pnpm -w bundlewatch
+        uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
+        if: steps.affected-build.outcome == 'failure'
+        with:
+          key: ${{ secrets.RELATIVE_CI_KEY }}
+          webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
+
+  relay-test-e2e-linux-web:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: linux
+  relay-test-e2e-linux-electron:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: linux
+  relay-test-e2e-macos:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: macos
+  relay-test-e2e-windows:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      os: windows
+  test-e2e:
+    needs:
+      [
+        relay-test-e2e-linux-web,
+        relay-test-e2e-linux-electron,
+        relay-test-e2e-macos,
+        relay-test-e2e-windows,
+      ]
+    timeout-minutes: 30
+    name: Test E2E
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        project: [web, electron]
+        include:
+          - os: macos-latest
+            project: electron
+          - os: windows-latest
+            project: electron
+
+    runs-on: ${{ case(matrix.os == 'windows-latest', needs.relay-test-e2e-windows.outputs.runner, matrix.os == 'macos-latest', needs.relay-test-e2e-macos.outputs.runner, matrix.project == 'electron', needs.relay-test-e2e-linux-electron.outputs.runner, needs.relay-test-e2e-linux-web.outputs.runner) }}
+    steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies 📦
+        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Check affected — test-e2e
+        id: affected-test-e2e
+        continue-on-error: true
+        run: pnpm exec turbo query affected --tasks test-e2e --exit-code
+
+      - name: Install playwright 📦
+        if: steps.affected-test-e2e.outcome == 'failure'
+        uses: $/.github/actions/playwright-install
+        timeout-minutes: 10
+        with:
+          with-deps: ${{ steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch }}
+
+      - name: Install electron 📦
+        if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron'
+        run: pnpm --filter=web exec install-electron
+
+      - name: Install xvfb 📦
+        if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron' && matrix.os == 'ubuntu-latest'
+        run: sudo apt install -y xvfb
+
+      - name: Test E2E
+        if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch
+        run: ${{ matrix.os == 'ubuntu-latest' && matrix.project == 'electron' && 'xvfb-run --auto-servernum' || '' }} pnpm -w test-e2e -- --project=${{ matrix.project }}*
         env:
-          BUNDLEWATCH_GITHUB_TOKEN: ${{ secrets.BUNDLEWATCH_GITHUB_TOKEN }}
-          CI_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          ELECTRON_DISABLE_SANDBOX: 1
+          DISPLAY: ":99.0"
+          VITE_SENTRY_MODE: e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.os }}-${{ matrix.project }}
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7

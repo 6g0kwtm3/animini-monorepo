@@ -1,15 +1,16 @@
-import type { BrowserContext, Locator, Page } from "@playwright/test"
+import { numberToString } from "@animedes/components/numberToString"
 import { expect } from "@playwright/test"
-import { type } from "arktype"
-import { graphql, HttpResponse } from "msw"
+import { HttpResponse } from "msw"
+
+import { CANARY_ID, SuccessHandler, test } from "./fixtures"
+import { FeedPage } from "./pages/IndexPage"
+import { TypelistPage } from "./pages/TypelistPage"
+
+import type { Locator, Page } from "@playwright/test"
 import type {
 	AddToListMutation$rawResponse,
 	AddToListMutation$variables,
 } from "~/gql/AddToListMutation.graphql"
-import type {
-	SyncMediaMutation$rawResponse,
-	SyncMediaMutation$variables,
-} from "~/gql/SyncMediaMutation.graphql"
 import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
@@ -18,12 +19,10 @@ import type {
 	routeNavUserQuery$rawResponse,
 	routeNavUserQuery$variables,
 } from "~/gql/routeNavUserQuery.graphql"
-import { invariant } from "~/lib/invariant"
-import { Token } from "~/lib/viewer"
-import { SuccessHandler, test } from "./fixtures"
-import { FeedPage } from "./pages/IndexPage"
-import { TypelistPage } from "./pages/TypelistPage"
-import { numberToString } from "../app/lib/numberToString"
+import type {
+	SyncMediaMutation$rawResponse,
+	SyncMediaMutation$variables,
+} from "~/gql/SyncMediaMutation.graphql"
 // test.use({ storageState: "playwright/.auth/user.json" })
 
 class UserPage {
@@ -41,9 +40,9 @@ class UserPage {
 		return new UserPage(page)
 	}
 }
-
-const Viewer = { id: 1, name: "User" }
-const AddToListMutationSuccess = graphql.mutation<
+import { anilist, CANARY_NAME } from "./fixtures"
+const Viewer = { id: CANARY_ID, name: CANARY_NAME }
+const AddToListMutationSuccess = anilist.mutation<
 	AddToListMutation$rawResponse,
 	AddToListMutation$variables
 >("AddToListMutation", ({ variables }) =>
@@ -63,6 +62,8 @@ const AddToListMutationSuccess = graphql.mutation<
 					title: { userPreferred: "Contained media title" },
 					type: "MANGA",
 					status: "FINISHED",
+					nextAiringEpisode: null,
+					duration: null,
 					relations: {
 						edges: [
 							{
@@ -71,6 +72,7 @@ const AddToListMutationSuccess = graphql.mutation<
 								node: {
 									id: "1",
 									title: { userPreferred: "Media title" },
+									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
 							},
@@ -85,7 +87,7 @@ const AddToListMutationSuccess = graphql.mutation<
 	})
 )
 
-const SyncMediaMutationSuccess = graphql.mutation<
+const SyncMediaMutationSuccess = anilist.mutation<
 	SyncMediaMutation$rawResponse,
 	SyncMediaMutation$variables
 >("SyncMediaMutation", ({ variables }) =>
@@ -113,6 +115,8 @@ const SyncMediaMutationSuccess = graphql.mutation<
 					title: { userPreferred: "Contained media title" },
 					type: "MANGA",
 					status: "FINISHED",
+					nextAiringEpisode: null,
+					duration: null,
 					relations: {
 						edges: [
 							{
@@ -121,6 +125,7 @@ const SyncMediaMutationSuccess = graphql.mutation<
 								node: {
 									id: "1",
 									title: { userPreferred: "Media title" },
+									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
 							},
@@ -136,13 +141,14 @@ const SyncMediaMutationSuccess = graphql.mutation<
 )
 
 const handlers = [
-	graphql.query<
+	anilist.query<
 		routeNavUserListEntriesQuery$rawResponse,
 		routeNavUserListEntriesQuery$variables
 	>("routeNavUserListEntriesQuery", () =>
 		HttpResponse.json({
 			data: {
 				MediaListCollection: {
+					__typename: "MediaListCollection",
 					lists: [
 						{
 							__typename: "MediaListGroup",
@@ -163,6 +169,8 @@ const handlers = [
 										title: { userPreferred: "Media title" },
 										type: "MANGA",
 										status: "FINISHED",
+										nextAiringEpisode: null,
+										duration: null,
 										relations: {
 											edges: [
 												{
@@ -171,6 +179,7 @@ const handlers = [
 													node: {
 														id: "2",
 														title: { userPreferred: "Contained media title" },
+														status: "FINISHED",
 														coverImage: {
 															color: null,
 															large: null,
@@ -192,15 +201,15 @@ const handlers = [
 			},
 		})
 	),
-	graphql.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
+	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
 		"routeNavUserQuery",
 		() =>
 			HttpResponse.json({
 				data: {
 					Viewer: { id: numberToString(Viewer.id), name: Viewer.name },
 					user: {
-						id: "1",
-						name: "User",
+						id: numberToString(Viewer.id),
+						name: Viewer.name,
 						avatar: null,
 						bannerImage: null,
 						isFollowing: null,
@@ -212,27 +221,6 @@ const handlers = [
 	SuccessHandler,
 ]
 
-function login(context: BrowserContext) {
-	const cookies = [
-		{
-			name: `anilist-token`,
-			value: invariant(
-				type("object.json.stringify")(
-					invariant(Token({ token: "", viewer: Viewer }))
-				)
-			),
-			sameSite: "Lax",
-			expires: Date.now() / 1000 + 8 * 7 * 24 * 60 * 60, // 8 weeks
-			// node doesn't support Temporal
-			// Temporal.Now.instant().add({ weeks: 8 }).epochMilliseconds / 1000,
-			path: "/",
-			domain: "localhost",
-		},
-	] satisfies Parameters<BrowserContext["addCookies"]>[0]
-
-	return context.addCookies(cookies)
-}
-
 // test.fixme(true, "fix main page")
 
 test("fullscreen anime list", async ({
@@ -240,11 +228,11 @@ test("fullscreen anime list", async ({
 	isMobile,
 	isElectron,
 	worker,
-	context,
+	login,
 }) => {
 	test.skip(isMobile || isElectron)
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 
 	const indexPage = await FeedPage.new(page)
@@ -256,14 +244,14 @@ test("fullscreen anime list", async ({
 
 test("fullscreen manga list", async ({
 	worker,
-	context,
 	newPage,
 	isMobile,
 	isElectron,
+	login,
 }) => {
 	test.skip(isMobile || isElectron)
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	// when
@@ -272,9 +260,9 @@ test("fullscreen manga list", async ({
 	await TypelistPage.new(page)
 })
 
-test("anime list", async ({ worker, newPage, context }) => {
+test("anime list", async ({ worker, newPage, login }) => {
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()
@@ -285,9 +273,9 @@ test("anime list", async ({ worker, newPage, context }) => {
 	await TypelistPage.new(page)
 })
 
-test("manga list", async ({ worker, context, newPage }) => {
+test("manga list", async ({ worker, newPage, login }) => {
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()
@@ -298,9 +286,9 @@ test("manga list", async ({ worker, context, newPage }) => {
 	await TypelistPage.new(page)
 })
 
-test("add to list", async ({ worker, newPage, context }) => {
+test("add to list", async ({ worker, newPage, login }) => {
 	worker.use(AddToListMutationSuccess, ...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()
@@ -314,9 +302,10 @@ test("add to list", async ({ worker, newPage, context }) => {
 	await expect(containedEntry.progress).toHaveText(/0/)
 	await expect(containedEntry.privateBadge).toBeAttached()
 })
-test("sync media", async ({ worker, newPage, context }) => {
+
+test("sync media", async ({ worker, newPage, login }) => {
 	worker.use(SyncMediaMutationSuccess, ...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()

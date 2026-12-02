@@ -1,4 +1,5 @@
-import { numberOrStringToString } from "utilities"
+import { numberOrStringToString } from "@animedes/utilities"
+
 import type { Properties, RawStyles } from "./unstyled-cva.ts"
 import type { Value } from "./unstyled-value.ts"
 
@@ -30,7 +31,7 @@ export type DynamicVars = Record<`--${string}`, string>
  *
  * @example
  * 	// Merging base and variant styles
- * 	import { mergeStyles } from "@anitrove/unstyled"
+ * 	import { mergeStyles } from "@animedes/unstyled"
  *
  * 	const baseStyles = precompileStyles({ display: "flex", padding: ".5rem" })
  *

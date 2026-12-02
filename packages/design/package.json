@@ -11,25 +11,21 @@
 		"./fonts": "./src/design-fonts.ts"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsc --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@anitrove/unstyled": "workspace:@animedes/unstyled@*",
 		"@eslint/core": "*"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:@animedes/ts-config@*",
-		"tsx": "catalog:",
-		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"@typescript/native": "npm:typescript@rc",
-		"utilities": "workspace:@animedes/utilities@*"
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"typescript": "catalog:",
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
 	},
 	"dependencies": {
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
 		"csstype": "catalog:"
 	}
 }

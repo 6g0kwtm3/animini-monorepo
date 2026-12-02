@@ -1,10 +1,11 @@
-import type { ReactNode } from "react"
 import { useFragment } from "react-relay"
 import { graphql } from "relay-runtime"
+
+import type { ReactNode } from "react"
 import type { MediaTitle_media$key } from "~/gql/MediaTitle_media.graphql"
 
 const MediaTitle_media = graphql`
-	fragment MediaTitle_media on Media {
+	fragment MediaTitle_media on Media @throwOnFieldError {
 		title @required(action: LOG) {
 			userPreferred @required(action: LOG)
 		}

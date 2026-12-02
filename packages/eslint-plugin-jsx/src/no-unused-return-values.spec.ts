@@ -2,6 +2,7 @@ import * as typescriptParser from "@typescript-eslint/parser"
 import { createRuleTester } from "eslint-vitest-rule-tester"
 import path from "node:path"
 import { expect, test } from "vitest"
+
 import { rule } from "./no-unused-return-values"
 
 const { valid, invalid } = createRuleTester({
@@ -43,7 +44,12 @@ test("reports error for unused return values", async () => {
         `,
 		errors: ["return-value-not-used"],
 	})
-	expect(result.output).toMatchSnapshot()
+	expect(result.output).toMatchInlineSnapshot(`
+		"
+		      declare function foo(): number;
+					foo();
+		        "
+	`)
 })
 
 test("allows used return values", async () => {

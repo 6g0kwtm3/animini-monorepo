@@ -1,8 +1,9 @@
-import type { ESLint, Rule } from "eslint"
 import { rule as noUnusedReturnValues } from "./no-unused-return-values"
 import { rule as mustIncludeDataKey } from "./rule-must-include-data-key"
 import { rule as nameContext } from "./rule-name-context"
 import { rule as noUnsoundArrayCovariance } from "./rule-no-unsound-array-covariance"
+
+import type { ESLint, Rule } from "eslint"
 
 const plugin: ESLint.Plugin = {
 	meta: { name: "eslint-plugin-jsx" },
