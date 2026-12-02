@@ -27,6 +27,7 @@
 			{
 				"assertFunctionNames": [
 					"expect",
+					"bench",
 					"expectTypeOf",
 					"assert",
 					"assertType",
@@ -53,6 +54,23 @@
 		"react/jsx-no-useless-fragment": "warn",
 		"react/rules-of-hooks": "warn",
 		"react/jsx-key": "warn",
+		"react/only-export-components": [
+			"warn",
+			{
+				"allowExportNames": [
+					"meta",
+					"links",
+					"headers",
+					"shouldRevalidate",
+					"handler",
+					"loader",
+					"action",
+					"clientLoader",
+					"clientAction",
+					"clientMiddleware"
+				]
+			}
+		],
 		"typescript/no-non-null-assertion": "warn",
 		"no-non-null-asserted-nullish-coalescing": "warn",
 		"typescript/no-unnecessary-condition": [
@@ -63,8 +81,17 @@
 		"typescript/switch-exhaustiveness-check": "warn",
 		"typescript/consistent-type-definitions": ["warn", "interface"],
 		"eslint/require-await": "warn",
-		"unicorn/no-document-cookie": "off",
+		"unicorn/no-instanceof-builtins": [
+			"warn",
+			{
+				"strategy": "strict",
+				"useErrorIsError": true,
+				"exclude": ["ArkErrors"]
+			}
+		],
+		"unicorn/no-document-cookie": "warn",
 		"unicorn/consistent-existence-index-check": "warn",
+		"unicorn/prefer-number-coercion": "warn",
 		"unicorn/explicit-length-check": ["warn", { "non-zero": "not-equal" }],
 		"jest/expect-expect": [
 			"warn",
@@ -88,7 +115,15 @@
 		],
 
 		"typescript/triple-slash-reference": "allow",
-		"eslint/no-unused-vars": "allow",
+		"eslint/no-unused-vars": [
+			"warn",
+			{
+				"reportUsedIgnorePattern": true,
+				"reportVarsOnlyUsedAsTypes": true,
+				"fix": { "imports": "safe-fix" },
+				"varsIgnorePattern": "^_"
+			}
+		],
 		"jsx-a11y/anchor-has-content": "allow",
 		"jsx-a11y/control-has-associated-label": "allow",
 		"import/namespace": "allow",
@@ -98,8 +133,10 @@
 		"jsdoc": {
 			"tagNamePreference": {
 				"rootFragment": "rootFragment",
-				"RelayResolver": "relayField",
-				"live": "live"
+				"relayField": "relayField",
+				"live": "live",
+				"relayType": "relayType",
+				"weak": "weak"
 			}
 		},
 		"react": {

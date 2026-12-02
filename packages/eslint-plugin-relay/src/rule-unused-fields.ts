@@ -5,9 +5,8 @@
  * in the root directory of https://github.com/relayjs/eslint-plugin-relay.
  */
 
-import type { Rule } from "eslint"
-import type * as ESTree from "estree"
 import { Kind, OperationTypeNode, visit, type DocumentNode } from "graphql"
+
 import {
 	getGraphQLAST,
 	getLoc,
@@ -16,6 +15,9 @@ import {
 	type GraphqlTemplateExpression,
 	type NodeWithLoc,
 } from "./utils"
+
+import type { Rule } from "eslint"
+import type * as ESTree from "estree"
 
 const ESLINT_DISABLE_COMMENT =
 	" eslint-disable-next-line eslint-plugin-relay/unused-fields"
@@ -172,12 +174,12 @@ export const rule: Rule.RuleModule = {
 		}
 
 		return {
-			Program(_node) {
+			Program() {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
 				templateLiterals = []
 			},
-			"Program:exit"(_node) {
+			"Program:exit"() {
 				templateLiterals.forEach((templateLiteral) => {
 					const graphQLAst = getGraphQLAST(templateLiteral)
 					if (!graphQLAst) {
@@ -248,7 +250,7 @@ export const rule: Rule.RuleModule = {
 					currentMethod.push(node.key.name)
 				}
 			},
-			"MethodDefinition:exit"(_node) {
+			"MethodDefinition:exit"() {
 				currentMethod.pop()
 			},
 		}

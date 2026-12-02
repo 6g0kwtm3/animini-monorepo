@@ -1,45 +1,5 @@
-import { create } from "@anitrove/unstyled"
-import { Skeleton } from "~/components/Skeleton"
-import { m } from "~/lib/paraglide"
-
-import ReactRelay from "react-relay"
-
-import type { ReactNode } from "react"
-import {
-	ListItem,
-	ListItemContent,
-	ListItemContentSubtitle,
-	ListItemContentTitle,
-	ListItemImg,
-} from "~/components/List"
-
-import MaterialSymbolsStarOutline from "~icons/material-symbols/star-outline"
-import MaterialSymbolsTimerOutline from "~icons/material-symbols/timer-outline"
-import MaterialSymbolsVisibilityOff from "~icons/material-symbols/visibility-off"
-import { route_media } from "../route"
-import { MediaCover } from "./MediaCover"
-import { formatWatch } from "./ToWatch"
-
-import { A } from "@anitrove/a"
-import { media, utilities } from "@anitrove/design"
-import {
-	mergeStyles,
-	precompileStyles,
-	type OutStyles,
-} from "@anitrove/unstyled"
-import { CompositeItem, CompositeRow } from "@ariakit/react"
-import type { MediaListItem_entry$key } from "~/gql/MediaListItem_entry.graphql"
-import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
-
-import { Box } from "@anitrove/unstyled/box"
-import { Badge } from "~/components/Badge"
-import type {
-	MediaListItemSubtitle_entry$key,
-	MediaType,
-} from "~/gql/MediaListItemSubtitle_entry.graphql"
-import * as Predicate from "~/lib/Predicate"
-import { useFragment } from "../Network"
-import { MediaTitle } from "./MediaTitle"
+import { media, tokens, utilities } from "@animedes/design"
+import { create } from "@animedes/unstyled"
 
 export const styles = create({
 	item: {
@@ -54,4 +14,9 @@ export const styles = create({
 	},
 	avatar: { position: "relative" },
 	subtitle: { display: "flex", flexWrap: "wrap", gap: ".25rem" },
+	statusAiring: { color: tokens.colors.primary },
+	statusFinished: { color: tokens.colors["on-surface/38"] },
+	statusNotYetReleased: { color: tokens.colors.secondary },
+	statusHiatus: { color: tokens.colors.tertiary },
+	statusCancelled: { color: tokens.colors.error },
 })

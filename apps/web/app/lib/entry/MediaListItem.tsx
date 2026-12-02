@@ -1,57 +1,65 @@
-import { Skeleton } from "~/components/Skeleton"
-import { m } from "~/lib/paraglide"
-
-import ReactRelay from "react-relay"
-
-import type { ComponentProps, ReactNode } from "react"
+import { Badge } from "@animedes/components/Badge"
 import {
 	ListItem,
 	ListItemContent,
 	ListItemContentSubtitle,
 	ListItemContentTitle,
 	ListItemImg,
-} from "~/components/List"
-
+} from "@animedes/components/List"
+import * as Predicate from "@animedes/components/Predicate"
+import { Skeleton } from "@animedes/components/Skeleton"
+import { mergeStyles } from "@animedes/unstyled"
+import { Box } from "@animedes/unstyled/box"
+import { CompositeItem, CompositeRow } from "@ariakit/react"
+import ReactRelay from "react-relay"
+import { m } from "~/lib/paraglide"
 import MaterialSymbolsStarOutline from "~icons/material-symbols/star-outline"
 import MaterialSymbolsTimerOutline from "~icons/material-symbols/timer-outline"
 import MaterialSymbolsVisibilityOff from "~icons/material-symbols/visibility-off"
+
+import { useFragment } from "../Network"
 import { MediaCover } from "./MediaCover"
+import { styles } from "./MediaListItem.styles" with { type: "macro" }
+import { MediaTitle } from "./MediaTitle"
 import { formatWatch } from "./ToWatch"
 
-import { mergeStyles } from "@anitrove/unstyled"
-import { CompositeItem, CompositeRow } from "@ariakit/react"
+import type { ComponentProps, ReactNode } from "react"
 import type { MediaListItem_entry$key } from "~/gql/MediaListItem_entry.graphql"
-import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
-
-import { Box } from "@anitrove/unstyled/box"
-import { Badge } from "~/components/Badge"
+import type {
+	MediaListItem_media$key,
+	MediaStatus,
+} from "~/gql/MediaListItem_media.graphql"
 import type {
 	MediaListItemSubtitle_entry$key,
 	MediaType,
 } from "~/gql/MediaListItemSubtitle_entry.graphql"
-import * as Predicate from "~/lib/Predicate"
-import { useFragment } from "../Network"
-import { styles } from "./MediaListItem.styles" with { type: "macro" }
-import { MediaTitle } from "./MediaTitle"
 
 const { graphql } = ReactRelay
 
 const MediaListItem_entry = graphql`
 	fragment MediaListItem_entry on MediaList @throwOnFieldError {
 		id
-		...MediaListItemSubtitle_entry @alias
 		private
+		...MediaListItemSubtitle_entry @alias
 	}
 `
 
 const MediaListItem_media = graphql`
-	fragment MediaListItem_media on Media @throwOnFieldError {
+	fragment MediaListItem_media on Media
+	@throwOnFieldError
+	@argumentDefinitions(
+		themeMediaListItem: {
+			type: "Boolean!"
+			provider: "~/lib/entry/MediaListItem_themeMediaListItem.relayprovider.ts"
+		}
+	) {
 		id
+		status(version: 2)
+		coverImage @include(if: $themeMediaListItem) {
+			theme @catch(to: NULL)
+		}
 		...MediaCover_media @alias
 		...MediaTitle_media @alias
-		coverImage {
-			theme
-		}
 	}
 `
 
@@ -71,6 +79,8 @@ export function MediaListItem({
 }: MediaListItemProps): ReactNode {
 	const entry = useFragment(MediaListItem_entry, entryKey)
 	const data = useFragment(MediaListItem_media, mediaKey)
+	const status =
+		data.status != null ? getStatusPresentation(data.status, type) : null
 
 	return (
 		<ListItem
@@ -108,6 +118,14 @@ export function MediaListItem({
 					</Skeleton>
 				</ListItemContentTitle>
 				<ListItemContentSubtitle style={styles.subtitle}>
+					{status ? (
+						<>
+							<Box data-testid="media-status" style={status.style}>
+								• {status.label}
+							</Box>
+							{entry ? <>&middot;</> : null}
+						</>
+					) : null}
 					<Skeleton className="max-w-[21.666666666666668ch]">
 						{entry ? (
 							<MediaListItemSubtitle
@@ -133,6 +151,40 @@ const MediaListItemSubtitle_entry = graphql`
 		}
 	}
 `
+
+function getStatusPresentation(status: MediaStatus, type: "anime" | "manga") {
+	const manga = type === "manga"
+
+	switch (status) {
+		case "CANCELLED":
+			return {
+				label: m.media_status_cancelled(),
+				style: styles.statusCancelled,
+			}
+		case "FINISHED":
+			return {
+				label: manga
+					? m.media_finished_publishing()
+					: m.media_finished_airing(),
+				style: styles.statusFinished,
+			}
+		case "HIATUS":
+			return { label: m.media_status_hiatus(), style: styles.statusHiatus }
+		case "NOT_YET_RELEASED":
+			return {
+				label: manga ? m.media_not_yet_published() : m.media_not_yet_aired(),
+				style: styles.statusNotYetReleased,
+			}
+		case "RELEASING":
+			return {
+				label: manga ? m.media_publishing() : m.media_airing(),
+				style: styles.statusAiring,
+			}
+		case "%future added value":
+		default:
+			return null
+	}
+}
 
 function MediaListItemSubtitle(props: {
 	entry: MediaListItemSubtitle_entry$key

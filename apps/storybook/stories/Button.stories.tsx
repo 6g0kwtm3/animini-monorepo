@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import { button } from "@animedes/m3-react/button"
+import { Box } from "@animedes/unstyled/box"
 import { fn } from "storybook/test"
 
-import { Box } from "@anitrove/unstyled/box"
-import { button } from "m3-react/button"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ComponentProps } from "react"
 
 interface ButtonProps extends ComponentProps<"button"> {

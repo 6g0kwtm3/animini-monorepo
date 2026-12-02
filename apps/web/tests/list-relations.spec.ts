@@ -1,7 +1,18 @@
-import type { BrowserContext, Locator, Page } from "@playwright/test"
+import { numberToString } from "@animedes/components/numberToString"
 import { expect } from "@playwright/test"
-import { type } from "arktype"
-import { graphql, HttpResponse } from "msw"
+import { HttpResponse } from "msw"
+
+import {
+	anilist,
+	CANARY_ID,
+	CANARY_NAME,
+	SuccessHandler,
+	test,
+} from "./fixtures"
+import { FeedPage } from "./pages/IndexPage"
+import { TypelistPage } from "./pages/TypelistPage"
+
+import type { Locator, Page } from "@playwright/test"
 import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
@@ -10,14 +21,8 @@ import type {
 	routeNavUserQuery$rawResponse,
 	routeNavUserQuery$variables,
 } from "~/gql/routeNavUserQuery.graphql"
-import { invariant } from "~/lib/invariant"
-import { Token } from "~/lib/viewer"
-import { SuccessHandler, test } from "./fixtures"
-import { FeedPage } from "./pages/IndexPage"
-import { TypelistPage } from "./pages/TypelistPage"
-import { numberToString } from "../app/lib/numberToString"
 
-const Viewer = { id: 1, name: "User" }
+const Viewer = { id: CANARY_ID, name: CANARY_NAME }
 
 const contains = (id: string, title: string) =>
 	({
@@ -26,6 +31,8 @@ const contains = (id: string, title: string) =>
 		node: {
 			id,
 			title: { userPreferred: title },
+			type: "MANGA",
+			status: "FINISHED",
 			coverImage: { color: null, large: null, medium: null },
 		},
 	}) as const
@@ -65,7 +72,7 @@ const entry = (
 })
 
 const handlers = [
-	graphql.query<
+	anilist.query<
 		routeNavUserListEntriesQuery$rawResponse,
 		routeNavUserListEntriesQuery$variables
 	>("routeNavUserListEntriesQuery", () =>
@@ -122,15 +129,15 @@ const handlers = [
 			},
 		})
 	),
-	graphql.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
+	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
 		"routeNavUserQuery",
 		() =>
 			HttpResponse.json({
 				data: {
 					Viewer: { id: numberToString(Viewer.id), name: Viewer.name },
 					user: {
-						id: "1",
-						name: "User",
+						id: numberToString(Viewer.id),
+						name: Viewer.name,
 						avatar: null,
 						bannerImage: null,
 						isFollowing: null,
@@ -141,27 +148,6 @@ const handlers = [
 	),
 	SuccessHandler,
 ]
-
-function login(context: BrowserContext) {
-	const cookies = [
-		{
-			name: `anilist-token`,
-			value: invariant(
-				type("object.json.stringify")(
-					invariant(Token({ token: "", viewer: Viewer }))
-				)
-			),
-			sameSite: "Lax",
-			expires: Date.now() / 1000 + 8 * 7 * 24 * 60 * 60, // 8 weeks
-			// node doesn't support Temporal
-			// Temporal.Now.instant().add({ weeks: 8 }).epochMilliseconds / 1000,
-			path: "/",
-			domain: "localhost",
-		},
-	] satisfies Parameters<BrowserContext["addCookies"]>[0]
-
-	return context.addCookies(cookies)
-}
 
 class UserPage {
 	animeList: Locator
@@ -182,10 +168,10 @@ class UserPage {
 test("sync is offered when completed media contains planned media", async ({
 	worker,
 	newPage,
-	context,
+	login,
 }) => {
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()
@@ -202,10 +188,10 @@ test("sync is offered when completed media contains planned media", async ({
 test("add to list is offered when current media contains media without an entry", async ({
 	worker,
 	newPage,
-	context,
+	login,
 }) => {
 	worker.use(...handlers)
-	await login(context)
+	await login(Viewer)
 	await using page = await newPage()
 	const indexPage = await FeedPage.new(page)
 	await indexPage.nav.profile.click()
@@ -216,5 +202,6 @@ test("add to list is offered when current media contains media without an entry"
 	const unlistedEntry = typelist.entry(/Not on list manga/)
 	// then
 	await expect(unlistedEntry.addToList).toBeVisible()
+	await expect(unlistedEntry.status).toHaveText(/Finished publishing/)
 	await expect(currentEntry.sync).toHaveCount(0)
 })

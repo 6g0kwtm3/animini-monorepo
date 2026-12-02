@@ -1,7 +1,8 @@
 // @ts-check
 
+import base from "@animedes/eslint-config"
+
 import type { Linter } from "eslint"
-import base from "eslint-config"
 
 const config: Linter.Config[] = [...base]
 export default config

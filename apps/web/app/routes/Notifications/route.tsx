@@ -1,36 +1,35 @@
-import ReactRelay from "react-relay"
-
+import { fab } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { List } from "@animedes/components/List"
+import * as listStyles from "@animedes/components/List.styles"
+import {
+	TooltipPlain,
+	TooltipPlainContainer,
+	TooltipPlainTrigger,
+} from "@animedes/components/Tooltip"
+import { media } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { useTooltipStore } from "@ariakit/react"
+import * as Ariakit from "@ariakit/react"
+import ReactRelay from "react-relay"
+import { Form, redirect } from "react-router"
+import { client_get_client } from "~/lib/client"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import MaterialSymbolsDone from "~icons/material-symbols/done"
+
+import { ActivityLike } from "./ActivityLike"
+import { Airing } from "./Airing"
+import { RelatedMediaAddition } from "./RelatedMediaAddition"
+
+import type { Route } from "./+types/route"
+import type { ReactNode } from "react"
 import type {
 	ActionFunction,
 	ClientLoaderFunctionArgs,
 	MetaFunction,
 } from "react-router"
-import { Form, redirect } from "react-router"
-import { Card } from "~/components/Card"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { List } from "~/components/List"
-import {
-	TooltipPlain,
-	TooltipPlainContainer,
-	TooltipPlainTrigger,
-} from "~/components/Tooltip"
-
-import { fab } from "~/lib/button"
-
-import { media } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
-import * as Ariakit from "@ariakit/react"
-import type { ReactNode } from "react"
-import { Lines } from "~/components/List.styles"
 import type { routeNavNotificationsQuery as routeNavNotificationsQueryOperation } from "~/gql/routeNavNotificationsQuery.graphql"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import { client_get_client } from "~/lib/client"
-import MaterialSymbolsDone from "~icons/material-symbols/done"
-import type { Route } from "./+types/route"
-import { ActivityLike } from "./ActivityLike"
-import { Airing } from "./Airing"
-import { RelatedMediaAddition } from "./RelatedMediaAddition"
 
 const { graphql } = ReactRelay
 
@@ -40,7 +39,7 @@ export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 			loadQuery
 		)<routeNavNotificationsQueryOperation>(
 			graphql`
-				query routeNavNotificationsQuery @raw_response_type {
+				query routeNavNotificationsQuery @raw_response_type @throwOnFieldError {
 					Viewer @required(action: THROW) {
 						id
 						unreadNotificationCount
@@ -78,7 +77,9 @@ export const clientAction = (async () => {
 
 	await client.query(
 		graphql`
-			query routeNavNotificationsReadQuery @raw_response_type {
+			query routeNavNotificationsReadQuery
+			@raw_response_type
+			@throwOnFieldError {
 				Page(perPage: 0) {
 					notifications(resetNotificationCount: true) {
 						__typename
@@ -86,7 +87,8 @@ export const clientAction = (async () => {
 				}
 			}
 		`,
-		{}
+		{},
+		{ fetchPolicy: "network-only" }
 	)
 
 	return redirect(".")
@@ -132,7 +134,7 @@ export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
 					<div className="-mx-4 sm:-my-4">
 						<List
 							style={precompileStyles({
-								[Lines.name]: { base: "three", [media.sm]: "two" },
+								[listStyles.Lines.name]: { base: "three", [media.sm]: "two" },
 							})}
 						>
 							{notifications?.map((notification, i) => {

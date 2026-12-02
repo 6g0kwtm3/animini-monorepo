@@ -1,20 +1,17 @@
-import * as Ariakit from "@ariakit/react"
-
-import { List, Subheader } from "~/components/List"
+import { List, Subheader } from "@animedes/components/List"
 import {
-	SearchViewBody,
 	SearchViewBodyGroup,
 	SearchViewItem,
-} from "~/components/SearchView"
+} from "@animedes/components/SearchView"
+import { precompileStyles } from "@animedes/unstyled"
+import * as Ariakit from "@ariakit/react"
+import ReactRelay from "react-relay"
 
+import { useFragment } from "../Network"
 import { SearchItem } from "./SearchItem"
 
 import type { ReactNode } from "react"
-import { useFragment } from "../Network"
-
-import ReactRelay from "react-relay"
 import type { SearchRecentMedia_query$key } from "~/gql/SearchRecentMedia_query.graphql"
-import { precompileStyles } from "@anitrove/unstyled"
 const { graphql } = ReactRelay
 
 export function SearchRecentMedia(props: {

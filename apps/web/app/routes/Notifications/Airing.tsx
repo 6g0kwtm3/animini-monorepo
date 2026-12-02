@@ -1,4 +1,4 @@
-import ReactRelay from "react-relay"
+import { A } from "@animedes/a"
 import "temporal-polyfill-lite/global"
 import {
 	ListItem,
@@ -7,20 +7,18 @@ import {
 	ListItemContentTitle,
 	ListItemImg,
 	ListItemTrailingSupportingText,
-} from "~/components/List"
-
+} from "@animedes/components/List"
+import ReactRelay from "react-relay"
 import { MediaCover } from "~/lib/entry/MediaCover"
+import { useFragment } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import { route_media } from "~/lib/route"
+import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
 
-import { A } from "@anitrove/a"
+import { RelativeTimeSince } from "./RelativeTimeSince"
 
 import type { Airing_notification$key } from "~/gql/Airing_notification.graphql"
 import type { Airing_viewer$key } from "~/gql/Airing_viewer.graphql"
-import { useFragment } from "~/lib/Network"
-import { getLocale } from "~/paraglide/runtime"
-import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
-import { RelativeTimeSince } from "./RelativeTimeSince"
 
 const { graphql } = ReactRelay
 
@@ -44,8 +42,8 @@ export function Airing({
 					title @required(action: LOG) {
 						userPreferred @required(action: LOG)
 					}
-					...MediaCover_media @alias
 					id
+					...MediaCover_media @alias
 				}
 			}
 		`,
@@ -98,30 +96,4 @@ export function Airing({
 			</ListItem>
 		)
 	)
-}
-
-function format(seconds: number) {
-	const rtf = new Intl.RelativeTimeFormat(getLocale(), {})
-
-	if (Math.abs(seconds) < 60) {
-		return rtf.format(Math.trunc(seconds), "seconds")
-	}
-
-	if (Math.abs(seconds) < 60 * 60) {
-		return rtf.format(Math.trunc(seconds / 60), "minutes")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24) {
-		return rtf.format(Math.trunc(seconds / (60 * 60)), "hours")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 7) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24)), "days")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 365) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 7)), "weeks")
-	}
-
-	return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 365)), "years")
 }

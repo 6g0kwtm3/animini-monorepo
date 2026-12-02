@@ -1,10 +1,11 @@
-import { browser } from "react-dom"
-import type { JSX, ReactNode } from "react"
-import { useMemo, use } from "react"
-import type { Stable } from "@animedes/react-stable"
-
 import createDOMPurify from "dompurify"
+import React, { use, useMemo } from "react"
+import { browser } from "react-dom"
+
 import { markdownToHtml } from "./markdown-to-html"
+
+import type { Stable } from "@animedes/react-stable"
+import type { JSX, ReactNode } from "react"
 
 export interface Options {
 	replace: Partial<{
@@ -12,16 +13,37 @@ export interface Options {
 			props: JSX.IntrinsicElements[K]
 		) => ReactNode
 	}>
+	text?: (node: string) => ReactNode
 }
 
-export function Markdown(props: {
+export interface MarkdownProps {
 	children: Stable<string>
 	options: Stable<Options>
-}): ReactNode {
+}
+
+export interface HtmlProps {
+	children: Stable<string>
+	options: Stable<Options>
+}
+
+export function Markdown(props: MarkdownProps): ReactNode {
 	void use(browser("Markdown is not supported on the server"))
 
+	return (
+		<Html options={props.options}>
+			{useMemo(
+				() => markdownToHtml(props.children, sanitizeHtml),
+				[props.children]
+			)}
+		</Html>
+	)
+}
+
+export function Html(props: MarkdownProps): ReactNode {
+	void use(browser("Html is not supported on the server"))
+
 	return useMemo(
-		() => parse(markdownToHtml(props.children, sanitizeHtml), props.options),
+		() => parse(props.children, props.options),
 		[props.children, props.options]
 	)
 }
@@ -70,6 +92,8 @@ function sanitizeHtml(t: string) {
 			"strike",
 			"strong",
 			"ul",
+			"u",
+			"ins",
 		],
 		ALLOWED_ATTR: ["align", "height", "href", "src", "target", "width", "rel"],
 	})
@@ -82,11 +106,11 @@ function getAttributes(attributes: Record<string, string>) {
 		class: className,
 		allowfullscreen: allowFullScreen,
 		frameborder: frameBorder,
-		..._attributes
+		...otherAttributes
 	} = attributes
 
 	return {
-		..._attributes,
+		...otherAttributes,
 		...(className ? { className } : {}),
 		...(allowFullScreen ? { allowFullScreen } : {}),
 		...(frameBorder ? { frameBorder } : {}),
@@ -95,7 +119,9 @@ function getAttributes(attributes: Record<string, string>) {
 
 function traverse(element: ChildNode, options: Options): ReactNode {
 	if (element.nodeType === Node.TEXT_NODE) {
-		return element.textContent
+		return element.textContent != null && options.text
+			? options.text(element.textContent)
+			: element.textContent
 	} else if (element instanceof HTMLElement) {
 		const Name =
 			element.tagName.toLowerCase() as unknown as keyof JSX.IntrinsicElements

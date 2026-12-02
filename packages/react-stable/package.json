@@ -7,13 +7,13 @@
 	"exports": "./src/stable.ts",
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsc --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"devDependencies": {
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
-		"ts-config": "workspace:@animedes/ts-config@*",
-		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"@typescript/native": "npm:typescript@rc"
+		"typescript": "catalog:",
+		"vitest": "catalog:"
 	}
 }

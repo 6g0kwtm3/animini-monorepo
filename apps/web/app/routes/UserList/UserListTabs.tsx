@@ -1,19 +1,12 @@
+import { A } from "@animedes/a"
+import { numberToString } from "@animedes/components/numberToString"
+import { TabsList, TabsListItem } from "@animedes/components/Tabs"
+import ReactRelay from "react-relay"
 import { useSearchParams } from "react-router"
+import { useFragment } from "~/lib/Network"
 import * as Order from "~/lib/Order"
 
-import { TabsList, TabsListItem } from "~/components/Tabs"
-
-import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
-
-import { A } from "@anitrove/a"
-import ReactRelay from "react-relay"
 import type { UserListTabs_query$key } from "~/gql/UserListTabs_query.graphql"
-import {
-	useFragment,
-	usePreloadedQuery,
-	type NodeAndQueryFragment,
-} from "~/lib/Network"
-import { numberToString } from "~/lib/numberToString"
 
 const { graphql } = ReactRelay
 

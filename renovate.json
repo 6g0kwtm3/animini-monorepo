@@ -3,12 +3,13 @@
 	"labels": ["dependencies"],
 	"extends": [
 		"config:best-practices",
-		"group:allDigest",
 		"group:allNonMajor",
+		"group:allDigest",
 		":pinAllExceptPeerDependencies",
 		":automergeStableNonMajor",
 		"schedule:daily",
-		":separateMultipleMajorReleases"
+		":separateMultipleMajorReleases",
+		":enableVulnerabilityAlerts"
 	],
 	"packageRules": [
 		{ "matchPackageNames": ["/relay/"], "groupName": "relay" },
@@ -22,7 +23,8 @@
 		{ "groupName": "test", "extends": ["packages:test"] },
 		{ "groupName": "eslint", "matchPackageNames": ["/eslint/"] },
 		{ "groupName": "oxlint", "matchPackageNames": ["/oxlint/"] },
-		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] }
+		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] },
+		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] }
 	],
 	"lockFileMaintenance": { "automerge": true },
 	"automergeType": "branch",

@@ -1,15 +1,16 @@
-import type { BrowserContext, Locator, Page } from "@playwright/test"
+import { numberToString } from "@animedes/components/numberToString"
 import { expect } from "@playwright/test"
-import { type } from "arktype"
-import { graphql, HttpResponse } from "msw"
+import { HttpResponse } from "msw"
+
+import { CANARY_ID, SuccessHandler, test } from "./fixtures"
+import { FeedPage } from "./pages/IndexPage"
+import { TypelistPage } from "./pages/TypelistPage"
+
+import type { Locator, Page } from "@playwright/test"
 import type {
 	AddToListMutation$rawResponse,
 	AddToListMutation$variables,
 } from "~/gql/AddToListMutation.graphql"
-import type {
-	SyncMediaMutation$rawResponse,
-	SyncMediaMutation$variables,
-} from "~/gql/SyncMediaMutation.graphql"
 import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
@@ -18,12 +19,10 @@ import type {
 	routeNavUserQuery$rawResponse,
 	routeNavUserQuery$variables,
 } from "~/gql/routeNavUserQuery.graphql"
-import { invariant } from "~/lib/invariant"
-import { Token } from "~/lib/viewer"
-import { SuccessHandler, test } from "./fixtures"
-import { FeedPage } from "./pages/IndexPage"
-import { TypelistPage } from "./pages/TypelistPage"
-import { numberToString } from "../app/lib/numberToString"
+import type {
+	SyncMediaMutation$rawResponse,
+	SyncMediaMutation$variables,
+} from "~/gql/SyncMediaMutation.graphql"
 // test.use({ storageState: "playwright/.auth/user.json" })
 
 class UserPage {
@@ -41,9 +40,9 @@ class UserPage {
 		return new UserPage(page)
 	}
 }
-
-const Viewer = { id: 1, name: "User" }
-const AddToListMutationSuccess = graphql.mutation<
+import { anilist, CANARY_NAME } from "./fixtures"
+const Viewer = { id: CANARY_ID, name: CANARY_NAME }
+const AddToListMutationSuccess = anilist.mutation<
 	AddToListMutation$rawResponse,
 	AddToListMutation$variables
 >("AddToListMutation", ({ variables }) =>
@@ -73,6 +72,7 @@ const AddToListMutationSuccess = graphql.mutation<
 								node: {
 									id: "1",
 									title: { userPreferred: "Media title" },
+									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
 							},
@@ -87,7 +87,7 @@ const AddToListMutationSuccess = graphql.mutation<
 	})
 )
 
-const SyncMediaMutationSuccess = graphql.mutation<
+const SyncMediaMutationSuccess = anilist.mutation<
 	SyncMediaMutation$rawResponse,
 	SyncMediaMutation$variables
 >("SyncMediaMutation", ({ variables }) =>
@@ -125,6 +125,7 @@ const SyncMediaMutationSuccess = graphql.mutation<
 								node: {
 									id: "1",
 									title: { userPreferred: "Media title" },
+									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
 							},
@@ -140,7 +141,7 @@ const SyncMediaMutationSuccess = graphql.mutation<
 )
 
 const handlers = [
-	graphql.query<
+	anilist.query<
 		routeNavUserListEntriesQuery$rawResponse,
 		routeNavUserListEntriesQuery$variables
 	>("routeNavUserListEntriesQuery", () =>
@@ -178,6 +179,7 @@ const handlers = [
 													node: {
 														id: "2",
 														title: { userPreferred: "Contained media title" },
+														status: "FINISHED",
 														coverImage: {
 															color: null,
 															large: null,
@@ -199,15 +201,15 @@ const handlers = [
 			},
 		})
 	),
-	graphql.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
+	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
 		"routeNavUserQuery",
 		() =>
 			HttpResponse.json({
 				data: {
 					Viewer: { id: numberToString(Viewer.id), name: Viewer.name },
 					user: {
-						id: "1",
-						name: "User",
+						id: numberToString(Viewer.id),
+						name: Viewer.name,
 						avatar: null,
 						bannerImage: null,
 						isFollowing: null,
@@ -300,6 +302,7 @@ test("add to list", async ({ worker, newPage, login }) => {
 	await expect(containedEntry.progress).toHaveText(/0/)
 	await expect(containedEntry.privateBadge).toBeAttached()
 })
+
 test("sync media", async ({ worker, newPage, login }) => {
 	worker.use(SyncMediaMutationSuccess, ...handlers)
 	await login(Viewer)

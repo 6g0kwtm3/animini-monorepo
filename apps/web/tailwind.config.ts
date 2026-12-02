@@ -1,19 +1,15 @@
-import { utilities } from "@anitrove/design"
-import colors from "@anitrove/design/colors"
-import fonts, { letterSpacing, pxToRem } from "@anitrove/design/fonts"
+import { numberToString } from "@animedes/components/numberToString"
+import * as Predicate from "@animedes/components/Predicate"
+import { list, navigation, searchView } from "@animedes/components/tailwind"
+import { utilities } from "@animedes/design"
+import colors from "@animedes/design/colors"
+import fonts, { letterSpacing, pxToRem } from "@animedes/design/fonts"
 import typography from "@tailwindcss/typography"
-import type { Config } from "tailwindcss"
 import plugin from "tailwindcss/plugin"
 
-import { list } from "./app/lib/list"
-import { navigation } from "./app/lib/navigation"
-import { numberToString } from "./app/lib/numberToString"
-import * as Predicate from "./app/lib/Predicate"
-import { searchView } from "./app/lib/searchView"
+import type { Config } from "tailwindcss"
 
 export const config = {
-	content: ["app/**/*.{ts,tsx}"],
-
 	theme: {
 		screens: { sm: "600px", md: "840px", lg: "1200px", xl: "1600px" },
 		borderRadius: {

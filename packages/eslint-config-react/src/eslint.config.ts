@@ -1,40 +1,32 @@
 // @ts-check
 
-import jsx from "eslint-plugin-jsx"
+import jsx from "@animedes/eslint-plugin-jsx"
+import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "json" }
 import oxlint from "eslint-plugin-oxlint"
 import { default as reactPlugin } from "eslint-plugin-react"
-import reactRefresh from "eslint-plugin-react-refresh"
 
-import oxlintConfig from "oxlint-config" with { type: "json" }
+/**
+ * React and JSX rules expect a JavaScript AST, so they must not be applied to
+ * files linted with another language - `package.json` among them.
+ */
+const sourceFiles = [
+	"**/*.cjs",
+	"**/*.js",
+	"**/*.mjs",
+	"**/*.mts",
+	"**/*.ts",
+	"**/*.tsx",
+] as const
 
 export default [
-	reactPlugin.configs.flat.recommended,
-	reactPlugin.configs.flat["jsx-runtime"],
-	reactRefresh.configs.vite,
-	jsx.configs.recommended,
+	{ ...reactPlugin.configs.flat.recommended, files: [...sourceFiles] },
+	{ ...reactPlugin.configs.flat["jsx-runtime"], files: [...sourceFiles] },
+	{ ...jsx.configs.recommended, files: [...sourceFiles] },
 	{
 		name: "eslint-config-react",
+		files: [...sourceFiles],
 		settings: { react: { version: "19" } },
-		rules: {
-			"react/jsx-no-leaked-render": "error",
-			"react-refresh/only-export-components": [
-				"error",
-				{
-					allowExportNames: [
-						"meta",
-						"links",
-						"headers",
-						"shouldRevalidate",
-						"handler",
-						"loader",
-						"action",
-						"clientLoader",
-						"clientAction",
-						"clientMiddleware",
-					],
-				},
-			],
-		},
+		rules: { "react/jsx-no-leaked-render": "error" },
 	},
 	...oxlint.buildFromOxlintConfig(oxlintConfig),
 ]
