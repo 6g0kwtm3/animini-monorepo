@@ -1,5 +1,5 @@
+import { A } from "@animedes/a"
 import { Fab } from "@animedes/components/Button"
-import { A } from "@anitrove/a"
 import { motion } from "motion/react"
 import ReactRelay from "react-relay"
 import { useParams } from "react-router"

@@ -6,13 +6,13 @@
 	"type": "module",
 	"dependencies": {
 		"eslint": "catalog:",
-		"eslint-plugin-jsx": "workspace:@animedes/eslint-plugin-jsx@*",
+		"@animedes/eslint-plugin-jsx": "workspace:@animedes/eslint-plugin-jsx@*",
 		"eslint-plugin-oxlint": "catalog:",
 		"eslint-plugin-react": "catalog:",
-		"oxlint-config": "workspace:@animedes/oxlint-config@*"
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*"
 	},
 	"devDependencies": {
-		"ts-config": "workspace:@animedes/ts-config@*"
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
 	},
 	"exports": {
 		".": {

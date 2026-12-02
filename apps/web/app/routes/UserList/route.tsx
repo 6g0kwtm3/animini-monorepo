@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
 import { Icon } from "@animedes/components/Button"
@@ -20,13 +21,12 @@ import {
 	TabsListItem,
 	TabsPanel,
 } from "@animedes/components/Tabs"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
-import { captureException } from "@sentry/react"
+import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
 import {
 	Form,
 	isRouteErrorResponse,

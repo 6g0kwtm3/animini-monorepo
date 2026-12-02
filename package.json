@@ -21,34 +21,35 @@
 		"stryker": "stryker run --incremental",
 		"knip": "knip --cache",
 		"boundaries": "turbo boundaries",
-		"oxlint": "oxlint -c ./node_modules/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
+		"oxlint": "oxlint -c ./node_modules/@animedes/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
 	},
 	"devDependencies": {
+		"@animedes/eslint-plugin-json": "workspace:@animedes/eslint-plugin-json@*",
 		"@animedes/react-stable": "catalog:",
 		"@ark/attest": "catalog:",
+		"@eslint/json": "catalog:",
 		"@playwright/test": "catalog:",
 		"@stryker-mutator/api": "catalog:",
 		"@stryker-mutator/core": "catalog:",
 		"@stryker-mutator/vitest-runner": "catalog:",
 		"@types/node": "catalog:",
-		"@typescript/native": "catalog:",
 		"eslint": "catalog:",
 		"eslint-plugin-pnpm": "catalog:",
 		"knip": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"oxlint-config": "workspace:@animedes/oxlint-config@*",
-		"oxlint-tsgolint": "catalog:",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
+		"tsrs": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:",
 		"wrangler": "catalog:"
 	},
-	"packageManager": "pnpm@12.16.0",
+	"packageManager": "pnpm@12.22.0",
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": "26.13.0",
+			"version": "26.13.1",
 			"onFail": "error"
 		}
 	}
