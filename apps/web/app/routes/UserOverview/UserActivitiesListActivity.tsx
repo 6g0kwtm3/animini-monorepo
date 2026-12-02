@@ -6,9 +6,10 @@ import {
 	ListItemContentTitle,
 	ListItemImg,
 } from "~/components"
-import type { UserActivitiesListActivity_listActivity$key } from "~/gql/UserActivitiesListActivity_listActivity.graphql"
 import { MediaCover } from "~/lib/entry/MediaCover"
 import { useFragment } from "~/lib/Network"
+
+import type { UserActivitiesListActivity_listActivity$key } from "~/gql/UserActivitiesListActivity_listActivity.graphql"
 
 const UserActivitiesListActivity_listActivity = graphql`
 	fragment UserActivitiesListActivity_listActivity on ListActivity {

@@ -8,6 +8,7 @@ import {
 	type NodeAndQueryFragment,
 } from "~/lib/Network"
 import { isNumber } from "~/lib/Predicate"
+
 import { Intersection } from "./Intersection"
 import { UserActivitiesListActivity } from "./UserActivitiesListActivity"
 

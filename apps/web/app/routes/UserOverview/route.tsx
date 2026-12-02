@@ -1,3 +1,6 @@
+import * as Ariakit from "@ariakit/react"
+import { ExtraOutlets } from "extra-outlet"
+import { Markdown } from "markdown"
 import { Suspense, type ReactNode } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -5,17 +8,11 @@ import {
 	useLocation,
 	type ShouldRevalidateFunction,
 } from "react-router"
+import { M3 } from "~/lib/components"
+import { fetchQuery, loadQuery } from "~/lib/Network"
 
 import type { Route } from "./+types/route"
-
-import * as Ariakit from "@ariakit/react"
 import type { routeNavUserIndexQuery } from "~/gql/routeNavUserIndexQuery.graphql"
-import { M3 } from "~/lib/components"
-
-import { Markdown } from "markdown"
-
-import { ExtraOutlets } from "extra-outlet"
-import { fetchQuery, loadQuery } from "~/lib/Network"
 
 const { graphql } = ReactRelay
 
@@ -24,10 +21,12 @@ import { A } from "a"
 import { data as json } from "react-router"
 import { Card } from "~/components"
 import { List } from "~/components/List"
-import type { UserActivitiesQuery as UserActivitiesQueryOperation } from "~/gql/UserActivitiesQuery.graphql"
 import { button } from "~/lib/button"
+
 import { options } from "../Home/options"
 import { UserActivities, UserActivitiesQuery } from "./UserActivities"
+
+import type { UserActivitiesQuery as UserActivitiesQueryOperation } from "~/gql/UserActivitiesQuery.graphql"
 export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { userName } = args.params
 
