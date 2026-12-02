@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { Card } from "@animedes/components/Card"
 import {
 	List,
@@ -7,13 +8,12 @@ import {
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { utilities } from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
-import { Box } from "@anitrove/unstyled/box"
+import * as design from "@animedes/design"
+import { utilities } from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
+import { Box } from "@animedes/unstyled/box"
 // console.log(R)
-import { ErrorBoundary } from "@sentry/react"
+import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"
 import ReactRelay, { useLazyLoadQuery } from "react-relay"
 import { MediaCover } from "~/lib/entry/MediaCover"
@@ -25,7 +25,7 @@ const { graphql } = ReactRelay
 
 interface MediaLinkProps extends Omit<ComponentProps<typeof A>, "href"> {
 	mediaId: number
-	type: string
+	type: "anime" | "manga"
 	slug?: string
 }
 
@@ -48,7 +48,7 @@ export function MediaLink({ mediaId, type, slug, ...props }: MediaLinkProps) {
 	)
 }
 
-function MediaCard(props: { mediaId: number; type: string }) {
+function MediaCard(props: { mediaId: number; type: "anime" | "manga" }) {
 	const media = useLazyLoadQuery<MediaLinkCardQuery>(
 		graphql`
 			query MediaLinkCardQuery($id: Int) @raw_response_type @throwOnFieldError {

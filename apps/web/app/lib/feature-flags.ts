@@ -1,148 +1,14 @@
 import { FlaghoistWebProvider } from "@flaghoist/provider-web"
 import {
 	ClientProviderEvents,
-	ClientProviderStatus,
 	FirstMatchStrategy,
 	MultiProvider,
 	OpenFeature,
 	TypedInMemoryProvider,
 } from "@openfeature/web-sdk"
-import { OpenFeatureIntegrationHook } from "@sentry/react"
-import { suspenseSentinel, type LiveState } from "relay-runtime"
+import { OpenFeatureIntegrationHook } from "@sentry/react-router"
 
-import type {
-	BooleanFlagKey,
-	Client,
-	Provider,
-	ProviderEntryInput,
-} from "@openfeature/web-sdk"
-
-/**
- * @relayType FeatureFlags
- * @weak
- */
-export interface FeatureFlags {}
-
-/**
- * @relayField Query.featureFlags: FeatureFlags @semanticNonNull
- * @live
- */
-export function featureFlags(): LiveState<FeatureFlags> {
-	let status: "LOADING" | "READY" =
-		client.providerStatus === ClientProviderStatus.RECONCILING
-		|| client.providerStatus === ClientProviderStatus.NOT_READY
-			? "LOADING"
-			: "READY"
-
-	const obj = {}
-
-	return {
-		read: () => {
-			switch (status) {
-				case "LOADING":
-					return suspenseSentinel()
-				case "READY":
-					return obj
-			}
-		},
-		subscribe: (onChange) => {
-			const controller = new AbortController()
-
-			function callback() {
-				const nextStatus =
-					client.providerStatus === ClientProviderStatus.RECONCILING
-					|| client.providerStatus === ClientProviderStatus.NOT_READY
-						? "LOADING"
-						: "READY"
-
-				if (nextStatus !== status) {
-					status = nextStatus
-					onChange()
-				}
-			}
-
-			client.addHandler(ClientProviderEvents.ConfigurationChanged, callback, {
-				signal: controller.signal,
-			})
-			client.addHandler(ClientProviderEvents.ContextChanged, callback, {
-				signal: controller.signal,
-			})
-			client.addHandler(ClientProviderEvents.Error, callback, {
-				signal: controller.signal,
-			})
-			client.addHandler(ClientProviderEvents.Ready, callback, {
-				signal: controller.signal,
-			})
-			client.addHandler(ClientProviderEvents.Stale, callback, {
-				signal: controller.signal,
-			})
-			client.addHandler(ClientProviderEvents.Reconciling, callback, {
-				signal: controller.signal,
-			})
-
-			return () => {
-				controller.abort()
-			}
-		},
-	}
-}
-
-/**
- * @relayField FeatureFlags.enableSanitizerWebAPI: Boolean @semanticNonNull
- * @live
- */
-export function enableSanitizerWebAPI() {
-	return liveStateFromBooleanFlag("enable_sanitizer_web_api")
-}
-
-function liveStateFromBooleanFlag(flag: BooleanFlagKey): LiveState<boolean> {
-	return liveStateFromFlag(
-		flag,
-		(client) => client.getBooleanValue.bind(client),
-		false
-	)
-}
-
-function liveStateFromFlag<K extends string, T>(
-	flag: K,
-	resolver: (client: Client) => (flag: K, defaultValue: T) => T,
-	defaultValue: T
-): LiveState<T> {
-	let value = resolver(client)(flag, defaultValue)
-	return {
-		read: () => {
-			return value
-		},
-		subscribe: (onChange) => {
-			const controller = new AbortController()
-
-			function callback() {
-				const nextValue = resolver(client).call(client, flag, defaultValue)
-				if (nextValue !== value) {
-					value = nextValue
-					onChange()
-				}
-			}
-
-			client.addHandler(
-				ClientProviderEvents.ConfigurationChanged,
-				(event) => {
-					if (event?.flagsChanged?.includes(flag)) {
-						callback()
-					}
-				},
-				{ signal: controller.signal }
-			)
-			client.addHandler(ClientProviderEvents.ContextChanged, callback, {
-				signal: controller.signal,
-			})
-
-			return () => {
-				controller.abort()
-			}
-		},
-	}
-}
+import type { Provider, ProviderEntryInput } from "@openfeature/web-sdk"
 
 const apiKey =
 	import.meta.env.VITE_FLAGS_KEY
@@ -168,3 +34,49 @@ void OpenFeature.setProvider(
 void OpenFeature.addHooks(new OpenFeatureIntegrationHook())
 
 export const client = OpenFeature.getClient()
+import { ClientProviderStatus } from "@openfeature/web-sdk"
+
+function waitForClient(opts: { signal: AbortSignal }): Promise<void> | void {
+	if (
+		client.providerStatus !== ClientProviderStatus.RECONCILING
+		&& client.providerStatus !== ClientProviderStatus.NOT_READY
+	) {
+		return
+	}
+
+	return new Promise((resolve) => {
+		const controller = new AbortController()
+		const signal = AbortSignal.any([controller.signal, opts.signal])
+
+		function callback() {
+			if (
+				client.providerStatus !== ClientProviderStatus.RECONCILING
+				&& client.providerStatus !== ClientProviderStatus.NOT_READY
+			) {
+				controller.abort()
+				resolve()
+			}
+		}
+
+		client.addHandler(ClientProviderEvents.ConfigurationChanged, callback, {
+			signal,
+		})
+		client.addHandler(ClientProviderEvents.ContextChanged, callback, { signal })
+		client.addHandler(ClientProviderEvents.Error, callback, { signal })
+		client.addHandler(ClientProviderEvents.Ready, callback, { signal })
+		client.addHandler(ClientProviderEvents.Stale, callback, { signal })
+		client.addHandler(ClientProviderEvents.Reconciling, callback, { signal })
+	})
+}
+
+import { onAbortNavigationSignal } from "./abort-signal-middleware"
+
+import type { Route } from "../+types/root"
+export const waitForClientMiddleware: Route.MiddlewareFunction = async (
+	{ context },
+	next
+) => {
+	const signal = context.get(onAbortNavigationSignal)
+	await waitForClient({ signal })
+	return next()
+}

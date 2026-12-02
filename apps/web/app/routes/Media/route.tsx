@@ -16,8 +16,7 @@ import {
 	MenuListItem,
 	MenuTrigger,
 } from "@animedes/components/Menu"
-import * as Predicate from "@animedes/components/Predicate"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { AnimatePresence } from "motion/react"
 import { cloneElement } from "react"
@@ -28,9 +27,7 @@ import {
 	useLocation,
 	useOutlet,
 } from "react-router"
-import { client_get_client } from "~/lib/client"
 import { MediaCover } from "~/lib/entry/MediaCover"
-import { getThemeFromHex } from "~/lib/theme"
 import MaterialSymbolsCheck from "~icons/material-symbols/check"
 import MaterialSymbolsChevronRight from "~icons/material-symbols/chevron-right"
 import MaterialSymbolsCloud from "~icons/material-symbols/cloud"
@@ -45,7 +42,7 @@ import type { Route } from "./+types/route"
 import type { ReactNode } from "react"
 import type { routeNavMediaQuery } from "~/gql/routeNavMediaQuery.graphql"
 const { graphql } = ReactRelay
-import * as design from "@anitrove/design"
+import * as design from "@animedes/design"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
@@ -58,11 +55,11 @@ export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 					coverImage {
 						theme @catch(to: NULL)
 					}
-					...MediaCover_media @arguments(extraLarge: true) @alias
 					title @required(action: LOG) {
 						userPreferred @required(action: LOG)
 					}
 					description
+					...MediaCover_media @arguments(extraLarge: true) @alias
 				}
 				...Edit_query @alias
 			}
@@ -221,7 +218,7 @@ export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
 	)
 }
 
-import * as Sentry from "@sentry/react"
+import * as Sentry from "@sentry/react-router"
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 	// when true, this is what used to go to `CatchBoundary`

@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { Button } from "@animedes/components/Button"
 import {
 	List,
@@ -14,18 +15,15 @@ import {
 	TooltipRichContainer,
 	TooltipRichTrigger,
 } from "@animedes/components/Tooltip"
-import { A } from "@anitrove/a"
-import { state } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
-import { ErrorBoundary } from "@sentry/react"
+import { state } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
+import { ErrorBoundary } from "@sentry/react-router"
 import { Suspense } from "react"
-import { use } from "react"
 // console.log(R)
 import ReactRelay, { useLazyLoadQuery } from "react-relay"
-import { useFetcher, useRouteLoaderData } from "react-router"
+import { useFetcher } from "react-router"
 import { m } from "~/lib/paraglide"
 import { route_user } from "~/lib/route"
-import { type clientLoader as rootLoader } from "~/root"
 
 import type { clientAction as userFollowAction } from "../UserFollow/route"
 import type { ReactNode } from "react"

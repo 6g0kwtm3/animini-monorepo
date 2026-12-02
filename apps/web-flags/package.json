@@ -1,11 +1,12 @@
 {
-	"name": "web-flags",
+	"name": "@animedes/web-flags",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
 	"scripts": {
 		"dev": "wrangler dev",
-		"deploy": "wrangler deploy"
+		"deploy": "wrangler deploy",
+		"generate-code": "wrangler types"
 	},
 	"dependencies": {
 		"@flaghoist/server": "catalog:",

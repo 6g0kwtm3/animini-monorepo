@@ -13,26 +13,30 @@
 		"GITHUB_ACTION",
 		// electron:
 		"HONO_PORT",
-		"EXISTING_SERVER_URL",
+		"ELECTRON_TEST_SERVER_URL",
 		"ELECTRON_DISABLE_SANDBOX",
 		"DISPLAY"
 	],
 	"globalDependencies": [
 		"!.github/**",
 		"!.claude/**",
+		"!.agents/**",
 		"!docs/**",
 		"!.vscode/**",
 		".github/workflows/**"
 	],
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
-		"dev": { "cache": false, "persistent": true, "with": ["check"] },
+		"//#actionlint": { "inputs": [".github/**"] },
+		"generate-code": {},
+		"dev": { "cache": false, "persistent": true },
 		"build": {
 			"dependsOn": ["^build"],
 			"outputs": ["dist/**", "storybook-static/**"]
 		},
-		"deploy": { "dependsOn": ["build"], "cache": false },
+		"deploy": { "dependsOn": ["build"], "cache": false, "env": ["WRANGLER_*"] },
 		"transit": { "dependsOn": ["^transit"] },
-		"check": { "dependsOn": ["transit"] },
+		"check": { "dependsOn": ["transit", "generate-code"] },
 		"//#oxlint": {
 			"dependsOn": [
 				"@animedes/web#relay",
@@ -41,10 +45,12 @@
 			],
 			"cache": false
 		},
-		"lint": { "dependsOn": ["transit"], "cache": false },
+		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
 		"//#lint": { "cache": false },
-		"test-e2e": { "outputs": ["playwright-report/**", "test-results/**"] },
-		"//#test": {},
+		"test-e2e": {
+			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
+		},
+		"//#test": { "outputs": ["junit-report.xml"] },
 		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },
 		"//#format": { "cache": false },
 		"//#knip": {},

@@ -44,6 +44,7 @@
  * each intermediate component between ComponentA and ComponentC.
  */
 
+import { invariant } from "@animedes/utilities"
 import {
 	BREAK,
 	Kind,
@@ -51,7 +52,6 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
-import { invariant } from "utilities"
 
 import {
 	getGraphQLAST,
@@ -148,7 +148,7 @@ export const rule: Rule.RuleModule = {
 		}[] = []
 
 		return {
-			"Program:exit"(_node) {
+			"Program:exit"() {
 				const fragmentsInTheSameModule = new Set<string>()
 				graphqlLiterals.forEach(({ graphQLAst }) => {
 					const fragmentName = getGraphQLFragmentDefinitionName(graphQLAst)

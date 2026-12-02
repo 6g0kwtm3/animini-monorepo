@@ -1,3 +1,5 @@
+import { A } from "@animedes/a"
+import { usePrefetch } from "@animedes/a/prefetch"
 import {
 	ListItem,
 	ListItemAvatar,
@@ -5,8 +7,6 @@ import {
 	ListItemContentTitle,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
-import { A } from "@anitrove/a"
-import { usePrefetch } from "@anitrove/a/prefetch"
 import ReactRelay from "react-relay"
 
 import { MediaCover } from "../entry/MediaCover"
@@ -27,10 +27,10 @@ export function SearchItem({ media, ...props }: SearchItemProps) {
 			fragment SearchItem_media on Media @throwOnFieldError {
 				id
 				type
-				...MediaCover_media @alias
 				title {
 					userPreferred @required(action: LOG)
 				}
+				...MediaCover_media @alias
 			}
 		`,
 		media
