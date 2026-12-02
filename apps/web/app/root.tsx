@@ -22,6 +22,7 @@ import {
 	useRouteError,
 	type ClientLoaderFunctionArgs,
 	type LinksFunction,
+	type LinkDescriptor,
 	type MiddlewareFunction,
 } from "react-router"
 import { useIsHydrated } from "~/lib/useIsHydrated"
@@ -73,7 +74,7 @@ export const links: LinksFunction = () => {
 				.map((fontWeight) => `8..144,${numberToString(fontWeight)}`)
 				.join(";")}&display=swap`,
 		},
-	]
+	] as LinkDescriptor[]
 }
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
