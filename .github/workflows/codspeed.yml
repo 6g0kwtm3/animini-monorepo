@@ -19,32 +19,43 @@ env:
   TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref_name != 'master' && github.ref || github.run_id }}
+  group: ${{ github.workflow_ref }}-${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  relay-bench:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-bench
+      os: linux
+
   bench:
-    runs-on: ubuntu-latest
+    needs: relay-bench
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-bench.outputs.runner }}
     name: Benchmark
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@d872884a306dd4853acf0f584f4b706cf0cc72a2 # v4
+        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
           run: pnpm exec turbo bench
           mode: simulation
+        timeout-minutes: 5

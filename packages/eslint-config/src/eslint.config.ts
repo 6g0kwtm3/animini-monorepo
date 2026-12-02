@@ -1,25 +1,18 @@
 // @ts-check
-/// <reference path="./eslint-typegen.d.ts" />
+
+import eslintPluginJson from "@animedes/eslint-plugin-json"
+import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "json" }
 import eslint from "@eslint/js"
 import oxlint from "eslint-plugin-oxlint"
 import perfectionist from "eslint-plugin-perfectionist"
 import turbo from "eslint-plugin-turbo"
-import typegen from "eslint-typegen"
-import oxlintConfig from "oxlint-config" with { type: "json" }
 import path from "path"
 import tseslint from "typescript-eslint"
 
-export default await typegen([
+export default [
 	{
 		name: "eslint-config/ignores",
-		ignores: [
-			".tsup/",
-			"dist/",
-			"tmp/",
-			"playwright/",
-			".wrangler/",
-			"eslint-typegen.d.ts",
-		],
+		ignores: [".tsup/", "dist/", "tmp/", "playwright/", ".wrangler/"],
 	},
 	turbo.configs["flat/recommended"],
 	eslint.configs.recommended,
@@ -61,6 +54,7 @@ export default await typegen([
 			"@typescript-eslint/triple-slash-reference": "off",
 			"@typescript-eslint/only-throw-error": "off",
 			"@typescript-eslint/no-floating-promises": "error",
+			"@typescript-eslint/no-empty-object-type": "off",
 		},
 	})),
 	{
@@ -89,7 +83,6 @@ export default await typegen([
 	// "@typescript-eslint/explicit-module-boundary-types": "warn",
 	// "@typescript-eslint/method-signature-style": ["error", "property"],
 	// "@typescript-eslint/no-explicit-any": "off",
-	// "@typescript-eslint/no-empty-object-type": "off",
 	// 	},
 	// },
 
@@ -103,4 +96,5 @@ export default await typegen([
 		},
 	},
 	...oxlint.buildFromOxlintConfig(oxlintConfig),
-])
+	eslintPluginJson.configs.recommended,
+]

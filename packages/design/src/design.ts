@@ -1,7 +1,7 @@
-import { numberToString } from "utilities"
-import { type Value, mapValue } from "@anitrove/unstyled/value"
-export * as utilities from "./design-utilities"
-export * as tokens from "./design-tokens"
+import { type Value, mapValue } from "@animedes/unstyled/value"
+import { numberToString } from "@animedes/utilities"
+export * as utilities from "./design-utilities.ts"
+export * as tokens from "./design-tokens.ts"
 
 const states = { none: 0, hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16 }
 
@@ -23,6 +23,7 @@ export const media = {
 	dark: "@media (prefers-color-scheme: dark)",
 	motionSafe: "@media (prefers-reduced-motion: no-preference)",
 	hover: "&:hover",
+	focusWithin: "&:focus-within, & :focus-visible, & [data-focus-visible]",
 	"focus-visible": "&:focus-visible, &[data-focus-visible]",
 	active: "&:active, &[data-active]",
 	disabled: '&:disabled, &[aria-disabled="true"]',

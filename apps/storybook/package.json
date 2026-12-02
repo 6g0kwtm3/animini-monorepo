@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/package.json",
-	"name": "@anitrove/storybook",
+	"name": "@animedes/storybook",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -8,16 +8,15 @@
 		"dev": "storybook dev -p 6006",
 		"build": "storybook build",
 		"build-storybook": "storybook build",
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"load-assets": "bun bin/loadAssets.ts"
 	},
 	"dependencies": {
-		"@anitrove/design": "workspace:*",
-		"load-assets": "workspace:*",
-		"m3-react": "workspace:*",
-		"markdown": "workspace:*",
-		"@anitrove/unstyled": "workspace:*"
+		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/load-assets": "workspace:@animedes/load-assets@*",
+		"@animedes/m3-react": "workspace:@animedes/m3-react@*",
+		"@animedes/markdown": "workspace:@animedes/markdown@*",
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*"
 	},
 	"devDependencies": {
 		"@chromatic-com/storybook": "catalog:",
@@ -31,14 +30,13 @@
 		"@types/react": "catalog:",
 		"csstype": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
 		"eslint-plugin-storybook": "catalog:",
-		"eslint-typegen": "catalog:",
 		"prop-types": "catalog:",
 		"react": "catalog:",
 		"storybook": "catalog:",
-		"ts-config": "workspace:*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"tsx": "catalog:",
 		"unplugin-icons": "catalog:",
 		"vite": "catalog:"

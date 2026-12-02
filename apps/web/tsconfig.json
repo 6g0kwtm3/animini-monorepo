@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"include": ["**/*", ".react-router/types/**/*"],
-	"extends": ["ts-config/tsconfig.json"],
+	"extends": ["@animedes/ts-config/tsconfig.json"],
 	"compilerOptions": {
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
@@ -10,5 +10,6 @@
 		// Vite takes care of building everything, not tsc.
 		"noEmit": true,
 		"types": ["unplugin-icons/types/react"]
-	}
+	},
+	"exclude": ["dist"]
 }

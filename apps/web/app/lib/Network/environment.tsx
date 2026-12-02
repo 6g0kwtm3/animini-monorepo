@@ -1,4 +1,6 @@
-import * as cookie from "cookie"
+import { isString } from "@animedes/components/Predicate"
+import "temporal-polyfill-lite/global"
+import { ArkErrors, type } from "arktype"
 import RelayRuntime, {
 	Environment,
 	Network,
@@ -9,31 +11,26 @@ import RelayRuntime, {
 	type UploadableMap,
 	type Variables,
 } from "relay-runtime"
-import { JsonToToken } from "../viewer"
-import "temporal-polyfill-lite/global"
+import SuperHeaders from "remix/headers"
+
+import { CookieToToken } from "../viewer"
+import { RateLimiter } from "./RateLimiter"
 import { GraphQLResponse } from "./schema"
-
-import { addBreadcrumb } from "@sentry/react"
-import { ArkErrors, type } from "arktype"
-
-import { invariant } from "../invariant"
-import { isString } from "../Predicate"
 import { withRetry, type WithRetry } from "./withRetry"
 const { ROOT_TYPE } = RelayRuntime
 
-const API_URL = "https://graphql.anilist.co"
+export const API_URL = "https://graphql.anilist.co"
 const fetchQuery = async function (
 	operation: RequestParameters,
 	variables: Variables,
 	cacheConfig: CacheConfig,
-	uploadables?: null | UploadableMap
+	// oxlint-disable-next-line no-unused-vars
+	_uploadables?: null | UploadableMap
 ): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
-	const cookies = cookie.parse(document.cookie)
-
-	let token = cookies["anilist-token"]
+	let token = (await cookieStore.get("anilist-token"))?.value
 
 	if (isString(token)) {
-		const parsedToken = JsonToToken(token)
+		const parsedToken = CookieToToken(token)
 		token = parsedToken instanceof ArkErrors ? undefined : parsedToken.token
 	}
 
@@ -43,29 +40,76 @@ const fetchQuery = async function (
 	if (headers instanceof ArkErrors) {
 		headers = new Headers()
 	}
-	headers.set("Content-Type", "application/json")
-	headers.set("Accept", "application/json")
+	headers.set("Content-Type", "application/json; charset=utf-8")
+	headers.set(
+		"Accept",
+		"application/graphql-response+json, application/json; charset=utf-8"
+	)
 
 	if (token) {
 		headers.set("Authorization", `Bearer ${token}`)
 	}
 
-	const request = await fetch(API_URL, { body: body, method: "POST", headers })
+	const response = await rateLimitedFetch(API_URL, {
+		body: body,
+		method: "POST",
+		headers,
+	})
 
-	const rawRetryAfter = request.headers.get("retry-after")
+	return parseResponse(response)
+}
+
+async function parseResponse(
+	response: Response
+): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
+	const headers = new SuperHeaders(response.headers)
+
+	const rawRetryAfter = response.headers.get("retry-after")
 	const retryAfter = Number(rawRetryAfter)
 	if (isFinite(retryAfter) && retryAfter > 0) {
 		return {
 			kind: "Retry",
 			retryAfter: retryAfter + 1,
-			cause: { headers: request.headers, text: await request.text() },
+			cause: { headers: response.headers, text: await response.text() },
 		}
 	}
+	switch (headers.contentType.mediaType) {
+		case "application/graphql-response+json": {
+			break
+		}
+		case "application/json": {
+			if (!response.ok) {
+				const body: unknown = await response.json()
+				throw new Error("Response not ok", {
+					cause: { headers: response.headers, body },
+				})
+			}
+			break
+		}
+		case undefined:
+		default:
+			throw new Error("Not supported response type", {
+				cause: { headers: response.headers, text: await response.text() },
+			})
+	}
 
-	const response = invariant(GraphQLResponse(await request.json()))
+	const jsonResponse = GraphQLResponse.assert(await response.json())
 
-	return { kind: "Data", data: response }
+	return { kind: "Data", data: jsonResponse }
 }
+
+const rateLimiter =
+	typeof document === "undefined"
+		? undefined
+		: new RateLimiter("anilist-graphql", [
+				{ limit: 30, per: Temporal.Duration.from({ minutes: 1 }) },
+				{ limit: 4, per: Temporal.Duration.from({ seconds: 1 }) },
+			])
+
+const rateLimitedFetch = rateLimiter
+	? (input: string | URL, init?: RequestInit): Promise<Response> =>
+			rateLimiter.execute(() => fetch(input, init))
+	: fetch
 
 // Create a network layer from the fetch function
 const network = Network.create((...args) =>
@@ -114,18 +158,55 @@ const environment = new Environment({
 		},
 	],
 	relayFieldLogger(event) {
-		addBreadcrumb({ level: "info", category: "relay", data: event })
-		if (event.kind === "relay_resolver.error") {
-			// Log this somewhere!
-			console.warn(
-				`Resolver error encountered in ${event.owner}.${event.fieldPath}`
-			)
-			console.warn(event.error)
+		switch (event.kind) {
+			case "missing_expected_data.log": {
+				Sentry.logger.warn(
+					`Missing Expected Data Log ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				break
+			}
+			case "missing_expected_data.throw":
+				Sentry.logger.warn(
+					`Missing Expected Data Throw ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				break
+
+			case "missing_required_field.log":
+				Sentry.logger.warn(
+					`Missing Required Field Log ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				break
+			case "missing_required_field.throw":
+				Sentry.logger.warn(
+					`Missing Required Field Throw ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				break
+			case "relay_field_payload.error":
+				Sentry.logger.warn(
+					`GraphQL Payload Field Error ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				void Sentry.captureException(event.error)
+				break
+			case "relay_resolver.error": {
+				Sentry.logger.warn(
+					`Relay Resolver Error ${event.owner}.${event.fieldPath}`,
+					event
+				)
+				void Sentry.captureException(event.error)
+				break
+			}
 		}
 	},
 	getDataID: (data, typeName) =>
 		data.id != null ? `${typeName}:${String(data.id)}` : null,
 	// ... other options
 })
+
+import * as Sentry from "@sentry/react-router"
 
 export default environment

@@ -18,73 +18,36 @@ env:
   TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow_ref }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test-e2e:
-    name: Test E2E
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          filter: blob:none
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-
-      - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
-        with:
-          node-version-file: package.json
-          cache: "pnpm"
-
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Install playwright 📦
-        run: pnpm --filter=web exec playwright install --with-deps
-
-      - name: Install xvfb 📦
-        if: matrix.os == 'ubuntu-latest'
-        run: sudo apt install -y xvfb
-
-      - name: Test E2E
-        run: ${{ matrix.os == 'ubuntu-latest' && 'xvfb-run --auto-servernum' || '' }} pnpm -w test-e2e
-        env:
-          ELECTRON_DISABLE_SANDBOX: 1
-          DISPLAY: ":99.0"
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
-        with:
-          name: playwright-report-${{ matrix.os }}
-          path: |
-            apps/web/playwright-report/
-            apps/web/test-results/
-          retention-days: 7
+  relay-typecheck:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-typecheck
+      os: linux
 
   typecheck:
-    runs-on: ubuntu-latest
+    needs: relay-typecheck
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
@@ -92,80 +55,128 @@ jobs:
       - name: Typecheck
         run: pnpm -w check
 
+  relay-knip:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-knip
+      os: linux
+
   knip:
-    runs-on: ubuntu-latest
+    needs: relay-knip
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-knip.outputs.runner }}
 
     name: Knip
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Relay
-        run: pnpm exec turbo relay router paraglide
+        run: pnpm exec turbo generate-code
 
       - name: Knip
         run: pnpm exec turbo knip
 
+  relay-boundaries:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-boundaries
+      os: linux
+
   boundaries:
-    runs-on: ubuntu-latest
+    needs: relay-boundaries
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-boundaries.outputs.runner }}
 
     name: Boundaries
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Boundaries
         run: pnpm -w boundaries
-  doctor:
-    runs-on: ubuntu-latest
 
-    name: Doctor
+  relay-actionlint:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-actionlint
+      os: linux
+
+  actionlint:
+    needs: relay-actionlint
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
+
+    name: Lint actions
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Doctor
-        run: pnpm doctor
+      - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
+
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Lint actions
+        run: pnpm exec turbo actionlint
+
+  relay-test:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-test
+      os: linux
+
   test:
-    runs-on: ubuntu-latest
+    needs: relay-test
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-test.outputs.runner }}
     name: Test
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline

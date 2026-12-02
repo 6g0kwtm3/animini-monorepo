@@ -1,14 +1,13 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "load-assets",
+	"name": "@animedes/load-assets",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
 		"@types/react": "catalog:",
@@ -18,14 +17,12 @@
 	"devDependencies": {
 		"@types/bun": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:"
 	},
 	"dependencies": {
-		"markdown": "workspace:*"
+		"@animedes/markdown": "workspace:@animedes/markdown@*"
 	}
 }

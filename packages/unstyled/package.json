@@ -1,34 +1,37 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "@anitrove/unstyled",
+	"name": "@animedes/unstyled",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"exports": {
 		".": "./src/unstyled.ts",
-		"./value": "./src/unstyled-value.ts"
+		"./value": "./src/unstyled-value.ts",
+		"./box": "./src/unstyled-box.tsx"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"bench": "vitest bench --run",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
+	},
+	"dependencies": {
+		"@animedes/hash": "workspace:"
 	},
 	"peerDependencies": {
+		"@ariakit/react": "catalog:",
 		"@types/react": "catalog:",
-		"react": "catalog:",
-		"csstype": "catalog:"
+		"csstype": "catalog:",
+		"react": "catalog:"
 	},
 	"devDependencies": {
+		"@ariakit/react": "catalog:",
 		"@codspeed/vitest-plugin": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
-		"utilities": "workspace:^",
+		"@animedes/utilities": "workspace:@animedes/utilities@*",
 		"vitest": "catalog:"
 	}
 }

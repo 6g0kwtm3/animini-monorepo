@@ -1,14 +1,16 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "@anitrove/a",
+	"name": "@animedes/a",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
-	"exports": "./src/index.tsx",
+	"exports": {
+		".": "./src/index.tsx",
+		"./prefetch": "./src/prefetch.tsx"
+	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
 		"@types/react": "catalog:",
@@ -17,11 +19,9 @@
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:"
 	}
 }

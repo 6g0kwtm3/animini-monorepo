@@ -2,33 +2,38 @@
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
 	"labels": ["dependencies"],
 	"extends": [
-		"group:allNonMajor",
 		"config:best-practices",
+		"group:allNonMajor",
+		"group:allDigest",
 		":pinAllExceptPeerDependencies",
 		":automergeStableNonMajor",
 		"schedule:daily",
-		":separateMultipleMajorReleases"
+		":separateMultipleMajorReleases",
+		":enableVulnerabilityAlerts"
 	],
 	"packageRules": [
-		{ "matchPackageNames": ["@types/**"], "groupName": "types" },
 		{ "matchPackageNames": ["/relay/"], "groupName": "relay" },
 		{
+			"groupName": "digests",
 			"matchDepTypes": ["action"],
 			"matchUpdateTypes": ["digest"],
 			"automerge": false
 		},
 		{ "groupName": "build", "extends": ["packages:vite"] },
 		{ "groupName": "test", "extends": ["packages:test"] },
-		{ "groupName": "linters", "extends": ["packages:linters"] }
+		{ "groupName": "eslint", "matchPackageNames": ["/eslint/"] },
+		{ "groupName": "oxlint", "matchPackageNames": ["/oxlint/"] },
+		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] },
+		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] }
 	],
-	"postUpdateOptions": ["pnpmDedupe"],
+	"lockFileMaintenance": { "automerge": true },
 	"automergeType": "branch",
 	"ignoreDeps": [
 		// pinnned
 		"@types/marked",
 		"marked",
 		// TODO: update
-		"dompurify"
-	],
-	"toolSettings": { "nodeMaxMemory": 1024 }
+		"dompurify",
+		"unplugin-macros"
+	]
 }

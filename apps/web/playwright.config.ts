@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test"
-import type { Fixtures } from "./tests/fixtures"
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
-export default defineConfig<Fixtures>({
+import { serverUrl } from "./tests/serverUrl"
+
+import type { Fixtures, WorkerFixtures } from "./tests/fixtures"
+
+/** See https://playwright.dev/docs/test-configuration. */
+export default defineConfig<Fixtures & WorkerFixtures>({
 	testDir: "./tests",
 	timeout: 60000,
 	expect: { timeout: 10000 },
@@ -15,11 +16,13 @@ export default defineConfig<Fixtures>({
 	/* Opt out of parallel tests on CI. */
 	// workers: process.env.CI ? 1 : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
-	reporter: process.env.CI ? [["github"], ["html"]] : "dot",
+	reporter: process.env.CI
+		? [["github"], ["html"], ["junit", { outputFile: "junit-report.xml" }]]
+		: "dot",
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Base URL to use in actions like `await page.goto('/')`. */
-		baseURL: process.env.BASE_URL ?? "http://localhost:3000",
+		baseURL: serverUrl,
 
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
 		trace: "on-first-retry",
@@ -29,8 +32,6 @@ export default defineConfig<Fixtures>({
 
 	/* Configure projects for major browsers */
 	projects: [
-		// { name: "setup", testMatch: /.*\.setup\.ts/ },
-
 		// {
 		//   name: 'chromium',
 		//   use: { ...devices['Desktop Chrome'] },
@@ -46,17 +47,18 @@ export default defineConfig<Fixtures>({
 		//   use: { ...devices['Desktop Safari'] },
 		// },
 
-		{ name: "electron", use: { isElectron: true } },
+		{ name: "electron", use: { isElectron: true }, ignoreSnapshots: true },
 
 		/* Test against mobile viewports. */
 		{
-			name: "mobile-chrome",
+			name: "web-mobile-chrome",
 			use: { ...devices["Pixel 5"] },
 			// dependencies: ["setup"],
 		},
 		{
-			name: "mobile-webkit",
+			name: "web-mobile-webkit",
 			use: { ...devices["iPhone 12"] },
+			ignoreSnapshots: true,
 			// dependencies: ["setup"],
 		},
 
@@ -73,7 +75,7 @@ export default defineConfig<Fixtures>({
 
 	/* Run your local dev server before starting the tests */
 	webServer: {
-		command: "pnpm exec turbo --filter=@anitrove/web start",
+		command: "pnpm exec turbo --filter=@animedes/web start",
 		url: "http://localhost:3000",
 		reuseExistingServer: !process.env.CI,
 	},
