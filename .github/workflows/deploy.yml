@@ -286,6 +286,9 @@ jobs:
       - name: Bundlewatch
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
         if: steps.affected-build.outcome == 'failure'
+        # RelativeCI org quota is an external, non-repo failure: keep the PR
+        # check non-blocking instead of gating merges on the service.
+        continue-on-error: true
         with:
           key: ${{ secrets.RELATIVE_CI_KEY }}
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
