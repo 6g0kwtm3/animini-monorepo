@@ -5,7 +5,7 @@ import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { Tabs, TabsPanel } from "@animedes/components/Tabs"
-import { ExtraOutlet } from "extra-outlet"
+import { ExtraOutlet } from "@animedes/extra-outlet"
 import { type ReactNode } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -28,15 +28,15 @@ import type { Route } from "./+types/route"
 import type { routeNavUserQuery } from "~/gql/routeNavUserQuery.graphql"
 const { graphql } = ReactRelay
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => {
+export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { userName } = args.params
 
 	const data = args.context.get(loadQuery)<routeNavUserQuery>(
 		graphql`
-			query routeNavUserQuery($userName: String!, $token: Boolean!)
+			query routeNavUserQuery($userName: String!, $hasToken: Boolean!)
 			@raw_response_type
 			@throwOnFieldError {
-				Viewer @include(if: $token) {
+				Viewer @include(if: $hasToken) {
 					id
 					name
 				}
@@ -51,25 +51,24 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 				}
 			}
 		`,
-		{ token: !!sessionStorage.getItem("anilist-token"), userName }
+		{ hasToken: (await cookieStore.get("anilist-token")) != null, userName }
 	)
 
 	return { routeNavUserQuery: data }
 }
 
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import * as design from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
-import { data as json } from "react-router"
 
 import type { Route as FollowRoute } from "../UserFollow/+types/route"
 
 export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 	const data = usePreloadedQuery(loaderData.routeNavUserQuery)
 
-	if (!data.user) {
-		throw json("User not found", { status: 404 })
+	if (data.user == null) {
+		throw new Error("User not found")
 	}
 
 	const follow = useFetcher<FollowRoute.ComponentProps["actionData"]>({
@@ -116,8 +115,12 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 
 										<Icon
 											type="submit"
-											tooltip
-											title={isFollow ? m.unfollow_button() : m.follow_button()}
+											label={{
+												kind: "ariakit-tooltip",
+												value: isFollow
+													? m.unfollow_button()
+													: m.follow_button(),
+											}}
 										>
 											{isFollow ? (
 												<MaterialSymbolsPersonRemoveOutline />
@@ -151,7 +154,10 @@ function Logout(): ReactNode {
 			method="post"
 			action={`/logout/?${new URLSearchParams({ redirect: pathname })}`}
 		>
-			<Icon type="submit" tooltip title="Logout">
+			<Icon
+				type="submit"
+				label={{ kind: "ariakit-tooltip", value: m.logout() }}
+			>
 				<MaterialSymbolsLogout />
 			</Icon>
 		</Form>

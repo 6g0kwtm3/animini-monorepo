@@ -7,10 +7,10 @@
 	"exports": "./src/index.ts",
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsc --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"dependencies": {
-		"utilities": "workspace:@animedes/utilities@*"
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
 	},
 	"peerDependencies": {
 		"@eslint/core": "*",
@@ -23,9 +23,9 @@
 		"@types/estree": "catalog:",
 		"@types/node": "catalog:",
 		"@typescript-eslint/parser": "catalog:",
-		"eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
 		"eslint-vitest-rule-tester": "catalog:",
-		"ts-config": "workspace:@animedes/ts-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"vitest": "catalog:"
 	}
 }

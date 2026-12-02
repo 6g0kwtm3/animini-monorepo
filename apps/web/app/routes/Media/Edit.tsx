@@ -1,12 +1,5 @@
+import { A } from "@animedes/a"
 import { Fab } from "@animedes/components/Button"
-import { fab } from "@animedes/components/button.styles"
-import {
-	TooltipPlain,
-	TooltipPlainContainer,
-	TooltipPlainTrigger,
-} from "@animedes/components/Tooltip"
-import { A } from "@anitrove/a"
-import { useTooltipStore } from "@ariakit/react"
 import { motion } from "motion/react"
 import ReactRelay from "react-relay"
 import { useParams } from "react-router"
@@ -33,8 +26,10 @@ export function Edit(props: { query: Edit_query$key }) {
 		<motion.div layoutId="edit" className="fixed end-4 bottom-24 sm:bottom-4">
 			<div className="relative">
 				<Fab
-					tooltip
-					title={root.Viewer != null ? m.edit() : m.login_to_edit()}
+					label={{
+						kind: "ariakit-tooltip",
+						value: root.Viewer != null ? m.edit() : m.login_to_edit(),
+					}}
 					render={
 						<A
 							href={
