@@ -285,6 +285,8 @@ jobs:
 
       - name: Bundlewatch
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
+        # RelativeCI quota/service failures must not fail CI — the build itself is the gate.
+        continue-on-error: true
         if: steps.affected-build.outcome == 'failure'
         with:
           key: ${{ secrets.RELATIVE_CI_KEY }}
