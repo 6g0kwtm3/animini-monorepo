@@ -1,6 +1,6 @@
 import { paraglideVitePlugin as paraglide } from "@inlang/paraglide-js"
 import { reactRouter } from "@react-router/dev/vite"
-import { sentryReactRouter as sentry } from "@sentry/react/vite"
+import { sentryReactRouter as sentry } from "@sentry/react-router/vite"
 import tailwindcss from "@tailwindcss/vite"
 import path from "path"
 import webpackStatsPlugin from "rollup-plugin-webpack-stats"
@@ -19,10 +19,10 @@ const fixRelayImportTypeSyntax = (): Plugin => {
 		transform(code, id) {
 			if (id.endsWith(".graphql.ts")) {
 				code = code.replace(
-					`import { FeatureFlags } from "../lib/feature-flags"`,
+					`import { FeatureFlags } from "../lib/resolvers/FeatureFlags"`,
 					``
 				)
-				return code
+				return { code, map: null }
 			}
 		},
 	}
@@ -40,7 +40,6 @@ export default defineConfig((config) => {
 			macros(),
 			tailwindcss(),
 			babel({
-				filter: /\.[jt]sx?$/,
 				include: [
 					"./app/**/*.tsx",
 					"./node_modules/@animedes/components/src/**/*.tsx",
@@ -78,7 +77,7 @@ export default defineConfig((config) => {
 		server: { port: 3000, strictPort: true },
 		build: {
 			sourcemap: true,
-			rollupOptions: {
+			rolldownOptions: {
 				output: {
 					assetFileNames: "assets/[name].[hash][extname]",
 					chunkFileNames: "assets/[name].[hash].js",

@@ -27,6 +27,7 @@
 			{
 				"assertFunctionNames": [
 					"expect",
+					"bench",
 					"expectTypeOf",
 					"assert",
 					"assertType",
@@ -109,7 +110,15 @@
 		],
 
 		"typescript/triple-slash-reference": "allow",
-		"eslint/no-unused-vars": "allow",
+		"eslint/no-unused-vars": [
+			"warn",
+			{
+				"reportUsedIgnorePattern": true,
+				"reportVarsOnlyUsedAsTypes": true,
+				"fix": { "imports": "safe-fix" },
+				"varsIgnorePattern": "^_"
+			}
+		],
 		"jsx-a11y/anchor-has-content": "allow",
 		"jsx-a11y/control-has-associated-label": "allow",
 		"import/namespace": "allow",

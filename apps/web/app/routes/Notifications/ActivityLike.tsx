@@ -1,3 +1,5 @@
+import { A } from "@animedes/a"
+import "temporal-polyfill-lite/global"
 import {
 	ListItem,
 	ListItemContent,
@@ -6,13 +8,10 @@ import {
 	ListItemImg,
 	ListItemTrailingSupportingText,
 } from "@animedes/components/List"
-import "temporal-polyfill-lite/global"
 import { numberToString } from "@animedes/components/numberToString"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"
-import { getLocale } from "~/paraglide/runtime"
 import MaterialSymbolsWarningOutline from "~icons/material-symbols/warning-outline"
 
 import { RelativeTimeSince } from "./RelativeTimeSince"
@@ -112,30 +111,4 @@ export function ActivityLike({
 			</ListItem>
 		)
 	)
-}
-
-function format(seconds: number) {
-	const rtf = new Intl.RelativeTimeFormat(getLocale(), {})
-
-	if (Math.abs(seconds) < 60) {
-		return rtf.format(Math.trunc(seconds), "seconds")
-	}
-
-	if (Math.abs(seconds) < 60 * 60) {
-		return rtf.format(Math.trunc(seconds / 60), "minutes")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24) {
-		return rtf.format(Math.trunc(seconds / (60 * 60)), "hours")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 7) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24)), "days")
-	}
-
-	if (Math.abs(seconds) < 60 * 60 * 24 * 365) {
-		return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 7)), "weeks")
-	}
-
-	return rtf.format(Math.trunc(seconds / (60 * 60 * 24 * 365)), "years")
 }

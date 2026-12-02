@@ -5,7 +5,7 @@ import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { Tabs, TabsPanel } from "@animedes/components/Tabs"
-import { ExtraOutlet } from "extra-outlet"
+import { ExtraOutlet } from "@animedes/extra-outlet"
 import { type ReactNode } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -57,11 +57,10 @@ export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	return { routeNavUserQuery: data }
 }
 
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
+import { A } from "@animedes/a"
+import * as design from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
-import { data as json } from "react-router"
 
 import type { Route as FollowRoute } from "../UserFollow/+types/route"
 

@@ -1,5 +1,4 @@
 import { isString } from "@animedes/components/Predicate"
-import { addBreadcrumb } from "@sentry/react"
 import "temporal-polyfill-lite/global"
 import { ArkErrors, type } from "arktype"
 import RelayRuntime, {
@@ -12,9 +11,9 @@ import RelayRuntime, {
 	type UploadableMap,
 	type Variables,
 } from "relay-runtime"
+import SuperHeaders from "remix/headers"
 
-import { invariant } from "../invariant"
-import { JsonToToken } from "../viewer"
+import { CookieToToken } from "../viewer"
 import { RateLimiter } from "./RateLimiter"
 import { GraphQLResponse } from "./schema"
 import { withRetry, type WithRetry } from "./withRetry"
@@ -25,12 +24,13 @@ const fetchQuery = async function (
 	operation: RequestParameters,
 	variables: Variables,
 	cacheConfig: CacheConfig,
-	uploadables?: null | UploadableMap
+	// oxlint-disable-next-line no-unused-vars
+	_uploadables?: null | UploadableMap
 ): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
 	let token = (await cookieStore.get("anilist-token"))?.value
 
 	if (isString(token)) {
-		const parsedToken = JsonToToken(token)
+		const parsedToken = CookieToToken(token)
 		token = parsedToken instanceof ArkErrors ? undefined : parsedToken.token
 	}
 
@@ -50,25 +50,52 @@ const fetchQuery = async function (
 		headers.set("Authorization", `Bearer ${token}`)
 	}
 
-	const request = await rateLimitedFetch(API_URL, {
+	const response = await rateLimitedFetch(API_URL, {
 		body: body,
 		method: "POST",
 		headers,
 	})
 
-	const rawRetryAfter = request.headers.get("retry-after")
+	return parseResponse(response)
+}
+
+async function parseResponse(
+	response: Response
+): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
+	const headers = new SuperHeaders(response.headers)
+
+	const rawRetryAfter = response.headers.get("retry-after")
 	const retryAfter = Number(rawRetryAfter)
 	if (isFinite(retryAfter) && retryAfter > 0) {
 		return {
 			kind: "Retry",
 			retryAfter: retryAfter + 1,
-			cause: { headers: request.headers, text: await request.text() },
+			cause: { headers: response.headers, text: await response.text() },
 		}
 	}
+	switch (headers.contentType.mediaType) {
+		case "application/graphql-response+json": {
+			break
+		}
+		case "application/json": {
+			if (!response.ok) {
+				const body: unknown = await response.json()
+				throw new Error("Response not ok", {
+					cause: { headers: response.headers, body },
+				})
+			}
+			break
+		}
+		case undefined:
+		default:
+			throw new Error("Not supported response type", {
+				cause: { headers: response.headers, text: await response.text() },
+			})
+	}
 
-	const response = invariant(GraphQLResponse(await request.json()))
+	const jsonResponse = GraphQLResponse.assert(await response.json())
 
-	return { kind: "Data", data: response }
+	return { kind: "Data", data: jsonResponse }
 }
 
 const rateLimiter =
@@ -180,6 +207,6 @@ const environment = new Environment({
 	// ... other options
 })
 
-import * as Sentry from "@sentry/react"
+import * as Sentry from "@sentry/react-router"
 
 export default environment

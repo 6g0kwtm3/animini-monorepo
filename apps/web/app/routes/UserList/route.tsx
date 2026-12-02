@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
 import { Icon } from "@animedes/components/Button"
@@ -20,13 +21,12 @@ import {
 	TabsListItem,
 	TabsPanel,
 } from "@animedes/components/Tabs"
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
-import { captureException } from "@sentry/react"
+import { captureException } from "@sentry/react-router"
 import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -39,7 +39,6 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
-import { invariant } from "~/lib/invariant"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
@@ -82,7 +81,7 @@ const UserListTabsQuery = graphql`
 
 const Typelist = type('"animelist"|"mangalist"')
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
-	const typelist = invariant(Typelist(args.params.typelist))
+	const typelist = Typelist.assert(args.params.typelist)
 
 	return {
 		UserListTabsQuery: args.context.get(loadQuery)<UserListTabsQueryOperation>(
@@ -95,7 +94,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
-function Actions(_props: Route.ComponentProps): ReactNode {
+function Actions(): ReactNode {
 	return (
 		<>
 			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
@@ -128,7 +127,7 @@ export default function Filters(props: Route.ComponentProps): ReactNode {
 	const data = usePreloadedQuery(loaderData.UserListTabsQuery)
 
 	return (
-		<ExtraOutlets title={<Title {...props} />} actions={<Actions {...props} />}>
+		<ExtraOutlets title={<Title {...props} />} actions={<Actions />}>
 			<div className="flex flex-col gap-4">
 				<Tabs selectedId={String(params.selected)}>
 					<div className="bg-surface sm:bg-surface-container-low sticky top-0 z-50 grid">
@@ -191,6 +190,7 @@ function FilterButton() {
 	)
 }
 
+// oxlint-disable-next-line no-unused-vars
 function Filter() {
 	const { pathname } = useLocation()
 
