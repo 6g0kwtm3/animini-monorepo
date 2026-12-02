@@ -1,9 +1,13 @@
-import { cva } from "@anitrove/unstyled"
-import { bench, describe } from "vitest"
-import { buttonDefinition } from "./m3-react-button"
+import { test } from "vitest"
 
-void describe("button", () => {
-	bench("cva", () => {
-		void cva(buttonDefinition)
-	})
+import { button, createButton } from "./m3-react-button"
+
+test("button", async ({ bench }) => {
+	await bench("cva", () => {
+		void createButton()
+	}).run()
+
+	await bench("apply vars", () => {
+		void button({})
+	}).run()
 })

@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "m3-react",
+	"name": "@animedes/m3-react",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -9,27 +9,24 @@
 		"./list": "./src/m3-react-list.tsx"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"bench": "vitest bench --run",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"devDependencies": {
 		"@codspeed/vitest-plugin": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"m3-core": "workspace:*",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/m3-core": "workspace:@animedes/m3-core@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"vitest": "catalog:"
 	},
 	"dependencies": {
-		"@anitrove/design": "workspace:*"
+		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*"
 	},
 	"peerDependencies": {
-		"@anitrove/unstyled": "workspace:*",
 		"csstype": "catalog:",
 		"@eslint/core": "*"
 	}

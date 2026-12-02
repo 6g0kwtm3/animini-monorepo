@@ -1,5 +1,10 @@
 {
 	"$schema": "../../node_modules/oxlint/configuration_schema.json",
+	"options": {
+		"typeAware": true,
+		"denyWarnings": true,
+		"respectEslintDisableDirectives": false
+	},
 	"plugins": [
 		"react",
 		"unicorn",
@@ -12,29 +17,79 @@
 		"vitest"
 	],
 	"env": { "node": true, "browser": true },
+	"overrides": [
+		{ "files": ["**/*.test-d.ts"], "rules": { "vitest/expect-expect": "off" } }
+	],
 	"rules": {
-		"eslint/no-unused-expressions": "error",
-		"eslint/eqeqeq": ["error", "always", { "null": "never" }],
-		"eslint/prefer-template": "error",
-		"oxc/no-barrel-file": "error",
-		"import/no-cycle": "error",
-		"react/jsx-no-useless-fragment": "error",
-		"react/rules-of-hooks": "error",
-		"typescript/no-non-null-assertion": "error",
-		"no-non-null-asserted-nullish-coalescing": "error",
+		"vitest/no-alias-methods": "warn",
+		"vitest/expect-expect": [
+			"warn",
+			{
+				"assertFunctionNames": [
+					"expect",
+					"bench",
+					"expectTypeOf",
+					"assert",
+					"assertType",
+					"valid",
+					"invalid"
+				]
+			}
+		],
+		"react/no-deriving-state-in-effects": "error",
+		"react/capitalized-calls": "error",
+		"react/exhaustive-effect-dependencies": "error",
+		"react/hooks": "error",
+		"react/memo-dependencies": "error",
+		"eslint/no-unused-expressions": "warn",
+		"eslint/eqeqeq": ["warn", "always", { "null": "never" }],
+		"eslint/prefer-template": "warn",
+		"oxc/no-barrel-file": "warn",
+		"import/no-cycle": "warn",
+		"react/jsx-no-useless-fragment": "warn",
+		"react/rules-of-hooks": "warn",
+		"react/jsx-key": "warn",
+		"react/only-export-components": [
+			"warn",
+			{
+				"allowExportNames": [
+					"meta",
+					"links",
+					"headers",
+					"shouldRevalidate",
+					"handler",
+					"loader",
+					"action",
+					"clientLoader",
+					"clientAction",
+					"clientMiddleware"
+				]
+			}
+		],
+		"typescript/no-non-null-assertion": "warn",
+		"no-non-null-asserted-nullish-coalescing": "warn",
 		"typescript/no-unnecessary-condition": [
-			"error",
+			"warn",
 			{ "checkTypePredicates": true }
 		],
-		"typescript/no-unnecessary-type-constraint": "error",
-		"typescript/switch-exhaustiveness-check": "error",
-		"typescript/consistent-type-definitions": ["error", "interface"],
-		"eslint/require-await": "error",
-		"unicorn/no-document-cookie": "off",
-		"unicorn/consistent-existence-index-check": "error",
-		"unicorn/explicit-length-check": ["error", { "non-zero": "not-equal" }],
+		"typescript/no-unnecessary-type-constraint": "warn",
+		"typescript/switch-exhaustiveness-check": "warn",
+		"typescript/consistent-type-definitions": ["warn", "interface"],
+		"eslint/require-await": "warn",
+		"unicorn/no-instanceof-builtins": [
+			"warn",
+			{
+				"strategy": "strict",
+				"useErrorIsError": true,
+				"exclude": ["ArkErrors"]
+			}
+		],
+		"unicorn/no-document-cookie": "warn",
+		"unicorn/consistent-existence-index-check": "warn",
+		"unicorn/prefer-number-coercion": "warn",
+		"unicorn/explicit-length-check": ["warn", { "non-zero": "not-equal" }],
 		"jest/expect-expect": [
-			"error",
+			"warn",
 			{
 				"assertFunctionNames": [
 					"expect",
@@ -52,9 +107,33 @@
 				"components": ["Link", "NavLink", "HashNavLink", "NavigationItem", "A"],
 				"specialLink": ["to", "href"]
 			}
-		]
+		],
+
+		"typescript/triple-slash-reference": "allow",
+		"eslint/no-unused-vars": [
+			"warn",
+			{
+				"reportUsedIgnorePattern": true,
+				"reportVarsOnlyUsedAsTypes": true,
+				"fix": { "imports": "safe-fix" },
+				"varsIgnorePattern": "^_"
+			}
+		],
+		"jsx-a11y/anchor-has-content": "allow",
+		"jsx-a11y/control-has-associated-label": "allow",
+		"import/namespace": "allow",
+		"eslint/no-shadow-restricted-names": "allow"
 	},
 	"settings": {
+		"jsdoc": {
+			"tagNamePreference": {
+				"rootFragment": "rootFragment",
+				"relayField": "relayField",
+				"live": "live",
+				"relayType": "relayType",
+				"weak": "weak"
+			}
+		},
 		"react": {
 			"version": "19",
 			"linkComponents": [
@@ -67,13 +146,6 @@
 			"formComponents": ["Form"],
 			"buttonComponents": ["Button", "BaseButton", "Icon"]
 		},
-		"jsx-a11y": {
-			"components": {
-				"Link": "a",
-				"NavLink": "a",
-				"HashNavLink": "a",
-				"A": "a"
-			}
-		}
+		"jsx-a11y": { "controlComponents": ["Link", "NavLink", "HashNavLink", "A"] }
 	}
 }

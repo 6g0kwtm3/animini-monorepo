@@ -1,34 +1,35 @@
-import ReactRelay from "react-relay"
-
+import { fab } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { List } from "@animedes/components/List"
+import * as listStyles from "@animedes/components/List.styles"
+import {
+	TooltipPlain,
+	TooltipPlainContainer,
+	TooltipPlainTrigger,
+} from "@animedes/components/Tooltip"
+import { media } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
 import { useTooltipStore } from "@ariakit/react"
+import * as Ariakit from "@ariakit/react"
+import ReactRelay from "react-relay"
+import { Form, redirect } from "react-router"
+import { client_get_client } from "~/lib/client"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import MaterialSymbolsDone from "~icons/material-symbols/done"
+
+import { ActivityLike } from "./ActivityLike"
+import { Airing } from "./Airing"
+import { RelatedMediaAddition } from "./RelatedMediaAddition"
+
+import type { Route } from "./+types/route"
+import type { ReactNode } from "react"
 import type {
 	ActionFunction,
 	ClientLoaderFunctionArgs,
 	MetaFunction,
 } from "react-router"
-import { Form, redirect } from "react-router"
-import { Card } from "~/components/Card"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { List } from "~/components/List"
-import {
-	TooltipPlain,
-	TooltipPlainContainer,
-	TooltipPlainTrigger,
-} from "~/components/Tooltip"
-
-import { fab } from "~/lib/button"
-
-import { media } from "@anitrove/design"
-import * as Ariakit from "@ariakit/react"
-import type { ReactNode } from "react"
 import type { routeNavNotificationsQuery as routeNavNotificationsQueryOperation } from "~/gql/routeNavNotificationsQuery.graphql"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import { client_get_client } from "~/lib/client"
-import MaterialSymbolsDone from "~icons/material-symbols/done"
-import type { Route } from "./+types/route"
-import { ActivityLike } from "./ActivityLike"
-import { Airing } from "./Airing"
-import { RelatedMediaAddition } from "./RelatedMediaAddition"
 
 const { graphql } = ReactRelay
 
@@ -38,13 +39,13 @@ export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 			loadQuery
 		)<routeNavNotificationsQueryOperation>(
 			graphql`
-				query routeNavNotificationsQuery {
+				query routeNavNotificationsQuery @raw_response_type @throwOnFieldError {
 					Viewer @required(action: THROW) {
 						id
 						unreadNotificationCount
-						...Airing_viewer
-						...RelatedMediaAddition_viewer
-						...ActivityLike_viewer
+						...Airing_viewer @alias
+						...RelatedMediaAddition_viewer @alias
+						...ActivityLike_viewer @alias
 					}
 					Page {
 						notifications(
@@ -76,7 +77,9 @@ export const clientAction = (async () => {
 
 	await client.query(
 		graphql`
-			query routeNavNotificationsReadQuery {
+			query routeNavNotificationsReadQuery
+			@raw_response_type
+			@throwOnFieldError {
 				Page(perPage: 0) {
 					notifications(resetNotificationCount: true) {
 						__typename
@@ -84,7 +87,8 @@ export const clientAction = (async () => {
 				}
 			}
 		`,
-		{}
+		{},
+		{ fetchPolicy: "network-only" }
 	)
 
 	return redirect(".")
@@ -95,6 +99,7 @@ export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
 	const store = useTooltipStore()
 	const someNotRead = data.Viewer.unreadNotificationCount ?? 0
 
+	const notifications = data.Page?.notifications?.filter((el) => el != null)
 	return (
 		<LayoutBody>
 			<LayoutPane>
@@ -122,50 +127,58 @@ export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
 					</Form>
 				) : null}
 				<Card variant="elevated" className="max-sm:contents">
-					{!data.Page?.notifications?.length && (
+					{!notifications?.length && (
 						<Ariakit.Heading>No Notifications</Ariakit.Heading>
 					)}
 
 					<div className="-mx-4 sm:-my-4">
-						<List lines={{ base: "three", [media.sm]: "two" }}>
-							{data.Page?.notifications
-								?.filter((el) => el != null)
-								.map((notification) => {
-									if (notification.Airing_notification) {
-										return (
-											<Airing
-												key={notification.id}
-												data-key={notification.id}
-												notification={notification.Airing_notification}
-												viewer={data.Viewer}
-											/>
-										)
-									}
-									if (notification.RelatedMediaAddition_notification) {
-										return (
-											<RelatedMediaAddition
-												key={notification.id}
-												data-key={notification.id}
-												notification={
-													notification.RelatedMediaAddition_notification
-												}
-												viewer={data.Viewer}
-											/>
-										)
-									}
-									if (notification.ActivityLike_notification) {
-										return (
-											<ActivityLike
-												key={notification.id}
-												data-key={notification.id}
-												notification={notification.ActivityLike_notification}
-												viewer={data.Viewer}
-											/>
-										)
-									}
+						<List
+							style={precompileStyles({
+								[listStyles.Lines.name]: { base: "three", [media.sm]: "two" },
+							})}
+						>
+							{notifications?.map((notification, i) => {
+								if (notification.Airing_notification) {
+									return (
+										<Airing
+											key={notification.id}
+											data-key={notification.id}
+											notification={notification.Airing_notification}
+											viewer={data.Viewer.Airing_viewer}
+											first={i === 0}
+											last={i === notifications.length - 1}
+										/>
+									)
+								}
+								if (notification.RelatedMediaAddition_notification) {
+									return (
+										<RelatedMediaAddition
+											key={notification.id}
+											data-key={notification.id}
+											notification={
+												notification.RelatedMediaAddition_notification
+											}
+											viewer={data.Viewer.RelatedMediaAddition_viewer}
+											first={i === 0}
+											last={i === notifications.length - 1}
+										/>
+									)
+								}
+								if (notification.ActivityLike_notification) {
+									return (
+										<ActivityLike
+											key={notification.id}
+											data-key={notification.id}
+											notification={notification.ActivityLike_notification}
+											viewer={data.Viewer.ActivityLike_viewer}
+											first={i === 0}
+											last={i === notifications.length - 1}
+										/>
+									)
+								}
 
-									return null
-								})}
+								return null
+							})}
 						</List>
 					</div>
 				</Card>

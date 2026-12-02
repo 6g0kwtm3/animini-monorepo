@@ -1,49 +1,48 @@
-import type { ReactNode } from "react"
-import ReactRelay from "react-relay"
-import {
-	Form,
-	useActionData,
-	useNavigation,
-	useParams,
-	useRouteLoaderData,
-	useSearchParams,
-} from "react-router"
-import * as Predicate from "~/lib/Predicate"
-
-import type { clientLoader as rootLoader } from "~/root"
-import type { clientAction as selectedAction } from "~/routes/UserListSelected/route"
-import MaterialSymbolsAdd from "~icons/material-symbols/add"
-import MaterialSymbolsFavorite from "~icons/material-symbols/favorite"
-import MaterialSymbolsForward from "~icons/material-symbols/forward"
-import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
-import MaterialSymbolsPlaylistAdd from "~icons/material-symbols/playlist-add"
-import { useFragment } from "../Network"
-
-import type { Progress_entry$key } from "~/gql/Progress_entry.graphql"
-import type { ProgressIncrement_entry$key } from "~/gql/ProgressIncrement_entry.graphql"
-import type { MediaListStatus } from "~/gql/routeUserSetStatusMutation.graphql"
-import { numberToString } from "~/lib/numberToString"
-
-import { Button, ButtonIcon, Icon } from "~/components/Button"
+import { Button, ButtonIcon, Icon } from "@animedes/components/Button"
 import {
 	Menu,
 	MenuItemLeadingIcon,
 	MenuList,
 	MenuListItem,
 	MenuTrigger,
-} from "~/components/Menu"
+} from "@animedes/components/Menu"
+import { numberToString } from "@animedes/components/numberToString"
+import * as Predicate from "@animedes/components/Predicate"
 import {
 	TooltipPlain,
 	TooltipPlainContainer,
 	TooltipPlainTrigger,
-} from "~/components/Tooltip"
+} from "@animedes/components/Tooltip"
+import { CompositeItem } from "@ariakit/react"
+import ReactRelay from "react-relay"
+import {
+	Form,
+	useActionData,
+	useNavigation,
+	useParams,
+	useSearchParams,
+} from "react-router"
+import { m } from "~/paraglide/messages"
+import MaterialSymbolsAdd from "~icons/material-symbols/add"
+import MaterialSymbolsFavorite from "~icons/material-symbols/favorite"
+import MaterialSymbolsForward from "~icons/material-symbols/forward"
+import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
+import MaterialSymbolsPlaylistAdd from "~icons/material-symbols/playlist-add"
+
+import { useFragment } from "../Network"
+
+import type { ReactNode } from "react"
+import type { Progress_entry$key } from "~/gql/Progress_entry.graphql"
+import type { ProgressIncrement_entry$key } from "~/gql/ProgressIncrement_entry.graphql"
+import type { ProgressIncrement_query$key } from "~/gql/ProgressIncrement_query.graphql"
+import type { MediaListStatus } from "~/gql/routeUserSetStatusMutation.graphql"
+import type { clientAction as selectedAction } from "~/routes/UserListSelected/route"
 const { graphql } = ReactRelay
 
 const ProgressIncrement_entry = graphql`
-	fragment ProgressIncrement_entry on MediaList {
+	fragment ProgressIncrement_entry on MediaList @throwOnFieldError {
 		id
 		progress
-		...Progress_entry
 		media @required(action: LOG) {
 			avalible
 			id
@@ -53,14 +52,22 @@ const ProgressIncrement_entry = graphql`
 				userPreferred @required(action: LOG)
 			}
 		}
+		...Progress_entry @alias
+	}
+`
+
+const ProgressIncrement_query = graphql`
+	fragment ProgressIncrement_query on Query @throwOnFieldError {
+		Viewer: userFromToken
 	}
 `
 
 export function ProgressIncrement(props: {
 	entry: ProgressIncrement_entry$key
+	query: ProgressIncrement_query$key
 }): ReactNode {
 	const entry = useFragment(ProgressIncrement_entry, props.entry)
-	const data = useRouteLoaderData<typeof rootLoader>("root")
+	const data = useFragment(ProgressIncrement_query, props.query)
 	const params = useParams()
 	const actionData = useActionData<typeof selectedAction>()
 	const navigation = useNavigation()
@@ -76,25 +83,32 @@ export function ProgressIncrement(props: {
 	}
 
 	const progress =
-		(Number(optimisticEntry.id) === entry.id
+		(Number(optimisticEntry.id) === Number(entry.id)
 			? Number(optimisticEntry.progress)
 			: entry.progress) ?? 0
 
-	search.set("sheet", numberToString(entry.id))
+	search.set("sheet", entry.id)
 
 	const episodes = entry.media.episodes ?? entry.media.chapters
 
 	return (
 		<div className="flex justify-end">
-			{Predicate.isString(data?.Viewer?.name)
+			{Predicate.isString(data.Viewer?.name)
 				&& data.Viewer.name === params.userName && (
 					<Form className="hidden @md:block" method="post">
 						<input type="hidden" name="progress" value={progress + 1} />
 						<input type="hidden" name="id" value={entry.id} />
 						<input type="hidden" name="intent" value="increment" />
 						<TooltipPlain>
-							<TooltipPlainTrigger render={<Button type="submit" />}>
-								<Progress entry={entry} />
+							<TooltipPlainTrigger
+								render={
+									<Button
+										type="submit"
+										render={<CompositeItem></CompositeItem>}
+									/>
+								}
+							>
+								<Progress entry={entry.Progress_entry} />
 								<ButtonIcon>
 									<MaterialSymbolsAdd />
 								</ButtonIcon>
@@ -114,7 +128,10 @@ export function ProgressIncrement(props: {
 					</Form>
 				)}
 			<Menu>
-				<Icon title="Show more options" tooltip render={<MenuTrigger />}>
+				<Icon
+					label={{ kind: "html-title", value: m.show_more_options() }}
+					render={<MenuTrigger render={<CompositeItem />} />}
+				>
 					<MaterialSymbolsMoreHoriz />
 				</Icon>
 				<MenuList>
@@ -135,7 +152,7 @@ export function ProgressIncrement(props: {
 						const shareData: ShareData = {
 							title: entry.media.title.userPreferred,
 							text: entry.media.title.userPreferred,
-							url: `https://${location.host}/media/${numberToString(entry.media.id)}`,
+							url: `https://${location.host}/media/${entry.media.id}`,
 						}
 
 						const canShare =
@@ -223,7 +240,7 @@ export function ProgressIncrement(props: {
 	)
 }
 const Progress_entry = graphql`
-	fragment Progress_entry on MediaList {
+	fragment Progress_entry on MediaList @throwOnFieldError {
 		id
 		progress
 		media {
@@ -246,14 +263,14 @@ function Progress(props: { entry: Progress_entry$key }): ReactNode {
 		?? Object.fromEntries(navigation.formData ?? new FormData())
 
 	const progress =
-		(Number(optimisticEntry.id) === entry.id
+		(Number(optimisticEntry.id) === Number(entry.id)
 			? Number(optimisticEntry.progress)
 			: entry.progress) ?? 0
 
 	const episodes = entry.media?.episodes ?? entry.media?.chapters
 
 	return (
-		<span>
+		<span data-testid="progress">
 			{progress}
 			{episodes === progress ? null : Predicate.isNumber(
 					entry.media?.avalible

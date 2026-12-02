@@ -3,6 +3,7 @@ import {
 	AST_NODE_TYPES,
 } from "@typescript-eslint/typescript-estree"
 import { ASTUtils } from "@typescript-eslint/utils"
+
 import type {
 	RuleContext,
 	RuleModule,
@@ -18,8 +19,8 @@ export const rule: RuleModule<string> = {
 				"JSX element with 'key' prop must also have a matching 'data-key' prop.",
 		},
 		fixable: "code",
+		defaultOptions: [],
 	},
-	defaultOptions: [],
 	create(context: RuleContext<string, []>) {
 		return {
 			JSXOpeningElement(node: TSESTree.JSXOpeningElement) {
@@ -111,6 +112,8 @@ function isEqual(
 	if (
 		a.value.type === AST_NODE_TYPES.JSXElement
 		|| b.value.type === AST_NODE_TYPES.JSXElement
+		|| a.value.type === AST_NODE_TYPES.JSXFragment
+		|| b.value.type === AST_NODE_TYPES.JSXFragment
 	) {
 		return true
 	}

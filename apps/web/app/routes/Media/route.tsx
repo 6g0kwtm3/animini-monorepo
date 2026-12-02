@@ -1,18 +1,11 @@
+import { Button } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
 import {
-	type ClientLoaderFunctionArgs,
-	useLocation,
-	useOutlet,
-	useParams,
-	useRouteLoaderData,
-} from "react-router"
-
-import { AnimatePresence, motion } from "motion/react"
-
-import { useTooltipStore } from "@ariakit/react"
-import { cloneElement } from "react"
-import ReactRelay from "react-relay"
-import { Card } from "~/components/Card"
-import { LayoutBody, LayoutPane as PaneFlexible } from "~/components/Layout"
+	LayoutBody,
+	LayoutPane,
+	LayoutPane as PaneFlexible,
+} from "@animedes/components/Layout"
 import {
 	Menu,
 	MenuDivider,
@@ -22,125 +15,111 @@ import {
 	MenuList,
 	MenuListItem,
 	MenuTrigger,
-} from "~/components/Menu"
+} from "@animedes/components/Menu"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
+import * as Ariakit from "@ariakit/react"
+import { AnimatePresence } from "motion/react"
+import { cloneElement } from "react"
+import ReactRelay from "react-relay"
 import {
-	TooltipPlain,
-	TooltipPlainContainer,
-	TooltipPlainTrigger,
-} from "~/components/Tooltip"
-import { button, fab } from "~/lib/button"
-import type { clientLoader as rootLoader } from "~/root"
+	type ClientLoaderFunctionArgs,
+	isRouteErrorResponse,
+	useLocation,
+	useOutlet,
+} from "react-router"
+import { MediaCover } from "~/lib/entry/MediaCover"
 import MaterialSymbolsCheck from "~icons/material-symbols/check"
+import MaterialSymbolsChevronRight from "~icons/material-symbols/chevron-right"
 import MaterialSymbolsCloud from "~icons/material-symbols/cloud"
 import MaterialSymbolsContentCopy from "~icons/material-symbols/content-copy"
 import MaterialSymbolsEdit from "~icons/material-symbols/edit"
 import MaterialSymbolsKeyboardCommandKey from "~icons/material-symbols/keyboard-command-key"
 import MaterialSymbolsVisibility from "~icons/material-symbols/visibility"
 
-import { Button } from "~/components/Button"
+import { Edit } from "./Edit"
 
-import type { ReactNode } from "react"
-
-import { A } from "@anitrove/a"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
-import * as Ariakit from "@ariakit/react"
-import type { routeNavMediaQuery } from "~/gql/routeNavMediaQuery.graphql"
-import { client_get_client } from "~/lib/client"
-import { MediaCover } from "~/lib/entry/MediaCover"
-import { m } from "~/lib/paraglide"
-import * as Predicate from "~/lib/Predicate"
-import { route_login, route_media_edit } from "~/lib/route"
-import { getThemeFromHex } from "~/lib/theme"
-import MaterialSymbolsChevronRight from "~icons/material-symbols/chevron-right"
-import MaterialSymbolsEditOutline from "~icons/material-symbols/edit-outline"
 import type { Route } from "./+types/route"
+import type { ReactNode } from "react"
+import type { routeNavMediaQuery } from "~/gql/routeNavMediaQuery.graphql"
 const { graphql } = ReactRelay
+import * as design from "@animedes/design"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
-export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
-	const client = client_get_client()
-
-	const data = await client.query<routeNavMediaQuery>(
+export const clientLoader = (args: ClientLoaderFunctionArgs) => {
+	const data = args.context.get(loadQuery)<routeNavMediaQuery>(
 		graphql`
-			query routeNavMediaQuery($id: Int!) @raw_response_type {
+			query routeNavMediaQuery($id: Int!)
+			@raw_response_type
+			@throwOnFieldError {
 				Media(id: $id) {
-					id
 					coverImage {
-						color
+						theme @catch(to: NULL)
 					}
-					...MediaCover_media @arguments(extraLarge: true)
 					title @required(action: LOG) {
 						userPreferred @required(action: LOG)
 					}
 					description
+					...MediaCover_media @arguments(extraLarge: true) @alias
 				}
+				...Edit_query @alias
 			}
 		`,
 		{ id: Number(args.params.mediaId) }
 	)
 
-	if (!data?.Media) {
-		throw Response.json("Media not found", { status: 404 })
-	}
-
-	return {
-		Media: data.Media,
-		theme: Predicate.isString(data.Media.coverImage?.color)
-			? getThemeFromHex(data.Media.coverImage.color)
-			: precompileStyles({}),
-	}
+	return { query: data }
 }
 
-export const meta = ((args) => {
-	const data = args.loaderData
-	return [{ title: `Media - ${data.Media.title.userPreferred}` }]
-}) satisfies Route.MetaFunction
-
-import * as design from "@anitrove/design"
-
 export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
-	const data = loaderData
+	const data = usePreloadedQuery(loaderData.query)
+
+	if (data.Media == null) {
+		throw new Error("Media not found")
+	}
 
 	const outlet = useOutlet()
 	const { pathname } = useLocation()
 
 	return (
-		<LayoutBody
-			style={mergeStyles(
-				data.theme,
-				precompileStyles({
-					...design.utilities.contrast({
-						base: "standard",
-						[design.media.contrastMore]: "high",
-					}),
-					...design.utilities.theme({
-						base: "light",
-						[design.media.dark]: "dark",
-					}),
-				})
-			)}
-		>
-			<PaneFlexible>
-				<div>
-					<Card
-						variant="filled"
-						className="grid flex-1 gap-4 rounded-[2.75rem]"
-					>
-						<MediaCover
-							media={data.Media}
-							className="rounded-xl [view-transition-name:media-cover]"
-						/>
+		<>
+			<title>{`Media - ${data.Media.title.userPreferred}`}</title>
+			<LayoutBody
+				style={mergeStyles(
+					data.Media.coverImage?.theme ?? undefined,
+					precompileStyles({
+						...design.utilities.contrast({
+							base: "standard",
+							[design.media.contrastMore]: "high",
+						}),
+						...design.utilities.theme({
+							base: "light",
+							[design.media.dark]: "dark",
+						}),
+					})
+				)}
+			>
+				<PaneFlexible>
+					<div>
+						<Card
+							variant="filled"
+							className="grid flex-1 gap-4 rounded-[2.75rem]"
+						>
+							<MediaCover
+								media={data.Media.MediaCover_media}
+								className="rounded-xl [view-transition-name:media-cover]"
+							/>
 
-						<div className="flex flex-wrap gap-2">
-							<Button variant="filled">Favourite</Button>
-							<Button variant="outlined">Favourite</Button>
-							<Button>Favourite</Button>
-							<Button variant="elevated">Favourite</Button>
-							<Button variant="tonal" type="button" invoketarget="edit">
-								Edit
-							</Button>
-						</div>
+							<div className="flex flex-wrap gap-2">
+								<Button variant="filled">Favourite</Button>
+								<Button variant="outlined">Favourite</Button>
+								<Button>Favourite</Button>
+								<Button variant="elevated">Favourite</Button>
+								<Button variant="tonal" type="button" invoketarget="edit">
+									Edit
+								</Button>
+							</div>
 
-						{/* <div className="grid gap-4 flex-1">
+							{/* <div className="grid gap-4 flex-1">
               <img
                 src={data?.Media?.bannerImage ?? ""}
                 loading="lazy"
@@ -149,129 +128,135 @@ export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
               />
               </div>
               <div className="border-outline-variant border-r min-h-full"></div> */}
-						<div className="overflow-hidden rounded-xl">
-							<Card variant="elevated">
-								<div className="sm:p-12">
-									<Ariakit.Heading className="text-display-lg text-balance">
-										{data.Media.title.userPreferred}
-									</Ariakit.Heading>
-									<Menu>
-										<MenuTrigger
-											className={button({ className: "cursor-default" })}
-										>
-											Format
-										</MenuTrigger>
+							<div className="overflow-hidden rounded-xl">
+								<Card variant="elevated">
+									<div className="sm:p-12">
+										<Ariakit.Heading className="text-display-lg text-balance">
+											{data.Media.title.userPreferred}
+										</Ariakit.Heading>
+										<Menu>
+											<MenuTrigger
+												className={button({ className: "cursor-default" })}
+											>
+												Format
+											</MenuTrigger>
 
-										<MenuList className="top-auto">
-											{/* <MenuListItem render={<a href="" />}>
+											<MenuList className="top-auto">
+												{/* <MenuListItem render={<a href="" />}>
 												<MenuItemLeadingIcon>
 													<MaterialSymbolsVisibility />
 												</MenuItemLeadingIcon>
 												Item 1
 											</MenuListItem> */}
 
-											<MenuListItem>
-												<MenuItemLeadingIcon>
-													<MaterialSymbolsContentCopy />
-												</MenuItemLeadingIcon>
-												Item 2
-												<MenuItemTrailingText>
-													<span className="i">
-														<MaterialSymbolsKeyboardCommandKey />
-													</span>
-													+Shift+X
-												</MenuItemTrailingText>
-											</MenuListItem>
-											<MenuListItem>
-												<MenuItemLeadingIcon>
-													<MaterialSymbolsEdit />
-												</MenuItemLeadingIcon>
-												Item 3
-												<MenuItemTrailingIcon>
-													<MaterialSymbolsCheck />
-												</MenuItemTrailingIcon>
-											</MenuListItem>
-											<MenuDivider />
-
-											<Menu>
-												<MenuListItem render={<MenuTrigger />}>
+												<MenuListItem>
 													<MenuItemLeadingIcon>
-														<MaterialSymbolsCloud />
+														<MaterialSymbolsContentCopy />
 													</MenuItemLeadingIcon>
-													Item 4
-													<MenuItemTrailingIcon className="group-open:rotate-180">
-														<MaterialSymbolsChevronRight />
+													Item 2
+													<MenuItemTrailingText>
+														<span className="i">
+															<MaterialSymbolsKeyboardCommandKey />
+														</span>
+														+Shift+X
+													</MenuItemTrailingText>
+												</MenuListItem>
+												<MenuListItem>
+													<MenuItemLeadingIcon>
+														<MaterialSymbolsEdit />
+													</MenuItemLeadingIcon>
+													Item 3
+													<MenuItemTrailingIcon>
+														<MaterialSymbolsCheck />
 													</MenuItemTrailingIcon>
 												</MenuListItem>
-												<MenuList className="-top-2 left-full">
-													<MenuListItem>
+												<MenuDivider />
+
+												<Menu>
+													<MenuListItem render={<MenuTrigger />}>
 														<MenuItemLeadingIcon>
-															<MaterialSymbolsVisibility />
+															<MaterialSymbolsCloud />
 														</MenuItemLeadingIcon>
-														Item 1
+														Item 4
+														<MenuItemTrailingIcon className="group-open:rotate-180">
+															<MaterialSymbolsChevronRight />
+														</MenuItemTrailingIcon>
 													</MenuListItem>
-												</MenuList>
-											</Menu>
-										</MenuList>
-									</Menu>
-									<div
-										className="text-title-lg"
-										dangerouslySetInnerHTML={{
-											__html: data.Media.description ?? "",
-										}}
-									/>
-								</div>
-							</Card>
-						</div>
-					</Card>
-				</div>
+													<MenuList className="-top-2 left-full">
+														<MenuListItem>
+															<MenuItemLeadingIcon>
+																<MaterialSymbolsVisibility />
+															</MenuItemLeadingIcon>
+															Item 1
+														</MenuListItem>
+													</MenuList>
+												</Menu>
+											</MenuList>
+										</Menu>
+										<div
+											className="text-title-lg"
+											dangerouslySetInnerHTML={{
+												__html: data.Media.description ?? "",
+											}}
+										/>
+									</div>
+								</Card>
+							</div>
+						</Card>
+					</div>
 
-				<Edit />
+					<Edit query={data.Edit_query} />
 
-				{outlet ? (
-					<AnimatePresence mode="wait">
-						{cloneElement(outlet, { key: pathname })}
-					</AnimatePresence>
-				) : null}
-			</PaneFlexible>
-		</LayoutBody>
+					{outlet ? (
+						<AnimatePresence mode="wait">
+							{cloneElement(outlet, { key: pathname })}
+						</AnimatePresence>
+					) : null}
+				</PaneFlexible>
+			</LayoutBody>
+		</>
 	)
 }
 
-function Edit() {
-	const { mediaId } = useParams()
+import * as Sentry from "@sentry/react-router"
 
-	const store = useTooltipStore()
-
-	const root = useRouteLoaderData<typeof rootLoader>("root")
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
+	// when true, this is what used to go to `CatchBoundary`
+	if (isRouteErrorResponse(error)) {
+		return (
+			<LayoutBody>
+				<LayoutPane>
+					<div>
+						<Ariakit.Heading>Oops</Ariakit.Heading>
+						<p>Status: {error.status}</p>
+						<p>{error.data}</p>
+					</div>
+				</LayoutPane>
+			</LayoutBody>
+		)
+	}
+	void Sentry.captureException(error)
+	// Don't forget to typecheck with your own logic.
+	// Any value can be thrown, not just errors!
+	let errorMessage = "Unknown error"
+	if (Error.isError(error)) {
+		errorMessage = error.message || errorMessage
+	}
 
 	return (
-		<motion.div layoutId="edit" className="fixed end-4 bottom-24 sm:bottom-4">
-			<div className="relative">
-				<TooltipPlain store={store}>
-					<TooltipPlainTrigger
-						render={
-							<A
-								href={
-									root?.Viewer
-										? route_media_edit({ id: Number(mediaId) })
-										: route_login({
-												redirect: route_media_edit({ id: Number(mediaId) }),
-											})
-								}
-								preventScrollReset={true}
-								className={fab({})}
-								onClick={() => {
-									store.setOpen(false)
-								}}
-							>
-								<MaterialSymbolsEditOutline />
-							</A>
-						}
-					/>
-					<TooltipPlainContainer>{m.edit()}</TooltipPlainContainer>
-				</TooltipPlain>
-			</div>
-		</motion.div>
+		<LayoutBody>
+			<LayoutPane>
+				<Card
+					variant="elevated"
+					className="bg-error-container text-on-error-container m-4"
+				>
+					<Ariakit.Heading className="text-headline-md text-balance">
+						Uh oh ...
+					</Ariakit.Heading>
+					<p className="text-headline-sm">Something went wrong.</p>
+					<pre className="text-body-md overflow-auto">{errorMessage}</pre>
+				</Card>
+			</LayoutPane>
+		</LayoutBody>
 	)
 }

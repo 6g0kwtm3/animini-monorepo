@@ -1,4 +1,32 @@
+import { A } from "@animedes/a"
+import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Icon } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { Checkbox, Radio } from "@animedes/components/Checkbox"
+import { Label } from "@animedes/components/Label"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import {
+	List,
+	ListItem,
+	ListItemContent,
+	ListItemContentTitle,
+	Subheader,
+} from "@animedes/components/List"
+import { Sheet, SheetBody } from "@animedes/components/Sheet"
+import {
+	Tabs,
+	TabsList,
+	TabsListItem,
+	TabsPanel,
+} from "@animedes/components/Tabs"
+import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
+import * as Ariakit from "@ariakit/react"
+import { captureException } from "@sentry/react-router"
+import { type } from "arktype"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -10,46 +38,19 @@ import {
 	useRouteError,
 	useSubmit,
 } from "react-router"
-
-import type { ReactNode } from "react"
-import { AppBar, AppBarTitle } from "~/components/AppBar"
-import { Icon } from "~/components/Button"
-import { Card } from "~/components/Card"
-import { Checkbox, Radio } from "~/components/Checkbox"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import {
-	List,
-	ListItem,
-	ListItemContent,
-	ListItemContentTitle,
-	Subheader,
-} from "~/components/List"
-import { Sheet, SheetBody } from "~/components/Sheet"
-import { Tabs, TabsList, TabsListItem, TabsPanel } from "~/components/Tabs"
-import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
-
-import * as Ariakit from "@ariakit/react"
-
+import { copySearchParams } from "~/lib/copySearchParams"
+import { MediaListSort } from "~/lib/MediaListSort"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
 
-import { MediaListSort } from "~/lib/MediaListSort"
-
-import { copySearchParams } from "~/lib/copySearchParams"
-
-import { A } from "@anitrove/a"
-import { precompileStyles } from "@anitrove/unstyled"
-import { captureException } from "@sentry/react"
-import { type } from "arktype"
-import { ExtraOutlet, ExtraOutlets } from "extra-outlet"
-import { Label } from "~/components/Label"
-import { button } from "~/lib/button"
-import { invariant } from "~/lib/invariant"
-import { loadQuery } from "~/lib/Network"
-import type { Route } from "./+types/route"
 import { UserListTabs } from "./UserListTabs"
+
+import type { Route } from "./+types/route"
+import type { ReactNode } from "react"
+import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
 
 function useOptimisticSearchParams(): URLSearchParams {
 	const { search } = useOptimisticLocation()
@@ -68,18 +69,19 @@ function useOptimisticLocation() {
 }
 
 import ReactRelay from "react-relay"
-import { BreadcrumbItem } from "~/components/Breadcrumb"
 const { graphql } = ReactRelay
 
 const UserListTabsQuery = graphql`
-	query routeUserListTabsQuery($userName: String!, $type: MediaType!) {
-		...UserListTabs_query
+	query routeUserListTabsQuery($userName: String!, $type: MediaType!)
+	@raw_response_type
+	@throwOnFieldError {
+		...UserListTabs_query @alias
 	}
 `
 
 const Typelist = type('"animelist"|"mangalist"')
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
-	const typelist = invariant(Typelist(args.params.typelist))
+	const typelist = Typelist.assert(args.params.typelist)
 
 	return {
 		UserListTabsQuery: args.context.get(loadQuery)<UserListTabsQueryOperation>(
@@ -92,14 +94,14 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
-function Actions(_props: Route.ComponentProps): ReactNode {
+function Actions(): ReactNode {
 	return (
 		<>
-			<Icon tooltip={true} title="Filter">
+			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
 				<MaterialSymbolsSearch />
 			</Icon>
 			<FilterButton />
-			<Icon tooltip={true} title="More">
+			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
 				<MaterialSymbolsMoreHoriz />
 			</Icon>
 		</>
@@ -122,28 +124,39 @@ export default function Filters(props: Route.ComponentProps): ReactNode {
 
 	const params = useParams()
 
+	const data = usePreloadedQuery(loaderData.UserListTabsQuery)
+
 	return (
-		<ExtraOutlets title={<Title {...props} />} actions={<Actions {...props} />}>
+		<ExtraOutlets title={<Title {...props} />} actions={<Actions />}>
 			<div className="flex flex-col gap-4">
 				<Tabs selectedId={String(params.selected)}>
 					<div className="bg-surface sm:bg-surface-container-low sticky top-0 z-50 grid">
 						<AppBar variant="large" className="sm:bg-surface-container-low">
-							<Icon tooltip title="Show list search">
+							<Icon
+								label={{ kind: "ariakit-tooltip", value: m.show_list_search() }}
+							>
 								<MaterialSymbolsSearch />
 							</Icon>
 							<AppBarTitle>
 								{params.typelist === "animelist" ? "Anime list" : "Manga list"}
 							</AppBarTitle>
 							<div className="flex-1" />
-							<Icon tooltip title="Show list search">
+							<Icon
+								label={{ kind: "ariakit-tooltip", value: m.show_list_search() }}
+							>
 								<MaterialSymbolsSearch />
 							</Icon>
 							<FilterButton />
-							<Icon tooltip title="Show more options">
+							<Icon
+								label={{
+									kind: "ariakit-tooltip",
+									value: m.show_more_options(),
+								}}
+							>
 								<MaterialSymbolsMoreHoriz />
 							</Icon>
 						</AppBar>
-						<UserListTabs queryRef={loaderData.UserListTabsQuery} />
+						<UserListTabs queryKey={data.UserListTabs_query} />
 					</div>
 					<TabsPanel tabId={params.selected} className="flex flex-col gap-4">
 						<Ariakit.HeadingLevel>
@@ -169,8 +182,7 @@ function FilterButton() {
 	return (
 		<Icon
 			className={`md:hidden${searchParams.size !== 0 ? "text-tertiary" : ""}`}
-			tooltip
-			title={"Show list filters"}
+			label={{ kind: "ariakit-tooltip", value: "Show list filters" }}
 			render={<A href={{ search: `?${filterParams}`, pathname }}></A>}
 		>
 			<MaterialSymbolsFilterList />
@@ -178,6 +190,7 @@ function FilterButton() {
 	)
 }
 
+// oxlint-disable-next-line no-unused-vars
 function Filter() {
 	const { pathname } = useLocation()
 
@@ -220,7 +233,7 @@ function Filter() {
 							id="filter"
 							render={<A href={`?${filterParams}`}></A>}
 						>
-							Filter
+							{m.filter()}
 						</TabsListItem>
 						<TabsListItem id="sort" render={<A href={`?${sortParams}`}></A>}>
 							Sort
@@ -257,9 +270,15 @@ function SheetSort() {
 						params.typelist === "animelist"
 							? ANIME_SORT_OPTIONS
 							: MANGA_SORT_OPTIONS
-					).map(([value, label]) => {
+					).map(([value, label], i, arr) => {
 						return (
-							<ListItem render={<Label />} key={value} data-key={value}>
+							<ListItem
+								first={i === 0}
+								last={i === arr.length - 1}
+								render={<Label />}
+								key={value}
+								data-key={value}
+							>
 								<Radio name="sort" value={value} />
 								<ListItemContent>
 									<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -295,9 +314,15 @@ function SheetFilter() {
 							params.typelist === "animelist"
 								? ANIME_STATUS_OPTIONS
 								: MANGA_STATUS_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="status" value={value} />
 									<div className="col-span-2 col-start-2">
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -322,9 +347,15 @@ function SheetFilter() {
 							params.typelist === "animelist"
 								? ANIME_FORMAT_OPTIONS
 								: MANGA_FORMAT_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="format" value={value} />
 									<ListItemContent>
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -349,9 +380,15 @@ function SheetFilter() {
 							params.typelist === "animelist"
 								? ANIME_PROGRESS_OPTIONS
 								: MANGA_PROGRESS_OPTIONS
-						).map(([value, label]) => {
+						).map(([value, label], i, arr) => {
 							return (
-								<ListItem render={<Label />} key={value} data-key={value}>
+								<ListItem
+									first={i === 0}
+									last={i === arr.length - 1}
+									render={<Label />}
+									key={value}
+									data-key={value}
+								>
 									<Checkbox name="progress" value={value} />
 									<ListItemContent>
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -448,7 +485,7 @@ export function ErrorBoundary(): ReactNode {
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 

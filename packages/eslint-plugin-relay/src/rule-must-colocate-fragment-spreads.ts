@@ -44,9 +44,7 @@
  * each intermediate component between ComponentA and ComponentC.
  */
 
-import { invariant } from "utilities"
-
-import type { Rule } from "eslint"
+import { invariant } from "@animedes/utilities"
 import {
 	BREAK,
 	Kind,
@@ -54,6 +52,7 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
+
 import {
 	getGraphQLAST,
 	getLoc,
@@ -63,6 +62,8 @@ import {
 	type GraphqlTemplateExpression,
 	type NodeWithLoc,
 } from "./utils"
+
+import type { Rule } from "eslint"
 
 const ESLINT_DISABLE_COMMENT =
 	" eslint-disable-next-line eslint-plugin-relay/must-colocate-fragment-spreads"
@@ -147,7 +148,7 @@ export const rule: Rule.RuleModule = {
 		}[] = []
 
 		return {
-			"Program:exit"(_node) {
+			"Program:exit"() {
 				const fragmentsInTheSameModule = new Set<string>()
 				graphqlLiterals.forEach(({ graphQLAst }) => {
 					const fragmentName = getGraphQLFragmentDefinitionName(graphQLAst)

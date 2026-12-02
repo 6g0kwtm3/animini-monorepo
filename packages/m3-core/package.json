@@ -1,20 +1,17 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "m3-core",
+	"name": "@animedes/m3-core",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:"
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
 	}
 }

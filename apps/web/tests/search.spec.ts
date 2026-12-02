@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { graphql, HttpResponse } from "msw"
+import { HttpResponse } from "msw"
 import routeNavMediaQuery, {
 	type routeNavMediaQuery$rawResponse,
 	type routeNavMediaQuery$variables,
@@ -8,12 +8,13 @@ import routeNavSearchQuery, {
 	type routeNavSearchQuery$rawResponse,
 	type routeNavSearchQuery$variables,
 } from "~/gql/routeNavSearchQuery.graphql"
+
 import { SuccessHandler, test } from "./fixtures"
+import { anilist } from "./fixtures"
 import { MediaPage } from "./pages/MediaPage"
 import { SearchPage } from "./pages/SearchPage"
-
 const handlers = [
-	graphql.query<routeNavSearchQuery$rawResponse, routeNavSearchQuery$variables>(
+	anilist.query<routeNavSearchQuery$rawResponse, routeNavSearchQuery$variables>(
 		routeNavSearchQuery.fragment.name,
 		() =>
 			HttpResponse.json({
@@ -22,19 +23,19 @@ const handlers = [
 						media: [
 							{
 								coverImage: null,
-								id: 1,
+								id: "1",
 								title: { userPreferred: "Sousou no Frieren" },
 								type: "ANIME",
 							},
 							{
 								coverImage: null,
-								id: 2,
+								id: "2",
 								title: { userPreferred: "Sousou no Frieren" },
 								type: "MANGA",
 							},
 							{
 								coverImage: null,
-								id: 3,
+								id: "3",
 								title: { userPreferred: "Sousou no Frieren 2nd Season" },
 								type: "ANIME",
 							},
@@ -43,14 +44,14 @@ const handlers = [
 				},
 			})
 	),
-	graphql.query<routeNavMediaQuery$rawResponse, routeNavMediaQuery$variables>(
+	anilist.query<routeNavMediaQuery$rawResponse, routeNavMediaQuery$variables>(
 		routeNavMediaQuery.fragment.name,
 		() =>
 			HttpResponse.json({
 				data: {
 					Media: {
 						coverImage: null,
-						id: 1,
+						id: "1",
 						title: { userPreferred: "Sousou no Frieren" },
 						description: "",
 					},
@@ -62,9 +63,12 @@ const handlers = [
 
 test.fixme(true, "fix main page")
 
-test("when search, ArrowDown should change focus", async ({ page, worker }) => {
+test("when search, ArrowDown should change focus", async ({
+	newPage,
+	worker,
+}) => {
 	worker.use(...handlers)
-
+	await using page = await newPage()
 	await expect(page.getByTestId("hydrated")).toBeVisible()
 	await page.keyboard.press("Control+k")
 	const searchPage = SearchPage.new(page)
@@ -76,9 +80,9 @@ test("when search, ArrowDown should change focus", async ({ page, worker }) => {
 	await expect(searchPage.options.nth(1).and(searchPage.active)).toBeVisible()
 })
 
-test("search", async ({ page, worker }) => {
+test("search", async ({ newPage, worker }) => {
 	worker.use(...handlers)
-
+	await using page = await newPage()
 	await expect(page.getByTestId("hydrated")).toBeVisible()
 	await page.keyboard.press("Control+k")
 	const searchPage = SearchPage.new(page)

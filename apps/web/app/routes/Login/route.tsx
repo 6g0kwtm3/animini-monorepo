@@ -1,24 +1,23 @@
-import type { ClientLoaderFunctionArgs, MetaFunction } from "react-router"
-import { redirect, useFetcher } from "react-router"
+import { ButtonIcon as ButtonTextIcon } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import {
 	TextFieldOutlined as Outlined,
 	TextFieldOutlinedInput,
-} from "~/components/TextField"
-
-import * as cookie from "cookie"
-
-import type { ReactNode } from "react"
+} from "@animedes/components/TextField"
+import { hash32, hex } from "@animedes/hash"
+import { setUser } from "@sentry/react-router"
 import ReactRelay from "react-relay"
-import { ButtonIcon as ButtonTextIcon } from "~/components/Button"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { button } from "~/lib/button"
-
-import { setUser } from "@sentry/react"
-import type { routeNavLoginQuery as NavLoginQuery } from "~/gql/routeNavLoginQuery.graphql"
+import { redirect, useFetcher } from "react-router"
 import { client_get_client } from "~/lib/client"
 import { commitLocalUpdate } from "~/lib/Network"
 import { route_user_list } from "~/lib/route"
-import { type Token } from "~/lib/viewer"
+import { TokenToCookie, type Token } from "~/lib/viewer"
+import { m } from "~/paraglide/messages"
+
+import type { ReactNode } from "react"
+import type { ClientLoaderFunctionArgs, MetaFunction } from "react-router"
+import type { routeNavLoginQuery as NavLoginQuery } from "~/gql/routeNavLoginQuery.graphql"
 const { graphql } = ReactRelay
 
 export const meta = (() => {
@@ -43,7 +42,7 @@ export const clientAction = async (args: ClientLoaderFunctionArgs) => {
 	})
 	const data = await client.query<NavLoginQuery>(
 		graphql`
-			query routeNavLoginQuery {
+			query routeNavLoginQuery @raw_response_type @throwOnFieldError {
 				Viewer {
 					id
 					name
@@ -63,25 +62,25 @@ export const clientAction = async (args: ClientLoaderFunctionArgs) => {
 	if (!data?.Viewer) {
 		return {}
 	}
+	const sessionId = crypto.randomUUID()
 
-	const encoded = JSON.stringify({
+	const encoded = TokenToCookie.from({
 		token: token,
-		viewer: data.Viewer,
+		viewer: { id: Number(data.Viewer.id), name: data.Viewer.name },
+		sessionId,
 	} satisfies typeof Token.infer)
 
-	const setCookie = cookie.serialize(`anilist-token`, encoded, {
+	await cookieStore.set({
+		name: `anilist-token`,
+		value: encoded,
 		sameSite: "lax",
-		maxAge: 8 * 7 * 24 * 60 * 60, // 8 weeks
+		expires: Date.now() + 8 * 7 * 24 * 60 * 60 * 1000, // 8 weeks
 		path: "/",
 	})
-
-	document.cookie = setCookie
-	setUser({ id: data.Viewer.id, username: data.Viewer.name })
-
+	setUser({ id: sessionId, username: hex(hash32(data.Viewer.name)) })
 	return redirect(
 		searchParams.get("redirect")
-			?? route_user_list({ typelist: "animelist", userName: data.Viewer.name }),
-		{ headers: { "Set-Cookie": setCookie } }
+			?? route_user_list({ typelist: "animelist", userName: data.Viewer.name })
 	)
 }
 
@@ -99,7 +98,7 @@ export default function Login(): ReactNode {
 							type="password"
 							autoComplete="current-password"
 						/>
-						<Outlined.Label htmlFor="token">Token</Outlined.Label>
+						<Outlined.Label htmlFor="token">{m.token()}</Outlined.Label>
 					</Outlined>
 
 					<footer className="flex justify-end gap-2">
@@ -118,11 +117,11 @@ export default function Login(): ReactNode {
 									alt=""
 								/>
 							</ButtonTextIcon>
-							<span>Get token</span>
+							<span>{m.get_token()}</span>
 						</a>
 
 						<button type="submit" className={button({ variant: "filled" })}>
-							Login
+							{m.login()}
 						</button>
 					</footer>
 				</fetcher.Form>

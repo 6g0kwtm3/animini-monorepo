@@ -1,8 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { Markdown, type Options } from "markdown/Markdown"
+import { Markdown, type Options } from "@animedes/markdown/Markdown"
 import { use, type ComponentProps } from "react"
+
 import snapshot1 from "./assets/Markdown/Snapshot1/snapshot"
 import snapshot2 from "./assets/Markdown/Snapshot2/snapshot"
+
+import type { Meta, StoryObj } from "@storybook/react-vite"
 
 const meta = {
 	title: "Example/Markdown",
@@ -53,7 +55,7 @@ function Image(props: ComponentProps<"img">) {
 		void cache.set(src, srcPromise)
 	}
 
-	return <img {...props} src={use(srcPromise)} />
+	return <img alt="" {...props} src={use(srcPromise)} />
 }
 
 const options: Options = {

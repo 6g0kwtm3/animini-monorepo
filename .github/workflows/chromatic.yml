@@ -6,9 +6,6 @@ on:
       - master
       - renovate/**
   pull_request:
-    paths-ignore:
-      - ".claude/**"
-      - "**.md"
   merge_group:
   workflow_dispatch:
 
@@ -18,37 +15,50 @@ env:
   TURBO_CACHE: remote:rw
   TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
 
+permissions: {}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref_name != 'master' && github.ref || github.run_id }}
+  group: ${{ github.workflow_ref }}-${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
+  # jactionlint ignore=concurrency-cancels-release
   cancel-in-progress: true
 
 jobs:
   deploy:
+    timeout-minutes: 10
     name: Deploy storybook
     runs-on: ubuntu-latest
+    environment:
+      url: ${{ steps.chromatic.outputs.storybookUrl }}
+      name: ${{ github.ref_name != github.event.repository.default_branch && 'storybook-preview' || 'storybook-production' }}
 
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
           fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline
 
       - name: Build packages
-        run: pnpm exec turbo --filter=@anitrove/storybook^... build
+        run: pnpm exec turbo --filter=@animedes/storybook^... build
 
       - name: Publish to Chromatic
-        uses: chromaui/action@84e0c70520cf012d7cbcd0d9677b4240f893e25e # latest
+        id: chromatic
+        uses: chromaui/action@be7717762c5efa8c59c1e51b7ee173ae9968aa73 # latest
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           zip: true
