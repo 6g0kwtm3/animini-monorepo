@@ -1,6 +1,5 @@
-import React from "react"
-
 import PropTypes from "prop-types"
+import React from "react"
 
 import { Button } from "./Button"
 import "./header.css"
@@ -11,10 +10,10 @@ export const Header = ({
 	onLogout,
 	onCreateAccount,
 }: {
-	user: { name: string } | undefined
+	onCreateAccount: () => void
 	onLogin: () => void
 	onLogout: () => void
-	onCreateAccount: () => void
+	user: undefined | { name: string }
 }) => (
 	<header>
 		<div className="storybook-header">

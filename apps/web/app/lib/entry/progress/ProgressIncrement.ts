@@ -1,11 +1,11 @@
 import { type } from "arktype"
 import ReactRelay from "react-relay"
+import { client_get_client } from "~/lib/client"
+
 import type {
 	ProgressIncrementMutation,
 	ProgressIncrementMutation$data,
 } from "~/gql/ProgressIncrementMutation.graphql"
-import { client_get_client } from "~/lib/client"
-import { invariant } from "~/lib/invariant"
 const { graphql } = ReactRelay
 
 const IncrementFormData = type({
@@ -17,20 +17,21 @@ export const increment = async (
 ): Promise<{
 	SaveMediaListEntry: ProgressIncrementMutation$data["SaveMediaListEntry"]
 }> => {
-	const formData = invariant(IncrementFormData(Object.fromEntries(form)))
+	const formData = IncrementFormData.assert(Object.fromEntries(form))
 
 	const client = client_get_client()
 
 	const data = await client.mutation<ProgressIncrementMutation>({
 		mutation: graphql`
-			mutation ProgressIncrementMutation($entryId: Int!, $progress: Int) {
-				SaveMediaListEntry(id: $entryId, progress: $progress) {
+			mutation ProgressIncrementMutation($id: Int!, $progress: Int)
+			@raw_response_type {
+				SaveMediaListEntry(id: $id, progress: $progress) {
 					id
 					progress
 				}
 			}
 		`,
-		variables: { entryId: formData.id, progress: formData.progress },
+		variables: { id: formData.id, progress: formData.progress },
 	})
 
 	if (!data.SaveMediaListEntry) {

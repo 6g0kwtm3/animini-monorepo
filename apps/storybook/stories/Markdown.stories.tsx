@@ -1,5 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react"
-import { Markdown } from "markdown"
+import { Markdown, type Options } from "@animedes/markdown/Markdown"
+import { use, type ComponentProps } from "react"
+
+import snapshot1 from "./assets/Markdown/Snapshot1/snapshot"
+import snapshot2 from "./assets/Markdown/Snapshot2/snapshot"
+
+import type { Meta, StoryObj } from "@storybook/react-vite"
 
 const meta = {
 	title: "Example/Markdown",
@@ -14,16 +19,64 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-import XftsFdrX from "./assets/Markdown/20250314-113745.jpg?url"
-import Kjd0TsjM from "./assets/Markdown/20250314-113816.jpg?url"
-import _83dPcrj from "./assets/Markdown/20250314-113823.jpg?url"
-import ddogfpf from "./assets/Markdown/ddogfpf-a0157bbf-e826-4338-9cb9-1e992b5012d1.png?url"
-import I4JYvuE from "./assets/Markdown/I4JYvuE.jpg?url"
-import megumin from "./assets/Markdown/megumin-emilia-and-takahashi-rie-re-zero-kara-hajimeru-isekai-seikatsu-drawn-by-s-hdru2332-886235400.png?url"
-import ren from "./assets/Markdown/rem-minase-inori-and-beta-re-zero-kara-hajimeru-isekai-seikatsu-and-1-more-drawn-by-mibry-phrysm-fb0.jpg?url"
+function convert(src: string) {
+	return new Promise<string>((resolve, reject) => {
+		const img = new globalThis.Image()
+		img.onerror = () => {
+			reject(new Error("Failed to load image"))
+		}
+		img.onload = () => {
+			const canvas = document.createElement("canvas")
 
-const snapshot = `~~~img500(${I4JYvuE})~~~ # ~~~__<a>Fanart(s) of the Day__</a>~~~ ~~~Direct link is added in the <a>__Fanart(s)</a>__~~~ ~~~Img500(${I4JYvuE})~~~ ~~~[ img500(${XftsFdrX}) ](https://twitter.com/watano__yuki/status/1878371667992363484?t=obf4jTxI3-3bAtK4_JoQ1g&s=19) [ img500(${ren}) ](https://www.pixiv.net/artworks/127705403) [ img500(${megumin}) ](https://www.pixiv.net/artworks/117607300) [ img500(${Kjd0TsjM}) ](https://twitter.com/nycnouu/status/1480789618324738049?t=lY_mTe-HUpDczESLooc1Mg&s=19) [ img500(${_83dPcrj}) ](https://twitter.com/d4wnselette/status/1855122534104015274?t=lDj0hU-S1YLW7fW-HVXTlw&s=19) [ img500(${ddogfpf}) ](https://www.deviantart.com/life-fiber-change/art/Mid-Tf-Chitty-Chitty-Yang-Yang-Ryuko-To-Yang-827137923) https://anilist.co/anime/21355/ReZERO-Starting-Life-in-Another-World/ https://anilist.co/anime/150672/Oshi-No-Ko/ https://anilist.co/anime/130298/The-Eminence-in-Shadow/ https://anilist.co/anime/21202/KONOSUBA-Gods-blessing-on-this-wonderful-world/ https://anilist.co/anime/154765/Genshin/ https://anilist.co/anime/10087/FateZero/ https://anilist.co/anime/16592/Danganronpa-The-Animation/ https://anilist.co/anime/1565/Pokmon-the-Series-Diamond-and-Pearl/ https://anilist.co/anime/146668/RWBY-Ice-Queendom/ https://anilist.co/anime/18679/Kill-la-Kill/~~~ img500(${I4JYvuE})`
+			const ctx = canvas.getContext("2d")
+			if (!ctx) {
+				reject(new Error("Failed to get canvas context"))
+				return
+			}
+			canvas.width = img.width
+			canvas.height = img.height
+			ctx.drawImage(img, 0, 0)
+
+			resolve(canvas.toDataURL("image/png", 1))
+			URL.revokeObjectURL(img.src)
+		}
+		img.src = src
+	})
+}
+
+const cache = new Map<string, Promise<string>>()
+
+function Image(props: ComponentProps<"img">) {
+	const src = props.src
+	if (!src) return null
+	let srcPromise = cache.get(src)
+	if (srcPromise === undefined) {
+		srcPromise = convert(src)
+		void cache.set(src, srcPromise)
+	}
+
+	return <img alt="" {...props} src={use(srcPromise)} />
+}
+
+const options: Options = {
+	replace: {
+		img(props) {
+			return <Image {...props}></Image>
+		},
+	},
+}
 
 export const Snapshot = {
-	args: { children: snapshot, options: { replace: {} } },
+	args: { children: snapshot1, options },
+} satisfies Story
+
+export const Snapshot2 = {
+	args: { children: snapshot2, options },
+	decorators: [
+		(Story) => (
+			<div id="899905726">
+				<Story></Story>
+			</div>
+		),
+	],
 } satisfies Story

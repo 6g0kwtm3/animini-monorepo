@@ -1,17 +1,15 @@
+import { numberToString } from "@animedes/components/numberToString"
+import * as Predicate from "@animedes/components/Predicate"
+import { list, navigation, searchView } from "@animedes/components/tailwind"
+import { utilities } from "@animedes/design"
+import colors from "@animedes/design/colors"
+import fonts, { letterSpacing, pxToRem } from "@animedes/design/fonts"
 import typography from "@tailwindcss/typography"
-import type { Config } from "tailwindcss"
 import plugin from "tailwindcss/plugin"
-import { layout } from "./app/lib/layout"
-import { navigation } from "./app/lib/navigation"
-import { list } from "./app/lib/list"
-import { numberToString } from "./app/lib/numberToString"
-import * as Predicate from "./app/lib/Predicate"
-import { searchView } from "./app/lib/searchView"
-import colors from "./colors.json"
-import fontSize from "./tailwind.config.fonts"
-export const config = {
-	content: ["app/**/*.{ts,tsx}"],
 
+import type { Config } from "tailwindcss"
+
+export const config = {
 	theme: {
 		screens: { sm: "600px", md: "840px", lg: "1200px", xl: "1600px" },
 		borderRadius: {
@@ -28,11 +26,23 @@ export const config = {
 		state: {
 			none: "0",
 			hover: "8%",
-			focus: "12%",
-			pressed: "12%",
+			focus: "10%",
+			pressed: "10%",
 			dragged: "16%",
 		},
-		fontSize,
+		fontSize: Object.fromEntries(
+			Object.entries(fonts).map(([key, value]) => [
+				key,
+				[
+					pxToRem(value.fontSize),
+					{
+						fontWeight: value.fontWeight,
+						letterSpacing: letterSpacing(value),
+						lineHeight: value.lineHeight / value.fontSize,
+					},
+				],
+			])
+		),
 		colors: Object.assign(
 			Object.fromEntries(
 				Object.keys(colors.dark).map((key) => {
@@ -42,30 +52,20 @@ export const config = {
 			{ transparent: "transparent" }
 		),
 		transitionTimingFunction: {
-			emphasized: "cubic-bezier(0.2, 0.0, 0, 1.0)",
-			"emphasized-decelerate": "cubic-bezier(0.05, 0.7, 0.1, 1.0)",
-			"emphasized-accelerate": "cubic-bezier(0.3, 0.0, 0.8, 0.15)",
-			standard: "cubic-bezier(0.2, 0.0, 0, 1.0)",
-			"standard-decelerate": "cubic-bezier(0, 0, 0, 1)",
-			"standard-accelerate": "cubic-bezier(0.3, 0.0, 1, 1)",
+			spatial: {
+				fast: "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+				DEFAULT: "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
+				slow: "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+			},
+			effects: {
+				fast: "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
+				DEFAULT: "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
+				slow: "cubic-bezier(0.34, 0.88, 0.34, 1.00)",
+			},
 		},
 		transitionDuration: {
-			sm: "50ms",
-			"2sm": "100ms",
-			"3sm": "150ms",
-			"4sm": "200ms",
-			md: "250ms",
-			"2md": "300ms",
-			"3md": "350ms",
-			"4md": "400ms",
-			lg: "450ms",
-			"2lg": "500ms",
-			"3lg": "550ms",
-			"4lg": "600ms",
-			xl: "700ms",
-			"2xl": "700ms",
-			"3xl": "800ms",
-			"4xl": "1000ms",
+			spatial: { fast: "350ms", DEFAULT: "500ms", slow: "650ms" },
+			effects: { fast: "150ms", DEFAULT: "200ms", slow: "300ms" },
 		},
 		extend: {
 			animation: {
@@ -92,13 +92,13 @@ export const config = {
 
 			ctx.matchUtilities(
 				{
-					state: (opacity: string | number) => {
+					state: (opacity: number | string) => {
 						const stateColor = `color-mix(in oklab, currentColor, transparent ${numberToString(
 							100
 								- Number(
 									Predicate.isString(opacity)
 										? opacity.replace("%", "")
-										: Number(opacity) * 100
+										: opacity * 100
 								)
 						)}%)`
 
@@ -168,18 +168,7 @@ export const config = {
 			)
 
 			ctx.matchUtilities(
-				{
-					contrast: (value) => {
-						return Object.fromEntries(
-							Object.keys(colors.dark).flatMap((key) => {
-								return [
-									[`--${key}-light`, `var(--${key}-light-${value})`],
-									[`--${key}-dark`, `var(--${key}-dark-${value})`],
-								]
-							})
-						)
-					},
-				},
+				{ contrast: utilities.contrast },
 				{
 					type: ["any"],
 					values: { high: "high", medium: "medium", standard: "standard" },
@@ -187,22 +176,14 @@ export const config = {
 			)
 
 			ctx.matchUtilities(
-				{
-					theme: (value) => {
-						return Object.fromEntries(
-							Object.keys(colors.dark).map((key) => {
-								return [`--${key}`, `var(--${key}-${value})`]
-							})
-						)
-					},
-				},
+				{ theme: utilities.theme },
 				{ type: ["any"], values: { dark: "dark", light: "light" } }
 			)
 
 			ctx.addComponents({ ".i-inline": { "vertical-align": "-11.5%" } })
 		}),
 		searchView,
-		layout,
+
 		navigation,
 		list,
 	],

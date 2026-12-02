@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@animedes/eslint-plugin-relay",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
+	},
+	"dependencies": {
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
+	},
+	"peerDependencies": {
+		"@eslint/core": "*",
+		"@graphql-eslint/eslint-plugin": "catalog:",
+		"eslint": "catalog:",
+		"graphql": "catalog:"
+	},
+	"devDependencies": {
+		"@graphql-eslint/eslint-plugin": "catalog:",
+		"@types/estree": "catalog:",
+		"@types/node": "catalog:",
+		"@typescript-eslint/parser": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"eslint-vitest-rule-tester": "catalog:",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"vitest": "catalog:"
+	}
+}

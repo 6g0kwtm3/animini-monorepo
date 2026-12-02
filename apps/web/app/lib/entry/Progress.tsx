@@ -1,39 +1,50 @@
-import type { ReactNode } from "react"
+import { Button, ButtonIcon, Icon } from "@animedes/components/Button"
+import {
+	Menu,
+	MenuItemLeadingIcon,
+	MenuList,
+	MenuListItem,
+	MenuTrigger,
+} from "@animedes/components/Menu"
+import { numberToString } from "@animedes/components/numberToString"
+import * as Predicate from "@animedes/components/Predicate"
+import {
+	TooltipPlain,
+	TooltipPlainContainer,
+	TooltipPlainTrigger,
+} from "@animedes/components/Tooltip"
+import { CompositeItem } from "@ariakit/react"
 import ReactRelay from "react-relay"
 import {
 	Form,
 	useActionData,
 	useNavigation,
 	useParams,
-	useRouteLoaderData,
 	useSearchParams,
 } from "react-router"
-import * as Predicate from "~/lib/Predicate"
-
-import type { clientLoader as rootLoader } from "~/root"
-import type { clientAction as selectedAction } from "~/routes/UserListSelected/route"
+import { m } from "~/paraglide/messages"
 import MaterialSymbolsAdd from "~icons/material-symbols/add"
 import MaterialSymbolsFavorite from "~icons/material-symbols/favorite"
 import MaterialSymbolsForward from "~icons/material-symbols/forward"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsPlaylistAdd from "~icons/material-symbols/playlist-add"
-import { M3 } from "../components"
+
 import { useFragment } from "../Network"
 
+import type { ReactNode } from "react"
 import type { Progress_entry$key } from "~/gql/Progress_entry.graphql"
 import type { ProgressIncrement_entry$key } from "~/gql/ProgressIncrement_entry.graphql"
+import type { ProgressIncrement_query$key } from "~/gql/ProgressIncrement_query.graphql"
 import type { MediaListStatus } from "~/gql/routeUserSetStatusMutation.graphql"
-import { numberToString } from "~/lib/numberToString"
+import type { clientAction as selectedAction } from "~/routes/UserListSelected/route"
 const { graphql } = ReactRelay
 
 const ProgressIncrement_entry = graphql`
-	fragment ProgressIncrement_entry on MediaList {
+	fragment ProgressIncrement_entry on MediaList @throwOnFieldError {
 		id
 		progress
-		...Progress_entry
 		media @required(action: LOG) {
 			avalible
-			type
 			id
 			episodes
 			chapters
@@ -41,14 +52,22 @@ const ProgressIncrement_entry = graphql`
 				userPreferred @required(action: LOG)
 			}
 		}
+		...Progress_entry @alias
+	}
+`
+
+const ProgressIncrement_query = graphql`
+	fragment ProgressIncrement_query on Query @throwOnFieldError {
+		Viewer: userFromToken
 	}
 `
 
 export function ProgressIncrement(props: {
 	entry: ProgressIncrement_entry$key
+	query: ProgressIncrement_query$key
 }): ReactNode {
 	const entry = useFragment(ProgressIncrement_entry, props.entry)
-	const data = useRouteLoaderData<typeof rootLoader>("root")
+	const data = useFragment(ProgressIncrement_query, props.query)
 	const params = useParams()
 	const actionData = useActionData<typeof selectedAction>()
 	const navigation = useNavigation()
@@ -64,31 +83,38 @@ export function ProgressIncrement(props: {
 	}
 
 	const progress =
-		(Number(optimisticEntry.id) === entry.id
+		(Number(optimisticEntry.id) === Number(entry.id)
 			? Number(optimisticEntry.progress)
 			: entry.progress) ?? 0
 
-	search.set("sheet", numberToString(entry.id))
+	search.set("sheet", entry.id)
 
 	const episodes = entry.media.episodes ?? entry.media.chapters
 
 	return (
 		<div className="flex justify-end">
-			{Predicate.isString(data?.Viewer?.name)
+			{Predicate.isString(data.Viewer?.name)
 				&& data.Viewer.name === params.userName && (
-					<Form className="@md:block hidden" method="post">
+					<Form className="hidden @md:block" method="post">
 						<input type="hidden" name="progress" value={progress + 1} />
 						<input type="hidden" name="id" value={entry.id} />
 						<input type="hidden" name="intent" value="increment" />
-						<M3.TooltipPlain>
-							<M3.TooltipPlainTrigger render={<M3.Button type="submit" />}>
-								<Progress entry={entry} />
-								<M3.ButtonIcon>
+						<TooltipPlain>
+							<TooltipPlainTrigger
+								render={
+									<Button
+										type="submit"
+										render={<CompositeItem></CompositeItem>}
+									/>
+								}
+							>
+								<Progress entry={entry.Progress_entry} />
+								<ButtonIcon>
 									<MaterialSymbolsAdd />
-								</M3.ButtonIcon>
-							</M3.TooltipPlainTrigger>
+								</ButtonIcon>
+							</TooltipPlainTrigger>
 							{entry.media.avalible !== episodes && (
-								<M3.TooltipPlainContainer>
+								<TooltipPlainContainer>
 									{!episodes ? (
 										<>some more to release</>
 									) : Predicate.isNumber(entry.media.avalible) ? (
@@ -96,34 +122,37 @@ export function ProgressIncrement(props: {
 									) : (
 										<>more to release</>
 									)}
-								</M3.TooltipPlainContainer>
+								</TooltipPlainContainer>
 							)}
-						</M3.TooltipPlain>
+						</TooltipPlain>
 					</Form>
 				)}
-			<M3.Menu>
-				<M3.Icon title="Show more options" tooltip render={<M3.MenuTrigger />}>
+			<Menu>
+				<Icon
+					label={{ kind: "html-title", value: m.show_more_options() }}
+					render={<MenuTrigger render={<CompositeItem />} />}
+				>
 					<MaterialSymbolsMoreHoriz />
-				</M3.Icon>
-				<M3.MenuList>
+				</Icon>
+				<MenuList>
 					{/* <form action="">
-						<M3.MenuListItem>
-							<M3.MenuItemLeadingIcon>
+						<MenuListItem>
+							<MenuItemLeadingIcon>
 								<MaterialSymbolsPlaylistAdd />
-							</M3.MenuItemLeadingIcon>
+							</MenuItemLeadingIcon>
 							Save
-						</M3.MenuListItem>
+						</MenuListItem>
 					</form> */}
-					<M3.MenuListItem>
-						<M3.MenuItemLeadingIcon />
+					<MenuListItem>
+						<MenuItemLeadingIcon />
 						Edit
-					</M3.MenuListItem>
+					</MenuListItem>
 
 					{(() => {
 						const shareData: ShareData = {
 							title: entry.media.title.userPreferred,
 							text: entry.media.title.userPreferred,
-							url: `https://${location.host}/media/${numberToString(entry.media.id)}`,
+							url: `https://${location.host}/media/${entry.media.id}`,
 						}
 
 						const canShare =
@@ -132,7 +161,7 @@ export function ProgressIncrement(props: {
 
 						return (
 							canShare && (
-								<M3.MenuListItem
+								<MenuListItem
 									render={<button type="button" />}
 									onClick={() => {
 										void (async () => {
@@ -140,36 +169,36 @@ export function ProgressIncrement(props: {
 										})()
 									}}
 								>
-									<M3.MenuItemLeadingIcon>
+									<MenuItemLeadingIcon>
 										<MaterialSymbolsForward />
-									</M3.MenuItemLeadingIcon>
+									</MenuItemLeadingIcon>
 									Share
-								</M3.MenuListItem>
+								</MenuListItem>
 							)
 						)
 					})()}
 
-					<M3.MenuListItem>
-						<M3.MenuItemLeadingIcon>
+					<MenuListItem>
+						<MenuItemLeadingIcon>
 							<MaterialSymbolsFavorite />
-						</M3.MenuItemLeadingIcon>
+						</MenuItemLeadingIcon>
 						Favourite
-					</M3.MenuListItem>
+					</MenuListItem>
 
 					<Form action="" method="post">
 						<input type="hidden" name="intent" value="set_status" />
 						<input type="hidden" name="mediaId" value={entry.media.id} />
 
-						<M3.Menu>
-							<M3.MenuListItem render={<M3.MenuTrigger />}>
-								<M3.MenuItemLeadingIcon>
+						<Menu>
+							<MenuListItem render={<MenuTrigger />}>
+								<MenuItemLeadingIcon>
 									<MaterialSymbolsPlaylistAdd />
-								</M3.MenuItemLeadingIcon>
+								</MenuItemLeadingIcon>
 								Set status
-							</M3.MenuListItem>
+							</MenuListItem>
 
-							<M3.MenuList shift={-9}>
-								<M3.MenuListItem
+							<MenuList shift={-9}>
+								<MenuListItem
 									render={
 										<button
 											type="submit"
@@ -179,8 +208,8 @@ export function ProgressIncrement(props: {
 									}
 								>
 									Completed
-								</M3.MenuListItem>
-								<M3.MenuListItem
+								</MenuListItem>
+								<MenuListItem
 									render={
 										<button
 											type="submit"
@@ -190,8 +219,8 @@ export function ProgressIncrement(props: {
 									}
 								>
 									Paused
-								</M3.MenuListItem>
-								<M3.MenuListItem
+								</MenuListItem>
+								<MenuListItem
 									render={
 										<button
 											type="submit"
@@ -201,17 +230,17 @@ export function ProgressIncrement(props: {
 									}
 								>
 									Dropped
-								</M3.MenuListItem>
-							</M3.MenuList>
-						</M3.Menu>
+								</MenuListItem>
+							</MenuList>
+						</Menu>
 					</Form>
-				</M3.MenuList>
-			</M3.Menu>
+				</MenuList>
+			</Menu>
 		</div>
 	)
 }
 const Progress_entry = graphql`
-	fragment Progress_entry on MediaList {
+	fragment Progress_entry on MediaList @throwOnFieldError {
 		id
 		progress
 		media {
@@ -223,7 +252,7 @@ const Progress_entry = graphql`
 	}
 `
 
-export function Progress(props: { entry: Progress_entry$key }): ReactNode {
+function Progress(props: { entry: Progress_entry$key }): ReactNode {
 	const entry = useFragment(Progress_entry, props.entry)
 
 	const actionData = useActionData<typeof selectedAction>()
@@ -234,14 +263,14 @@ export function Progress(props: { entry: Progress_entry$key }): ReactNode {
 		?? Object.fromEntries(navigation.formData ?? new FormData())
 
 	const progress =
-		(Number(optimisticEntry.id) === entry.id
+		(Number(optimisticEntry.id) === Number(entry.id)
 			? Number(optimisticEntry.progress)
 			: entry.progress) ?? 0
 
 	const episodes = entry.media?.episodes ?? entry.media?.chapters
 
 	return (
-		<span>
+		<span data-testid="progress">
 			{progress}
 			{episodes === progress ? null : Predicate.isNumber(
 					entry.media?.avalible

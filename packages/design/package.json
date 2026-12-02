@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@animedes/design",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": {
+		".": "./src/design.ts",
+		"./theme": "./src/design-theme.ts",
+		"./colors": "./src/design-colors.ts",
+		"./fonts": "./src/design-fonts.ts"
+	},
+	"scripts": {
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
+	},
+	"peerDependencies": {
+		"@eslint/core": "*"
+	},
+	"devDependencies": {
+		"eslint": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"typescript": "catalog:",
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
+	},
+	"dependencies": {
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
+		"csstype": "catalog:"
+	}
+}

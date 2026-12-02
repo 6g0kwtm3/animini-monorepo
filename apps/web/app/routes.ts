@@ -21,8 +21,8 @@ export default prefix(":locale?", [
 				route(":selected?", "./routes/UserListSelected/route.tsx"),
 			]),
 		]),
+		route("*", "./routes/404/route.tsx"),
 	]),
 	route("logout", "./routes/logout/route.tsx"),
-	route("user/:userId/follow", "./routes/UserFollow/route.tsx"),
-	route("user/:userName/info", "./routes/UserInfo/route.ts"),
+	route("follow/:userId", "./routes/UserFollow/route.tsx"),
 ]) satisfies RouteConfig

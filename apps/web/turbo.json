@@ -1,0 +1,21 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"dev": { "with": ["relay-watch"] },
+		"build": {
+			"dependsOn": ["^build", "relay"],
+			"passThroughEnv": ["SENTRY_AUTH_TOKEN"],
+			"env": ["VITE_*"]
+		},
+		"start": { "cache": false, "persistent": true, "dependsOn": ["build"] },
+		"relay-watch": { "cache": false, "persistent": true },
+		"paraglide": {
+			"outputs": ["app/paraglide/**"],
+			"inputs": ["messages/**", "project.inlang/settings.json"]
+		},
+		"router": { "outputs": [".react-router/**"] },
+		"relay": { "outputs": ["app/gql/**"] },
+		"generate-code": { "dependsOn": ["router", "paraglide", "relay"] }
+	}
+}

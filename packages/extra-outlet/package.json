@@ -1,28 +1,24 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "extra-outlet",
+	"name": "@animedes/extra-outlet",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
-		"lint": "eslint --cache . --fix",
-		"oxlint": "oxlint -c ./node_modules/oxlint-config/oxlintrc.json --fix",
-		"check": "tsc --noEmit"
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@types/react": "19.1.2",
-		"react": "19.1.0",
-		"react-router": "7.5.1"
+		"@types/react": "catalog:",
+		"react": "catalog:",
+		"react-router": "catalog:",
+		"@animedes/react-stable": "workspace:"
 	},
-	"dependencies": {},
 	"devDependencies": {
-		"eslint": "9.25.0",
-		"eslint-config": "workspace:*",
-		"eslint-typegen": "2.1.0",
-		"oxlint-config": "workspace:*",
-		"ts-config": "workspace:^",
-		"tsx": "4.19.3"
+		"eslint": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
 	}
 }

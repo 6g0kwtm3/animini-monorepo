@@ -11,8 +11,8 @@ $houdini
 .vercel
 .wrangler
 worker-configuration.d.ts
-/test-results/
-/playwright-report/
+**/test-results/
+**/playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth
@@ -25,4 +25,10 @@ tmp
 *storybook.log
 build-storybook
 storybook-static
-**/eslint-typegen.d.ts
+# stryker temp files
+.stryker-tmp
+reports
+junit-report.xml
+
+# APM dependencies
+apm_modules/

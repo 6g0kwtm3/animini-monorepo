@@ -1,9 +1,5 @@
-import { useFetcher, useRouteLoaderData } from "react-router"
-
-import { ErrorBoundary } from "@sentry/react"
-import type { ReactNode } from "react"
-import { Suspense } from "react"
-import ReactRelay, { useLazyLoadQuery } from "react-relay"
+import { A } from "@animedes/a"
+import { Button } from "@animedes/components/Button"
 import {
 	List,
 	ListItem,
@@ -11,31 +7,30 @@ import {
 	ListItemContent,
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
-} from "~/components/List"
-
-import { route_user } from "~/lib/route"
-
-// console.log(R)
-
+} from "@animedes/components/List"
 import {
 	TooltipDisclosure,
 	TooltipRich,
 	TooltipRichActions,
 	TooltipRichContainer,
 	TooltipRichTrigger,
-} from "~/components/Tooltip"
-
-import { Button } from "~/components/Button"
-import { type clientLoader as rootLoader } from "~/root"
-
-import type { UserLinkCardQuery } from "~/gql/UserLinkCardQuery.graphql"
-import { numberToString } from "~/lib/numberToString"
+} from "@animedes/components/Tooltip"
+import { state } from "@animedes/design"
+import { precompileStyles } from "@animedes/unstyled"
+import { ErrorBoundary } from "@sentry/react-router"
+import { Suspense } from "react"
+// console.log(R)
+import ReactRelay, { useLazyLoadQuery } from "react-relay"
+import { useFetcher } from "react-router"
 import { m } from "~/lib/paraglide"
+import { route_user } from "~/lib/route"
+
 import type { clientAction as userFollowAction } from "../UserFollow/route"
-import { A } from "a"
+import type { ReactNode } from "react"
+import type { UserLinkCardQuery } from "~/gql/UserLinkCardQuery.graphql"
 const { graphql } = ReactRelay
 
-export function UserLink(props: { userName: string; children: ReactNode }) {
+export function UserLink(props: { children: ReactNode; userName: string }) {
 	return (
 		<TooltipRich placement="top">
 			<TooltipRichTrigger
@@ -43,7 +38,9 @@ export function UserLink(props: { userName: string; children: ReactNode }) {
 			>
 				{props.children}
 			</TooltipRichTrigger>
-			<TooltipDisclosure>More about {props.userName}</TooltipDisclosure>
+			<TooltipDisclosure>
+				{m.more_about_user({ userName: props.userName })}
+			</TooltipDisclosure>
 
 			<ErrorBoundary>
 				<Suspense>
@@ -56,10 +53,13 @@ export function UserLink(props: { userName: string; children: ReactNode }) {
 	)
 }
 
-export function UserCard(props: { userName: string }) {
+function UserCard(props: { userName: string }) {
 	const data = useLazyLoadQuery<UserLinkCardQuery>(
 		graphql`
-			query UserLinkCardQuery($userName: String!) {
+			query UserLinkCardQuery($userName: String!)
+			@raw_response_type
+			@throwOnFieldError {
+				Viewer: userFromToken
 				User(name: $userName) {
 					id
 					avatar {
@@ -74,7 +74,6 @@ export function UserCard(props: { userName: string }) {
 		{ userName: props.userName }
 	)
 
-	const rootData = useRouteLoaderData<typeof rootLoader>("root")
 	const follow = useFetcher<typeof userFollowAction>({
 		key: `${props.userName}-follow`,
 	})
@@ -83,10 +82,10 @@ export function UserCard(props: { userName: string }) {
 		data.User && (
 			<>
 				<div className="-mx-4 -my-2">
-					<List className="">
-						<ListItem className="hover:state-none">
+					<List>
+						<ListItem first last style={precompileStyles({ ...state("none") })}>
 							<ListItemAvatar>
-								{data.User.avatar?.large && (
+								{data.User.avatar?.large ? (
 									<img
 										src={data.User.avatar.large}
 										className="bg-(image:--bg) bg-cover bg-center object-cover object-center"
@@ -94,7 +93,7 @@ export function UserCard(props: { userName: string }) {
 										loading="lazy"
 										alt=""
 									/>
-								)}
+								) : null}
 							</ListItemAvatar>
 							<ListItemContent>
 								<ListItemTitle>{props.userName}</ListItemTitle>
@@ -107,34 +106,30 @@ export function UserCard(props: { userName: string }) {
 				</div>
 
 				<TooltipRichActions>
-					{rootData?.Viewer?.name
-						&& rootData.Viewer.name !== props.userName && (
-							<follow.Form
-								method="post"
-								action={`/user/${numberToString(data.User.id)}/follow`}
-							>
-								<input
-									type="hidden"
-									name="isFollowing"
-									value={
-										(follow.formData?.get("isFollowing")
-										?? follow.data?.ToggleFollow.isFollowing
-										?? data.User.isFollowing)
-											? ""
-											: "true"
-									}
-									id=""
-								/>
-
-								<Button type="submit" aria-disabled={!data.User.id}>
-									{(follow.formData?.get("isFollowing")
+					{data.Viewer?.name && data.Viewer.name !== props.userName ? (
+						<follow.Form method="post" action={`/follow/${data.User.id}`}>
+							<input
+								type="hidden"
+								name="isFollowing"
+								value={
+									(follow.formData?.get("isFollowing")
 									?? follow.data?.ToggleFollow.isFollowing
 									?? data.User.isFollowing)
-										? m.unfollow_button()
-										: m.follow_button()}
-								</Button>
-							</follow.Form>
-						)}
+										? ""
+										: "true"
+								}
+								id=""
+							/>
+
+							<Button type="submit" aria-disabled={!data.User.id}>
+								{(follow.formData?.get("isFollowing")
+								?? follow.data?.ToggleFollow.isFollowing
+								?? data.User.isFollowing)
+									? m.unfollow_button()
+									: m.follow_button()}
+							</Button>
+						</follow.Form>
+					) : null}
 				</TooltipRichActions>
 				{/* <TooltipRichSubhead>{props.children}</TooltipRichSubhead>
 			<TooltipRichSupportingText>{props.children}</TooltipRichSupportingText> */}

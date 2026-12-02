@@ -1,16 +1,43 @@
 {
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"vitest": {
+		"entry": ["**/*.@(spec|test|setup|bench|test-d).?(c|m)[jt]s?(x)"]
+	},
 	"workspaces": {
+		".": {
+			"ignoreDependencies": [
+				"@animedes/react-stable",
+				"@playwright/test",
+				"@animedes/oxlint-config"
+			],
+			"ignoreBinaries": ["jactionlint"]
+		},
 		"apps/storybook": { "entry": ["env.ts", ".storybook/modes.ts"] },
 		"apps/web": {
-			"paths": { "~icons/*": ["node_modules/unplugin-icons/types/react.d.ts"] },
+			"paths": {
+				"~icons/*": ["../../node_modules/unplugin-icons/types/react.d.ts"]
+			},
 			"playwright": { "entry": ["**/*.@(spec|test|setup).?(c|m)[jt]s?(x)"] },
-			"ignore": "app/lib/dialog.tsx",
-			"entry": [
-				"env.ts",
-				"app/lib/urql.ts",
-				"app/paraglide/**",
-				"app/gql/**"
+			"ignore": ["app/lib/dialog.tsx"],
+			"entry": ["env.ts", "app/lib/urql.ts", "app/paraglide/**", "app/gql/**"],
+			"ignoreDependencies": [
+				"@iconify-json/material-symbols",
+				"@svgr/plugin-jsx"
 			]
-		}
+		},
+		"packages/components": {
+			"paths": {
+				"~icons/*": ["../../node_modules/unplugin-icons/types/react.d.ts"]
+			},
+			"ignore": [
+				"src/Chip.tsx",
+				"src/Dialog.tsx",
+				"src/Rating.tsx",
+				"src/Select.tsx",
+				"src/SelectOption.tsx",
+				"src/Sheet.tsx"
+			]
+		},
+		"packages/m3-react": { "ignoreDependencies": ["@animedes/m3-core"] }
 	}
 }

@@ -3,9 +3,10 @@ name: Test
 on:
   push:
     branches:
-      - master
+      - renovate/**
   pull_request:
   merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,132 +15,171 @@ env:
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_CACHE: remote:rw
-  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+
+concurrency:
+  group: ${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy-sentry:
-    name: Deploy Sentry
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: package.json
-          cache: "pnpm"
-
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm exec turbo web#build
-
-      - name: Create Sentry release
-        uses: getsentry/action-release@v3
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-        with:
-          environment: production
-          sourcemaps: apps/web/build
-  # test:
-  #   name: Test E2E
-  #   runs-on: ubuntu-latest
-  #   container:
-  #     image: mcr.microsoft.com/playwright:v1.45.3-jammy
-  #   steps:
-  #     - uses: actions/checkout@v3
-  #   - name: Install pnpm
-  #   uses: pnpm/action-setup@v4
-
-  # - name: Use Node.js
-  #   uses: actions/setup-node@v4
-  #   with:
-  #     node-version-file: package.json
-  #     cache: "pnpm"
-
-  #     - name: Install dependencies 📦
-  #       run: pnpm install --frozen-lockfile
-
-  #     - name: Await CF Pages
-  #       uses: WalshyDev/cf-pages-await@v1
-  #       id: cf-pages
-  #       with:
-  #         apiToken: ${{ secrets.CF_API_TOKEN  }}
-  #         accountId: "e9b0348e83d33e46fbb82c3271317d70"
-  #         project: "animini-pwa"
-
-  #     - name: Test E2E
-  #       run: pnpm run test
-  #       env:
-  #         ANILIST_TEST_TOKEN: ${{ secrets.ANILIST_TEST_TOKEN }}
-  #         BASE_URL: ${{ steps.cf-pages.outputs.url }}
-  #         HOME: /root
+  relay-typecheck:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-typecheck
+      os: linux
 
   typecheck:
-    runs-on: ubuntu-latest
+    needs: relay-typecheck
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Typecheck
         run: pnpm -w check
 
+  relay-knip:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-knip
+      os: linux
+
   knip:
-    runs-on: ubuntu-latest
+    needs: relay-knip
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-knip.outputs.runner }}
 
     name: Knip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile
-        
+        run: pnpm install --frozen-lockfile --prefer-offline
+
       - name: Relay
-        run: pnpm exec turbo relay
+        run: pnpm exec turbo generate-code
 
       - name: Knip
-        run: pnpm -w knip
+        run: pnpm exec turbo knip
+
+  relay-boundaries:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-boundaries
+      os: linux
+
   boundaries:
-    runs-on: ubuntu-latest
+    needs: relay-boundaries
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-boundaries.outputs.runner }}
 
     name: Boundaries
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: "pnpm"
+          package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Boundaries
         run: pnpm -w boundaries
+
+  relay-actionlint:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-actionlint
+      os: linux
+
+  actionlint:
+    needs: relay-actionlint
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
+
+    name: Lint actions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
+
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Lint actions
+        run: pnpm exec turbo actionlint
+
+  relay-test:
+    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    permissions: {}
+    with:
+      groundbox: groundbox-auto-test
+      os: linux
+
+  test:
+    needs: relay-test
+    timeout-minutes: 10
+    runs-on: ${{ needs.relay-test.outputs.runner }}
+    name: Test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Test
+        run: pnpm exec turbo test

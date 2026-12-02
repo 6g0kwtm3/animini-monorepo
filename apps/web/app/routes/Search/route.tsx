@@ -1,14 +1,14 @@
-import type { ReactNode } from "react"
-import { type ClientLoaderFunctionArgs } from "react-router"
-
+import { Card } from "@animedes/components/Card"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { List } from "@animedes/components/List"
 import ReactRelay from "react-relay"
-import { Card } from "~/components/Card"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { List } from "~/components/List"
-import type { routeNavSearchQuery } from "~/gql/routeNavSearchQuery.graphql"
+import { type ClientLoaderFunctionArgs } from "react-router"
 import { client_get_client } from "~/lib/client"
-import { useRawLoaderData } from "~/lib/data"
 import { SearchItem } from "~/lib/search/SearchItem"
+
+import type { Route } from "./+types/route"
+import type { ReactNode } from "react"
+import type { routeNavSearchQuery } from "~/gql/routeNavSearchQuery.graphql"
 const { graphql } = ReactRelay
 
 export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
@@ -20,11 +20,11 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
 			query routeNavSearchQuery(
 				$q: String
 				$sort: [MediaSort] = [POPULARITY_DESC, SCORE_DESC]
-			) {
+			) @raw_response_type @throwOnFieldError {
 				page: Page(perPage: 10) {
 					media(search: $q, sort: $sort) {
 						id
-						...SearchItem_media
+						...SearchItem_media @alias
 					}
 				}
 			}
@@ -34,8 +34,8 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
 	return data
 }
 
-export default function Page(): ReactNode {
-	const data = useRawLoaderData<typeof clientLoader>()
+export default function Page({ loaderData }: Route.ComponentProps): ReactNode {
+	const data = loaderData
 
 	return (
 		<LayoutBody>
@@ -45,11 +45,13 @@ export default function Page(): ReactNode {
 						<List>
 							{data?.page?.media
 								?.filter((el) => el != null)
-								.map((media) => (
+								.map((media, i, arr) => (
 									<SearchItem
-										media={media}
+										media={media.SearchItem_media}
 										key={media.id}
 										data-key={media.id}
+										first={i === 0}
+										last={i === arr.length - 1}
 									/>
 								))}
 						</List>

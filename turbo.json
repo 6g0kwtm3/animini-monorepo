@@ -1,42 +1,68 @@
 {
 	"$schema": "https://turbo.build/schema.json",
-	"ui": "tui",
-	"envMode": "strict",
+	"envMode": "loose",
+	"globalPassThroughEnv": [
+		"DEV",
+		"CF_PAGES_BRANCH",
+		"NODE_ENV",
+		"CI",
+		"BASE_URL",
+		"PLAYWRIGHT_BROWSERS_PATH",
+		"GITHUB_REF",
+		"GITHUB_REPOSITORY",
+		"GITHUB_ACTION",
+		// electron:
+		"HONO_PORT",
+		"ELECTRON_TEST_SERVER_URL",
+		"ELECTRON_DISABLE_SANDBOX",
+		"DISPLAY"
+	],
+	"globalDependencies": [
+		"!.github/**",
+		"!.claude/**",
+		"!.agents/**",
+		"!docs/**",
+		"!.vscode/**",
+		".github/workflows/**"
+	],
+	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
+		"//#actionlint": { "inputs": [".github/**"] },
+		"generate-code": {},
 		"dev": { "cache": false, "persistent": true },
 		"build": {
-			"dependsOn": ["^build", "relay", "dts"],
-			"outputs": ["dist/**", "storybook-static/**"],
-			"passThroughEnv": ["SENTRY_AUTH_TOKEN"]
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**", "storybook-static/**"]
 		},
-		"dts": { "outputs": ["tmp/**"] },
-		"router": { "outputs": [".react-router/**"] },
-		"relay": { "outputs": ["app/gql/**"] },
-		"relay-watch": { "cache": false, "persistent": true },
-		"paraglide": {
-			"outputs": ["app/paraglide/**"],
-			"inputs": ["messages/**", "project.inlang/settings.json"]
-		},
+		"deploy": { "dependsOn": ["build"], "cache": false, "env": ["WRANGLER_*"] },
 		"transit": { "dependsOn": ["^transit"] },
-		"check": {
+		"check": { "dependsOn": ["transit", "generate-code"] },
+		"//#oxlint": {
 			"dependsOn": [
-				"^dts",
-				"transit",
-				"router",
-				"paraglide",
-				"relay",
-				"eslint-typegen"
-			]
+				"@animedes/web#relay",
+				"@animedes/web#router",
+				"@animedes/web#paraglide"
+			],
+			"cache": false
 		},
-		"eslint-typegen": {
-			"inputs": ["eslint.config.ts"],
-			"outputs": ["eslint-typegen.d.ts"]
+		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
+		"//#lint": { "cache": false },
+		"test-e2e": {
+			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
 		},
-		"oxlint": {},
-		"lint": {
-			"dependsOn": ["^dts", "transit", "router", "paraglide", "relay"]
-		},
-		"//#format": {},
-		"//#knip": {}
+		"//#test": { "outputs": ["junit-report.xml"] },
+		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },
+		"//#format": { "cache": false },
+		"//#knip": {},
+		"//#stryker": {
+			"passThroughEnv": ["STRYKER_DASHBOARD_API_KEY"],
+			"cache": false
+		}
+	},
+	"futureFlags": {
+		"affectedUsingTaskInputs": true,
+		"githubActionsRemoteBaseRefFallback": true,
+		"watchUsingTaskInputs": true,
+		"filterUsingTasks": true
 	}
 }

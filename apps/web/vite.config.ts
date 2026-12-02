@@ -1,59 +1,91 @@
 import { paraglideVitePlugin as paraglide } from "@inlang/paraglide-js"
 import { reactRouter } from "@react-router/dev/vite"
-import { sentryVitePlugin as sentry } from "@sentry/vite-plugin"
+import { sentryReactRouter as sentry } from "@sentry/react-router/vite"
 import tailwindcss from "@tailwindcss/vite"
-import { tvTransformer } from "tailwind-variants/transformer"
+import path from "path"
+import webpackStatsPlugin from "rollup-plugin-webpack-stats"
 import icons from "unplugin-icons/vite"
-import { defineConfig, type PluginOption } from "vite"
+import macros from "unplugin-macros/vite"
+import relay from "unplugin-relay/vite"
+import { defineConfig, type Plugin } from "vite"
+import babel from "vite-plugin-babel"
 import inspect from "vite-plugin-inspect"
-import oxlint from "vite-plugin-oxlint"
-import relay from "vite-plugin-relay"
-import tsconfigPaths from "vite-tsconfig-paths"
-import tailwindConfig from "./tailwind.config"
 
-export default defineConfig({
-	plugins: [
-		inspect(),
-		oxlint({ configFile: "./node_modules/oxlint-config/oxlintrc.json" }),
-		tvTransform(),
-		tailwindcss(),
+import relayConfig from "./relay.config.json" with { type: "json" }
 
-		paraglide({ project: "./project.inlang", outdir: "./app/paraglide" }),
-
-		reactRouter(),
-
-		tsconfigPaths(),
-		icons({
-			compiler: "jsx",
-			jsx: "react",
-			iconCustomizer(_collection, _icon, props) {
-				props.width = "1em"
-				props.height = "1em"
-			},
-		}),
-		relay,
-		sentry({
-			org: "animini",
-			project: "javascript-react",
-			authToken: process.env.SENTRY_AUTH_TOKEN,
-		}),
-	],
-	server: { port: 3000 },
-	build: { sourcemap: true },
-	envPrefix: ["VITE_", "CF_", "NODE_"],
-})
-
-function tvTransform(): PluginOption {
+const fixRelayImportTypeSyntax = (): Plugin => {
 	return {
-		enforce: "pre",
-		name: "tv-transformer",
-		transform(src, id) {
-			if (/\.[jt]sx?$/.test(id)) {
-				return {
-					code: tvTransformer(src, Object.keys(tailwindConfig.theme.screens)),
-					map: null,
-				}
+		name: "fix-relay-import-type-syntax",
+		transform(code, id) {
+			if (id.endsWith(".graphql.ts")) {
+				code = code.replace(
+					`import { FeatureFlags } from "../lib/resolvers/FeatureFlags"`,
+					``
+				)
+				return { code, map: null }
 			}
 		},
 	}
 }
+
+export default defineConfig((config) => {
+	if (relayConfig.language !== "typescript") {
+		throw new Error(`relayConfig.language !== "typescript"`)
+	}
+	return {
+		plugins: [
+			fixRelayImportTypeSyntax(),
+			webpackStatsPlugin(),
+			inspect(),
+			macros(),
+			tailwindcss(),
+			babel({
+				include: [
+					"./app/**/*.tsx",
+					"./node_modules/@animedes/components/src/**/*.tsx",
+				],
+				exclude: [/~icons/],
+			}),
+			paraglide({ project: "./project.inlang", outdir: "./app/paraglide" }),
+
+			reactRouter(),
+
+			icons({
+				compiler: "jsx",
+				jsx: "react",
+				iconCustomizer(_collection, _icon, props) {
+					props.width = "1em"
+					props.height = "1em"
+				},
+			}),
+			relay({
+				language: relayConfig.language,
+				eagerEsModules: relayConfig.eagerEsModules,
+				artifactDirectory: path.resolve(relayConfig.artifactDirectory),
+			}),
+			sentry(
+				{
+					org: "animini",
+					project: "javascript-react",
+					authToken: process.env.SENTRY_AUTH_TOKEN,
+					reactComponentAnnotation: { enabled: true },
+				},
+				config
+			),
+		],
+		preview: { port: 3000, strictPort: true },
+		server: { port: 3000, strictPort: true },
+		build: {
+			sourcemap: true,
+			rolldownOptions: {
+				output: {
+					assetFileNames: "assets/[name].[hash][extname]",
+					chunkFileNames: "assets/[name].[hash].js",
+					entryFileNames: "assets/[name].[hash].js",
+				},
+			},
+		},
+		resolve: { tsconfigPaths: true },
+		envPrefix: ["VITE_", "CF_", "NODE_"],
+	}
+})
