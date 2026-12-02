@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "@anitrove/design",
+	"name": "@animedes/design",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -11,24 +11,21 @@
 		"./fonts": "./src/design-fonts.ts"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
-		"@anitrove/unstyled": "workspace:*",
 		"@eslint/core": "*"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:",
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 		"typescript": "catalog:",
-		"utilities": "workspace:*"
+		"@animedes/utilities": "workspace:@animedes/utilities@*"
 	},
 	"dependencies": {
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
 		"csstype": "catalog:"
 	}
 }

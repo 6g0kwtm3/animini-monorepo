@@ -5,16 +5,14 @@ export class SearchPage {
 	dialog: Locator
 	options: Locator
 	search: Locator
-	private constructor(private readonly page: Page) {
+	private constructor(page: Page) {
 		this.dialog = page.getByRole("dialog")
 		this.options = this.dialog.getByRole("option")
 		this.active = this.options.and(
 			this.dialog.locator("[data-active-item='true']")
 		)
 
-		this.search = this.dialog
-			.getByRole("search")
-			.getByPlaceholder("Search anime or manga")
+		this.search = this.dialog.getByRole("search").getByRole("combobox")
 	}
 
 	static new(page: Page): SearchPage {

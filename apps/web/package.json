@@ -1,17 +1,15 @@
 {
 	"$schema": "https://json.schemastore.org/package.json",
-	"name": "@anitrove/web",
+	"name": "@animedes/web",
 	"private": true,
 	"version": "0.0.0",
 	"sideEffects": false,
 	"type": "module",
 	"main": "desktop/index.js",
 	"scripts": {
-		"build": "cross-env NODE_ENV=production react-router build",
-		"bundlewatch": "bundlewatch",
-		"check": "tsgo --noEmit",
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
-		"deploy": "wrangler pages deploy ./build/client",
+		"build": "NODE_ENV=production react-router build",
+		"check": "tsrs --noEmit --fast",
+		"deploy": "wrangler pages deploy",
 		"dev": "react-router dev",
 		"electron:dev": "nodemon .",
 		"electron:start": "electron .",
@@ -21,44 +19,45 @@
 		"relay-watch": "relay-compiler --watch",
 		"router": "react-router typegen",
 		"start": "vite preview",
-		"test-e2e": "playwright test"
+		"test-e2e": "NO_PROXY=localhost playwright test"
 	},
 	"browserslist": [
 		"defaults and fully supports es6-module",
 		"maintained node versions"
 	],
 	"dependencies": {
-		"@anitrove/a": "workspace:*",
-		"@anitrove/design": "workspace:*",
-		"@anitrove/unstyled": "workspace:*",
+		"@animedes/components": "workspace:@animedes/components@*",
+		"@animedes/hash": "workspace:",
+		"@animedes/react-stable": "workspace:@animedes/react-stable@*",
+		"@animedes/a": "workspace:@animedes/a@*",
+		"@animedes/design": "workspace:@animedes/design@*",
+		"@animedes/unstyled": "workspace:@animedes/unstyled@*",
 		"@ariakit/react": "catalog:",
+		"@flaghoist/provider-web": "catalog:",
 		"@hono/node-server": "catalog:",
 		"@iconify-json/material-symbols": "catalog:",
 		"@inlang/paraglide-js": "catalog:",
 		"@material/material-color-utilities": "catalog:",
+		"@openfeature/web-sdk": "catalog:",
 		"@react-router/dev": "catalog:",
 		"@react-router/node": "catalog:",
-		"@sentry/react": "catalog:",
-		"@sentry/toolbar": "catalog:",
-		"@sentry/vite-plugin": "catalog:",
+		"@sentry/react-router": "catalog:",
 		"@svgr/core": "catalog:",
 		"@svgr/plugin-jsx": "catalog:",
 		"@tailwindcss/typography": "catalog:",
 		"@tailwindcss/vite": "catalog:",
+		"@tanstack/react-virtual": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"@types/react-relay": "catalog:",
-		"@types/relay-runtime": "catalog:",
 		"anitomy": "catalog:",
 		"arktype": "catalog:",
-		"cookie": "catalog:",
 		"electron": "catalog:",
 		"electron-devtools-installer": "catalog:",
-		"extra-outlet": "workspace:*",
+		"@animedes/extra-outlet": "workspace:@animedes/extra-outlet@*",
 		"graphql": "catalog:",
 		"hono": "catalog:",
 		"isbot": "catalog:",
-		"markdown": "workspace:*",
+		"@animedes/markdown": "workspace:@animedes/markdown@*",
 		"motion": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
@@ -66,13 +65,18 @@
 		"react-router": "catalog:",
 		"relay-compiler": "catalog:",
 		"relay-runtime": "catalog:",
-		"tailwind-variants": "catalog:",
+		"remix": "catalog:",
 		"tailwindcss": "catalog:",
 		"unplugin-icons": "catalog:",
-		"vite": "catalog:",
-		"vite-plugin-relay": "catalog:"
+		"unplugin-relay": "catalog:",
+		"vite": "catalog:"
 	},
 	"devDependencies": {
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/eslint-plugin-relay": "workspace:@animedes/eslint-plugin-relay@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"@animedes/utilities": "workspace:@animedes/utilities@*",
 		"@babel/preset-typescript": "catalog:",
 		"@graphql-eslint/eslint-plugin": "catalog:",
 		"@graphql-tools/mock": "catalog:",
@@ -80,37 +84,20 @@
 		"@playwright/test": "catalog:",
 		"@types/flubber": "catalog:",
 		"babel-plugin-react-compiler": "catalog:",
-		"bundlewatch": "catalog:",
-		"cross-env": "catalog:",
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-plugin-relay": "workspace:*",
-		"eslint-typegen": "catalog:",
 		"flubber": "catalog:",
 		"graphql-config": "catalog:",
 		"msw": "catalog:",
 		"nodemon": "catalog:",
+		"rollup-plugin-webpack-stats": "catalog:",
 		"temporal-polyfill-lite": "catalog:",
-		"ts-config": "workspace:*",
 		"tsx": "catalog:",
+		"unplugin-macros": "catalog:",
 		"vite-plugin-babel": "catalog:",
 		"vite-plugin-inspect": "catalog:",
 		"vitest": "catalog:"
 	},
 	"overrides": {
-		"react-router-dom": "npm:react-router-dom@7.14.1"
-	},
-	"bundlewatch": {
-		"files": [
-			{
-				"path": "dist/client/assets/*.js",
-				"maxSize": "150kB"
-			},
-			{
-				"path": "dist/client/assets/*.css",
-				"maxSize": "25kB"
-			}
-		]
+		"react-router-dom": "npm:react-router-dom@7.18.7"
 	}
 }

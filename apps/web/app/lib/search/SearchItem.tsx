@@ -1,53 +1,66 @@
-import ReactRelay from "react-relay"
-
+import { A } from "@animedes/a"
+import { usePrefetch } from "@animedes/a/prefetch"
 import {
 	ListItem,
 	ListItemAvatar,
 	ListItemContent,
 	ListItemContentTitle,
 	ListItemTrailingSupportingText,
-} from "~/components/List"
+} from "@animedes/components/List"
+import ReactRelay from "react-relay"
 
-import { A } from "@anitrove/a"
-import type { SearchItem_media$key } from "~/gql/SearchItem_media.graphql"
 import { MediaCover } from "../entry/MediaCover"
 import { useFragment } from "../Network"
 import { route_media } from "../route"
+
+import type { ComponentProps } from "react"
+import type { SearchItem_media$key } from "~/gql/SearchItem_media.graphql"
 const { graphql } = ReactRelay
 
-export function SearchItem({
-	media,
-	...props
-}: {
+interface SearchItemProps extends ComponentProps<typeof ListItem> {
 	media: SearchItem_media$key
-}) {
+}
+
+export function SearchItem({ media, ...props }: SearchItemProps) {
 	const data = useFragment(
 		graphql`
-			fragment SearchItem_media on Media {
+			fragment SearchItem_media on Media @throwOnFieldError {
 				id
 				type
-				...MediaCover_media
-				title @required(action: LOG) {
+				title {
 					userPreferred @required(action: LOG)
 				}
+				...MediaCover_media @alias
 			}
 		`,
 		media
 	)
 
+	const prefetch = usePrefetch(
+		`/:locale?/media/:mediaId`,
+		{ mediaId: data.id },
+		async (args) => {
+			await import("~/routes/Media/route").then(({ clientLoader }) =>
+				clientLoader(args)
+			)
+		}
+	)
+
 	return (
-		data && (
+		data.title != null && (
 			<ListItem
 				{...props}
 				render={
 					<A
-						href={route_media({ id: data.id })}
+						href={route_media({ id: Number(data.id) })}
 						title={data.title.userPreferred}
+						onMouseEnter={prefetch}
+						onFocus={prefetch}
 					/>
 				}
 			>
 				<ListItemAvatar>
-					<MediaCover media={data} />
+					<MediaCover media={data.MediaCover_media} />
 				</ListItemAvatar>
 
 				<ListItemContent>

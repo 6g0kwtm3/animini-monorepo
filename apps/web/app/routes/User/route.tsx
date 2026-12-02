@@ -1,4 +1,13 @@
+import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Icon } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
+import { Card } from "@animedes/components/Card"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { Tabs, TabsPanel } from "@animedes/components/Tabs"
+import { ExtraOutlet } from "@animedes/extra-outlet"
 import { type ReactNode } from "react"
+import ReactRelay from "react-relay"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -7,33 +16,27 @@ import {
 	useLocation,
 	useParams,
 } from "react-router"
-
-import ReactRelay from "react-relay"
-import { Icon } from "~/components/Button"
-
-import { AppBar, AppBarTitle } from "~/components/AppBar"
-import { Card } from "~/components/Card"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
-
+import MaterialSymbolsLogout from "~icons/material-symbols/logout"
 import MaterialSymbolsPersonAddOutline from "~icons/material-symbols/person-add-outline"
 import MaterialSymbolsPersonRemoveOutline from "~icons/material-symbols/person-remove-outline"
-import type { Route } from "./+types/route"
+
 import { User } from "./User"
 
-import { ExtraOutlet } from "extra-outlet"
+import type { Route } from "./+types/route"
 import type { routeNavUserQuery } from "~/gql/routeNavUserQuery.graphql"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
-import MaterialSymbolsLogout from "~icons/material-symbols/logout"
 const { graphql } = ReactRelay
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => {
+export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { userName } = args.params
 
 	const data = args.context.get(loadQuery)<routeNavUserQuery>(
 		graphql`
-			query routeNavUserQuery($userName: String!, $token: Boolean!)
-			@raw_response_type {
-				Viewer @include(if: $token) {
+			query routeNavUserQuery($userName: String!, $hasToken: Boolean!)
+			@raw_response_type
+			@throwOnFieldError {
+				Viewer @include(if: $hasToken) {
 					id
 					name
 				}
@@ -42,36 +45,30 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 					isFollowing
 					name
 					options {
-						profileTheme
+						profileTheme @catch(to: NULL)
 					}
-					...User_user
+					...User_user @alias
 				}
 			}
 		`,
-		{ token: !!sessionStorage.getItem("anilist-token"), userName }
+		{ hasToken: (await cookieStore.get("anilist-token")) != null, userName }
 	)
 
 	return { routeNavUserQuery: data }
 }
 
+import { A } from "@animedes/a"
+import * as design from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
-import { button } from "~/lib/button"
-import type { Route as FollowRoute } from "../UserFollow/+types/route"
 
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
-import { data as json } from "react-router"
-import { Breadcrumb, BreadcrumbItem } from "~/components/Breadcrumb"
-import { LayoutBody, LayoutPane } from "~/components/Layout"
-import { Tabs, TabsPanel } from "~/components/Tabs"
-import { numberToString } from "~/lib/numberToString"
+import type { Route as FollowRoute } from "../UserFollow/+types/route"
 
 export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 	const data = usePreloadedQuery(loaderData.routeNavUserQuery)
 
-	if (!data.user) {
-		throw json("User not found", { status: 404 })
+	if (data.user == null) {
+		throw new Error("User not found")
 	}
 
 	const follow = useFetcher<FollowRoute.ComponentProps["actionData"]>({
@@ -108,10 +105,7 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 								</AppBarTitle>
 								<div className="flex-1" />
 								{data.Viewer?.name && data.Viewer.name !== data.user.name ? (
-									<follow.Form
-										method="post"
-										action={`/follow/${numberToString(data.user.id)}`}
-									>
+									<follow.Form method="post" action={`/follow/${data.user.id}`}>
 										<input
 											type="hidden"
 											name="isFollowing"
@@ -121,8 +115,12 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 
 										<Icon
 											type="submit"
-											tooltip
-											title={isFollow ? m.unfollow_button() : m.follow_button()}
+											label={{
+												kind: "ariakit-tooltip",
+												value: isFollow
+													? m.unfollow_button()
+													: m.follow_button(),
+											}}
 										>
 											{isFollow ? (
 												<MaterialSymbolsPersonRemoveOutline />
@@ -137,7 +135,7 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 							</AppBar>
 						</div>
 
-						<User user={data.user} />
+						<User user={data.user.User_user} />
 						<TabsPanel tabId={params.typelist ?? "undefined"}>
 							<Outlet />
 						</TabsPanel>
@@ -156,7 +154,10 @@ function Logout(): ReactNode {
 			method="post"
 			action={`/logout/?${new URLSearchParams({ redirect: pathname })}`}
 		>
-			<Icon type="submit" tooltip title="Logout">
+			<Icon
+				type="submit"
+				label={{ kind: "ariakit-tooltip", value: m.logout() }}
+			>
 				<MaterialSymbolsLogout />
 			</Icon>
 		</Form>
@@ -189,7 +190,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps): ReactNode {
 	// Don't forget to typecheck with your own logic.
 	// Any value can be thrown, not just errors!
 	let errorMessage = "Unknown error"
-	if (error instanceof Error) {
+	if (Error.isError(error)) {
 		errorMessage = error.message || errorMessage
 	}
 

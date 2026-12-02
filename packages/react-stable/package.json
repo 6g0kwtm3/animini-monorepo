@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "@animedes/react-stable",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": "./src/stable.ts",
+	"scripts": {
+		"lint": "eslint --max-warnings 0 --cache . --fix",
+		"check": "tsrs --noEmit --fast"
+	},
+	"devDependencies": {
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*",
+		"eslint": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

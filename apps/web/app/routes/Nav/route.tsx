@@ -1,77 +1,98 @@
-import ReactRelay from "react-relay"
-import { Outlet, useLocation, useRouteLoaderData } from "react-router"
-import { Viewer } from "~/lib/Remix"
-import type { clientLoader as rootLoader } from "~/root"
-import MaterialSymbolsTravelExplore from "~icons/material-symbols/travel-explore"
-
-import {
-	Navigation,
-	NavigationItem,
-	NavigationItemLargeBadge,
-} from "~/components/Navigation"
-
-import { Suspense, type ReactNode } from "react"
-import { route_login, route_user, route_user_list } from "~/lib/route"
-import { Search, SearchButton } from "~/lib/search/Search"
-
-import MaterialSymbolsNotifications from "~icons/material-symbols/notifications"
-import MaterialSymbolsNotificationsOutline from "~icons/material-symbols/notifications-outline"
-import MaterialSymbolsPerson from "~icons/material-symbols/person"
-
-import MaterialSymbolsPersonOutline from "~icons/material-symbols/person-outline"
-
-import MaterialSymbolsFeed from "~icons/material-symbols/feed"
-import MaterialSymbolsFeedOutline from "~icons/material-symbols/feed-outline"
-import MaterialSymbolsPlayArrow from "~icons/material-symbols/play-arrow"
-import MaterialSymbolsPlayArrowOutline from "~icons/material-symbols/play-arrow-outline"
-
-import { Layout } from "~/components/Layout"
-
-import type { routeNavQuery } from "~/gql/routeNavQuery.graphql"
-
-import { A } from "@anitrove/a"
+import { A } from "@animedes/a"
+import { fab } from "@animedes/components/button.styles"
+import { Layout } from "@animedes/components/Layout"
+import { Navigation, NavigationItem } from "@animedes/components/Navigation"
+import { SearchViewBody } from "@animedes/components/SearchView"
 import * as Ariakit from "@ariakit/react"
-import { ErrorBoundary } from "@sentry/react"
-import { fab } from "~/lib/button"
+import { ErrorBoundary } from "@sentry/react-router"
+import { Suspense, type ReactNode } from "react"
+import ReactRelay from "react-relay"
+import { Outlet, useLocation } from "react-router"
 import {
 	loadQuery,
 	usePreloadedQuery,
 	type NodeAndQueryFragment,
 } from "~/lib/Network"
+import { route_login, route_user, route_user_list } from "~/lib/route"
+import { Search, SearchButton } from "~/lib/search/Search"
+import { SearchRecentMedia } from "~/lib/search/SearchRecentMedia"
+import { SearchTrending } from "~/lib/search/SearchTrending"
+import MaterialSymbolsFeed from "~icons/material-symbols/feed"
+import MaterialSymbolsFeedOutline from "~icons/material-symbols/feed-outline"
 import MaterialSymbolsMenuBook from "~icons/material-symbols/menu-book"
 import MaterialSymbolsMenuBookOutline from "~icons/material-symbols/menu-book-outline"
+import MaterialSymbolsNotifications from "~icons/material-symbols/notifications"
+import MaterialSymbolsNotificationsOutline from "~icons/material-symbols/notifications-outline"
+import MaterialSymbolsPerson from "~icons/material-symbols/person"
+import MaterialSymbolsPersonOutline from "~icons/material-symbols/person-outline"
+import MaterialSymbolsPlayArrow from "~icons/material-symbols/play-arrow"
+import MaterialSymbolsPlayArrowOutline from "~icons/material-symbols/play-arrow-outline"
+import MaterialSymbolsTravelExplore from "~icons/material-symbols/travel-explore"
+
+import { styles } from "./route.styles" with { type: "macro" }
+import { UnreadNotificationBadge } from "./UnreadNotificationBadge"
+
 import type { Route } from "./+types/route"
+import type { routeNavQuery } from "~/gql/routeNavQuery.graphql"
+import type { routeNavTrendingQuery } from "~/gql/routeNavTrendingQuery.graphql"
 
 const { graphql } = ReactRelay
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
-	const viewer = Viewer()
-
 	const data = args.context.get(loadQuery)<routeNavQuery>(
 		graphql`
-			query routeNavQuery($isToken: Boolean = false) {
-				Viewer @include(if: $isToken) {
-					id
-					unreadNotificationCount
-				}
-				...SearchTrending_query
+			query routeNavQuery @raw_response_type @throwOnFieldError {
+				Viewer: userFromToken
+				...UnreadNotificationBadge_query @alias
 			}
 		`,
-		{ isToken: viewer != null }
+		{}
 	)
 
-	return { trending: data }
+	const { searchParams } = args.url
+
+	const pattern = new URLPattern({ pathname: "/media/:mediaId" })
+	const recentMediaIds = new Set(
+		navigation
+			.entries()
+			.map((entry) => {
+				const match = entry.url ? pattern.exec(entry.url) : null
+
+				const mediaId = match?.pathname.groups.mediaId
+
+				return Number(mediaId)
+			})
+			.toReversed()
+	)
+
+	const routeNavTrendingQueryRef =
+		searchParams.get("sheet") === "search"
+			? args.context.get(loadQuery)<routeNavTrendingQuery>(
+					graphql`
+						query routeNavTrendingQuery($recentMediaIds: [Int])
+						@raw_response_type
+						@throwOnFieldError {
+							...SearchRecentMedia_query @alias
+							...SearchTrending_query @alias
+						}
+					`,
+					{
+						recentMediaIds: recentMediaIds
+							.values()
+							.toArray()
+							.toSorted((a, b) => a - b),
+					}
+				)
+			: null
+
+	return { trending: data, routeNavTrendingQueryRef, recentMediaIds }
 }
-import * as design from "@anitrove/design"
+
 export default function NavRoute({
 	loaderData,
 }: Route.ComponentProps): ReactNode {
-	const rootData = useRouteLoaderData<typeof rootLoader>("root")
-
-	const { pathname } = useLocation()
-
 	return (
-		<Layout navigation={{ base: "bar", [design.media.sm]: "rail" }}>
+		<Layout style={styles.layout}>
 			<Navigation className="navigation-bar sm:navigation-rail sm:navigation-start">
 				<Ariakit.ToolbarItem
 					render={
@@ -94,61 +115,9 @@ export default function NavRoute({
 				>
 					Feed
 				</NavigationItem>
-				{rootData?.Viewer ? (
-					<>
-						<NavigationItem
-							href={route_user({ userName: rootData.Viewer.name })}
-							icon={<MaterialSymbolsPersonOutline />}
-							activeIcon={<MaterialSymbolsPerson />}
-						>
-							Profile
-						</NavigationItem>
-						<NavigationItem
-							className="max-sm:hidden"
-							href={route_user_list({
-								userName: rootData.Viewer.name,
-								typelist: "animelist",
-							})}
-							icon={<MaterialSymbolsPlayArrowOutline />}
-							activeIcon={<MaterialSymbolsPlayArrow />}
-						>
-							Anime List
-						</NavigationItem>
-						<NavigationItem
-							href={route_user_list({
-								userName: rootData.Viewer.name,
-								typelist: "mangalist",
-							})}
-							className="max-sm:hidden"
-							icon={<MaterialSymbolsMenuBookOutline />}
-							activeIcon={<MaterialSymbolsMenuBook />}
-						>
-							Manga List
-						</NavigationItem>
-					</>
-				) : (
-					<NavigationItem
-						href={route_login({ redirect: pathname })}
-						icon={<MaterialSymbolsPersonOutline />}
-						activeIcon={<MaterialSymbolsPerson />}
-					>
-						Login
-					</NavigationItem>
-				)}
-				<NavigationItem
-					href="/notifications"
-					icon={<MaterialSymbolsNotificationsOutline />}
-					activeIcon={<MaterialSymbolsNotifications />}
-					badge={
-						<ErrorBoundary>
-							<Suspense>
-								<UnreadNotificationBadge queryRef={loaderData.trending} />
-							</Suspense>
-						</ErrorBoundary>
-					}
-				>
-					Notifications
-				</NavigationItem>
+				<ErrorBoundary fallback={<LoginLink />}>
+					<ViewerButtons queryRef={loaderData.trending}></ViewerButtons>
+				</ErrorBoundary>
 				<SearchButton
 					render={
 						<NavigationItem
@@ -163,23 +132,106 @@ export default function NavRoute({
 				</SearchButton>
 			</Navigation>
 			<Outlet />
-			<Search queryRef={loaderData.trending} />
+			<Search>
+				{loaderData.routeNavTrendingQueryRef != null ? (
+					<ErrorBoundary fallback={<>Error</>}>
+						<Suspense fallback="">
+							<SearchTrendingData
+								recentMediaIds={loaderData.recentMediaIds}
+								queryRef={loaderData.routeNavTrendingQueryRef}
+							/>
+						</Suspense>
+					</ErrorBoundary>
+				) : null}
+			</Search>
 		</Layout>
 	)
 }
 
-function UnreadNotificationBadge({
+function SearchTrendingData({
 	queryRef,
+	recentMediaIds,
 }: {
-	queryRef: NodeAndQueryFragment<routeNavQuery>
-}): ReactNode {
+	queryRef: NodeAndQueryFragment<routeNavTrendingQuery>
+	recentMediaIds: ReadonlySet<number>
+}) {
 	const data = usePreloadedQuery(queryRef)
 
 	return (
-		(data.Viewer?.unreadNotificationCount ?? 0) > 0 && (
-			<NavigationItemLargeBadge>
-				{data.Viewer?.unreadNotificationCount}
-			</NavigationItemLargeBadge>
-		)
+		<SearchViewBody>
+			<SearchRecentMedia
+				recentMediaIds={recentMediaIds}
+				query={data.SearchRecentMedia_query}
+			/>
+			<SearchTrending query={data.SearchTrending_query} />
+		</SearchViewBody>
+	)
+}
+
+function LoginLink() {
+	const { pathname } = useLocation()
+	return (
+		<NavigationItem
+			href={route_login({ redirect: pathname })}
+			icon={<MaterialSymbolsPersonOutline />}
+			activeIcon={<MaterialSymbolsPerson />}
+		>
+			Login
+		</NavigationItem>
+	)
+}
+
+function ViewerButtons(props: {
+	queryRef: NodeAndQueryFragment<routeNavQuery>
+}) {
+	const rootData = usePreloadedQuery(props.queryRef)
+	const viewer = rootData.Viewer
+
+	if (viewer == null) {
+		return <LoginLink />
+	}
+
+	return (
+		<>
+			<NavigationItem
+				href={route_user({ userName: viewer.name })}
+				icon={<MaterialSymbolsPersonOutline />}
+				activeIcon={<MaterialSymbolsPerson />}
+			>
+				Profile
+			</NavigationItem>
+			<NavigationItem
+				className="max-sm:hidden"
+				href={route_user_list({ userName: viewer.name, typelist: "animelist" })}
+				icon={<MaterialSymbolsPlayArrowOutline />}
+				activeIcon={<MaterialSymbolsPlayArrow />}
+			>
+				Anime List
+			</NavigationItem>
+			<NavigationItem
+				href={route_user_list({ userName: viewer.name, typelist: "mangalist" })}
+				className="max-sm:hidden"
+				icon={<MaterialSymbolsMenuBookOutline />}
+				activeIcon={<MaterialSymbolsMenuBook />}
+			>
+				Manga List
+			</NavigationItem>
+			<NavigationItem
+				href="/notifications"
+				icon={<MaterialSymbolsNotificationsOutline />}
+				activeIcon={<MaterialSymbolsNotifications />}
+				badge={
+					<ErrorBoundary>
+						<Suspense>
+							<UnreadNotificationBadge
+								queryKey={rootData.UnreadNotificationBadge_query}
+							/>
+						</Suspense>
+					</ErrorBoundary>
+				}
+			>
+				Notifications
+			</NavigationItem>
+		</>
 	)
 }

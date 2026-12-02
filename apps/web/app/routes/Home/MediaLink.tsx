@@ -1,8 +1,5 @@
-import { ErrorBoundary } from "@sentry/react"
-import type { ComponentProps } from "react"
-import { Suspense } from "react"
-import ReactRelay, { useLazyLoadQuery } from "react-relay"
-import { Card } from "~/components/Card"
+import { A } from "@animedes/a"
+import { Card } from "@animedes/components/Card"
 import {
 	List,
 	ListItem,
@@ -10,25 +7,25 @@ import {
 	ListItemImg,
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
-} from "~/components/List"
-
+} from "@animedes/components/List"
+import * as design from "@animedes/design"
+import { utilities } from "@animedes/design"
+import { mergeStyles, precompileStyles } from "@animedes/unstyled"
+import { Box } from "@animedes/unstyled/box"
+// console.log(R)
+import { ErrorBoundary } from "@sentry/react-router"
+import { Suspense } from "react"
+import ReactRelay, { useLazyLoadQuery } from "react-relay"
+import { MediaCover } from "~/lib/entry/MediaCover"
 import { route_media } from "~/lib/route"
 
-// console.log(R)
-
-import { MediaCover } from "~/lib/entry/MediaCover"
-
-import { A } from "@anitrove/a"
-import * as design from "@anitrove/design"
-import { utilities } from "@anitrove/design"
-import { mergeStyles, precompileStyles } from "@anitrove/unstyled"
-import { Box } from "@anitrove/unstyled/box"
+import type { ComponentProps } from "react"
 import type { MediaLinkCardQuery } from "~/gql/MediaLinkCardQuery.graphql"
 const { graphql } = ReactRelay
 
 interface MediaLinkProps extends Omit<ComponentProps<typeof A>, "href"> {
 	mediaId: number
-	type: string
+	type: "anime" | "manga"
 	slug?: string
 }
 
@@ -51,18 +48,18 @@ export function MediaLink({ mediaId, type, slug, ...props }: MediaLinkProps) {
 	)
 }
 
-function MediaCard(props: { mediaId: number; type: string }) {
+function MediaCard(props: { mediaId: number; type: "anime" | "manga" }) {
 	const media = useLazyLoadQuery<MediaLinkCardQuery>(
 		graphql`
-			query MediaLinkCardQuery($id: Int) {
+			query MediaLinkCardQuery($id: Int) @raw_response_type @throwOnFieldError {
 				Media(id: $id) {
 					title {
 						userPreferred
 					}
 					coverImage {
-						theme
+						theme @catch(to: NULL)
 					}
-					...MediaCover_media
+					...MediaCover_media @alias
 				}
 			}
 		`,
@@ -75,12 +72,9 @@ function MediaCard(props: { mediaId: number; type: string }) {
 				style={mergeStyles(
 					media.coverImage?.theme ?? undefined,
 					precompileStyles({
-						...utilities.theme({
-							default: "light",
-							[design.media.dark]: "dark",
-						}),
+						...utilities.theme({ base: "light", [design.media.dark]: "dark" }),
 						...utilities.contrast({
-							default: "standard",
+							base: "standard",
 							[design.media.contrastMore]: "high",
 						}),
 						display: "inline-flex",
@@ -92,9 +86,9 @@ function MediaCard(props: { mediaId: number; type: string }) {
 				render={
 					<Card className={`not-prose`} render={<span />}>
 						<List style={precompileStyles({ padding: "0" })} render={<span />}>
-							<ListItem render={<span />}>
+							<ListItem first last render={<span />}>
 								<ListItemImg render={<span></span>}>
-									<MediaCover media={media} />
+									<MediaCover media={media.MediaCover_media} />
 								</ListItemImg>
 								<ListItemContent render={<span></span>}>
 									<ListItemTitle render={<span />}>

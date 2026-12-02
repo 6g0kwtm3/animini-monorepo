@@ -1,4 +1,4 @@
-/** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
+/** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {
 	_comment:
 		"This config was generated using 'stryker init'. Please take a look at: https://stryker-mutator.io/docs/stryker-js/configuration/ for more information.",
@@ -12,5 +12,6 @@ export default {
 	mutate: [
 		"+(apps|packages)/*/{src,app}/**/!(*.+(s|S)pec|*.+(t|T)est|*.+(b|B)ench).+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)",
 		"!{src,lib}/**/__tests__/**/*.+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)",
+		"!apps/web/app/+(gql|paraglide)/**/*.+(cjs|mjs|js|ts|mts|cts|jsx|tsx|html|vue|svelte)",
 	],
 }

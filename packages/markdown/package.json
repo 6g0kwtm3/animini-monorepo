@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "markdown",
+	"name": "@animedes/markdown",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -9,25 +9,24 @@
 		"./Markdown": "./src/markdown.tsx"
 	},
 	"scripts": {
-		"eslint-typegen": "node --import=tsx eslint.config.ts",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsgo --noEmit"
+		"check": "tsrs --noEmit --fast"
 	},
 	"peerDependencies": {
 		"@types/react": "catalog:",
+		"react-dom": "catalog:",
 		"react": "catalog:"
 	},
 	"dependencies": {
+		"@animedes/react-stable": "workspace:",
 		"@types/marked": "catalog:",
 		"dompurify": "catalog:",
 		"marked": "catalog:"
 	},
 	"devDependencies": {
 		"eslint": "catalog:",
-		"eslint-config": "workspace:*",
-		"eslint-config-react": "workspace:*",
-		"eslint-typegen": "catalog:",
-		"ts-config": "workspace:^",
-		"tsx": "catalog:"
+		"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+		"@animedes/eslint-config-react": "workspace:@animedes/eslint-config-react@*",
+		"@animedes/ts-config": "workspace:@animedes/ts-config@*"
 	}
 }

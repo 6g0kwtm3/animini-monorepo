@@ -1,7 +1,8 @@
-import { type Properties, type RawStyles } from "@anitrove/unstyled"
+import { type Properties, type RawStyles } from "@animedes/unstyled"
 
-import type Colors from "./design-colors"
-import fonts, { letterSpacing, pxToRem } from "./design-fonts"
+import fonts, { letterSpacing, pxToRem } from "./design-fonts.ts"
+
+import type Colors from "./design-colors.ts"
 
 export const borderRadius = {
 	none: "0",
@@ -54,7 +55,15 @@ export const typescale = Object.fromEntries(
 			},
 		]
 	)
-) as unknown as Record<keyof typeof fonts, RawStyles>
+) as unknown as Record<
+	keyof typeof fonts,
+	{
+		fontSize: string
+		fontWeight: number
+		letterSpacing: string
+		lineHeight: number
+	}
+>
 
 export const transitions = {
 	spatial: {
