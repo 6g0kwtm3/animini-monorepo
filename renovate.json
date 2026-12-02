@@ -3,8 +3,8 @@
 	"labels": ["dependencies"],
 	"extends": [
 		"config:best-practices",
-		"group:allDigest",
 		"group:allNonMajor",
+		"group:allDigest",
 		":pinAllExceptPeerDependencies",
 		":automergeStableNonMajor",
 		"schedule:daily",

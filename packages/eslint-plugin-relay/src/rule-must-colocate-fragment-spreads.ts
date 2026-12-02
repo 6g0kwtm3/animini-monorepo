@@ -44,6 +44,7 @@
  * each intermediate component between ComponentA and ComponentC.
  */
 
+import { invariant } from "@animedes/utilities"
 import {
 	BREAK,
 	Kind,
@@ -51,7 +52,6 @@ import {
 	visit,
 	type DocumentNode,
 } from "graphql"
-import { invariant } from "utilities"
 
 import {
 	getGraphQLAST,

@@ -40,7 +40,6 @@ export default defineConfig((config) => {
 			macros(),
 			tailwindcss(),
 			babel({
-				filter: /\.[jt]sx?$/,
 				include: [
 					"./app/**/*.tsx",
 					"./node_modules/@animedes/components/src/**/*.tsx",
@@ -78,7 +77,7 @@ export default defineConfig((config) => {
 		server: { port: 3000, strictPort: true },
 		build: {
 			sourcemap: true,
-			rollupOptions: {
+			rolldownOptions: {
 				output: {
 					assetFileNames: "assets/[name].[hash][extname]",
 					chunkFileNames: "assets/[name].[hash].js",
