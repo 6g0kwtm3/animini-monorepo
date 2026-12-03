@@ -12,6 +12,7 @@
 		"load-assets": "bun bin/loadAssets.ts"
 	},
 	"dependencies": {
+		"@animedes/components": "workspace:@animedes/components@*",
 		"@animedes/design": "workspace:@animedes/design@*",
 		"@animedes/load-assets": "workspace:@animedes/load-assets@*",
 		"@animedes/m3-react": "workspace:@animedes/m3-react@*",

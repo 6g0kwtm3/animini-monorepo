@@ -21,4 +21,9 @@ export default {
 
 type Story = StoryObj<typeof Icon>
 // More on writing stories with args: https://storybook.js.org/docs/writing-stories/args
-export const Default = { args: { children: <RemoveIcon /> } } satisfies Story
+export const Default = {
+	args: {
+		children: <RemoveIcon />,
+		label: { kind: "html-title", value: "Remove" },
+	},
+} satisfies Story
