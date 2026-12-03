@@ -26,7 +26,7 @@ const fetchQuery = async function (
 	cacheConfig: CacheConfig,
 	// oxlint-disable-next-line no-unused-vars
 	_uploadables?: null | UploadableMap
-): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
+): Promise<WithRetry<typeof GraphQLResponse.infer>> {
 	let token = (await cookieStore.get("anilist-token"))?.value
 
 	if (isString(token)) {
@@ -36,7 +36,7 @@ const fetchQuery = async function (
 
 	const body = JSON.stringify({ query: operation.text, variables: variables })
 
-	let headers = type(["instanceof", Headers])(cacheConfig.metadata?.headers)
+	let headers = type.instanceOf(Headers)(cacheConfig.metadata?.headers)
 	if (headers instanceof ArkErrors) {
 		headers = new Headers()
 	}
@@ -61,7 +61,7 @@ const fetchQuery = async function (
 
 async function parseResponse(
 	response: Response
-): Promise<WithRetry<typeof GraphQLResponse.inferOut>> {
+): Promise<WithRetry<typeof GraphQLResponse.infer>> {
 	const headers = new SuperHeaders(response.headers)
 
 	const rawRetryAfter = response.headers.get("retry-after")

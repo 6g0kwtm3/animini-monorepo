@@ -182,8 +182,8 @@ catalogs:
       specifier: 0.4.44
       version: 0.4.44
     '@ark/attest':
-      specifier: 0.58.1
-      version: 0.58.1
+      specifier: 0.59.2
+      version: 0.59.2
     '@babel/preset-typescript':
       specifier: 7.29.7
       version: 7.29.7
@@ -320,8 +320,8 @@ catalogs:
       specifier: 0.0.35
       version: 0.0.35
     arktype:
-      specifier: 2.2.10
-      version: 2.2.10
+      specifier: 3.0.2
+      version: 3.0.2
     babel-plugin-react-compiler:
       specifier: 1.0.0
       version: 1.0.0
@@ -506,7 +506,7 @@ importers:
         version: link:packages/react-stable
       '@ark/attest':
         specifier: 'catalog:'
-        version: 0.58.1(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)
+        version: 0.59.2(@typescript/typescript6@6.0.2)(arktype@3.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)
       '@eslint/json':
         specifier: 'catalog:'
         version: 2.1.1
@@ -720,7 +720,7 @@ importers:
         version: 0.0.35
       arktype:
         specifier: 'catalog:'
-        version: 2.2.10
+        version: 3.0.2
       electron:
         specifier: 'catalog:'
         version: 45.5.0(supports-color@5.5.0)
@@ -1430,24 +1430,21 @@ packages:
   '@ariakit/utils@0.2.3':
     resolution: {integrity: sha512-kdXn5ZtDngEIJAJ878WMeNYc+FZ3+XVc4FckuJlRpAXAVWX5ymDzSQ/UqAr4Y1YWPc9MbT90F8o+WVhiOyVN9Q==}
 
-  '@ark/attest@0.58.1':
-    resolution: {integrity: sha512-PkfpRbFjHIf8gNZJotKtp9s0X9IAp5B6ycyhESa3bnNCBzu5tRTQ3iRKUrI5cCEPXnjxeWFk67egvqa2Q1zFKw==}
+  '@ark/attest@0.59.2':
+    resolution: {integrity: sha512-jtT5bN8wsrEyWyBBKKAwVZ4AWrbGuHNYmIZysPeW6vECEKtTjfwLuOodLYqz7FtW4NCnjeHenuPKElvocLAs6g==}
+    engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
+      arktype: 3.0.2
       tsrs: '*'
       typescript: '*'
     peerDependenciesMeta:
       tsrs:
         optional: true
 
-  '@ark/fs@0.56.9':
-    resolution: {integrity: sha512-GPS2mLpsS3qvSPKF8k3Qx6iB557bNNt19J1FcNoCU8M8uq77EjIFFZ7GS4KqslS71XxdfZom/W6s3yotK2OULg==}
-
-  '@ark/schema@0.56.9':
-    resolution: {integrity: sha512-3kFUweE9PagqzEC9FEOirBRrVxBj0D6o8UiZDDrCyrcaBepRFHjUezf6MuTk8mKfJ4NKzSsaUCOVK+jzcm+dPw==}
-
-  '@ark/util@0.56.9':
-    resolution: {integrity: sha512-/yA1me+AMmI75VaQ5owz1A1owopAJ0ZZFXy9SI1Q69kErJfxuglQBYjGeOTFyygJjZ9Rf4UjCtD5XTuEiNiGHw==}
+  '@ark/fs@0.57.2':
+    resolution: {integrity: sha512-ccT1utXSiOhcLewsjZd5iPh0d5VXORMzUhiuz0sGulnEieievOsCN3iPlDnNK0m0d24U9ekVq2bUeOHMQBa1Lg==}
+    engines: {node: '>=22.12.0'}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -5672,11 +5669,9 @@ packages:
     resolution: {integrity: sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==}
     engines: {node: '>= 0.4'}
 
-  arkregex@0.0.15:
-    resolution: {integrity: sha512-mu9vS4b8kTipqr2AfVIL1NYhGH47CZgPdYFzB762lu4/dsxm7hmNsN3ayDahcM9OhepOpTQc+W744yh4KE+mAw==}
-
-  arktype@2.2.10:
-    resolution: {integrity: sha512-xfum3++1RGjULFBeeXph3XrejEhAfswZlpH/V5m324j8aZ/53tHUd8OPCXE1v5iU/2UEkn/ZDFUT0Exkjv96xA==}
+  arktype@3.0.2:
+    resolution: {integrity: sha512-AQ/8fvx07yNrzS3BH3dPk0zPiK6UsdOy729yOoPKS5M/X6mP0qWIwHznIf7t+AdHhN8Fc8lCHZuocITGRi5l5g==}
+    hasBin: true
 
   array-buffer-byte-length@1.0.2:
     resolution: {integrity: sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw==}
@@ -8786,15 +8781,13 @@ snapshots:
 
   '@ariakit/utils@0.2.3': {}
 
-  '@ark/attest@0.58.1(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)':
+  '@ark/attest@0.59.2(@typescript/typescript6@6.0.2)(arktype@3.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)':
     dependencies:
-      '@ark/fs': 0.56.9
-      '@ark/schema': 0.56.9
-      '@ark/util': 0.56.9
+      '@ark/fs': 0.57.2
       '@prettier/sync': 0.6.1(prettier@3.6.2)
       '@typescript/analyze-trace': 0.10.1
       '@typescript/vfs': 1.6.1(@typescript/typescript6@6.0.2)(supports-color@10.2.2)
-      arktype: 2.2.10
+      arktype: 3.0.2
       prettier: 3.6.2
       typescript: '@typescript/typescript6@6.0.2'
     optionalDependencies:
@@ -8802,13 +8795,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@ark/fs@0.56.9': {}
-
-  '@ark/schema@0.56.9':
-    dependencies:
-      '@ark/util': 0.56.9
-
-  '@ark/util@0.56.9': {}
+  '@ark/fs@0.57.2': {}
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -12556,15 +12543,7 @@ snapshots:
 
   aria-query@5.3.2: {}
 
-  arkregex@0.0.15:
-    dependencies:
-      '@ark/util': 0.56.9
-
-  arktype@2.2.10:
-    dependencies:
-      '@ark/schema': 0.56.9
-      '@ark/util': 0.56.9
-      arkregex: 0.0.15
+  arktype@3.0.2: {}
 
   array-buffer-byte-length@1.0.2:
     dependencies:
