@@ -11,7 +11,10 @@ import myProbotApp from "../src/index.js"
 import payload from "./fixtures/issues.opened.json" with { type: "json" }
 
 const privateKey = fs.readFileSync(
-	path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/mock-cert.pem"),
+	path.join(
+		path.dirname(fileURLToPath(import.meta.url)),
+		"fixtures/mock-cert.pem"
+	),
 	"utf-8"
 )
 
