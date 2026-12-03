@@ -24,9 +24,9 @@
     "ioredis": "^5.10.1",
     "nock": "^14.0.5",
     "smee-client": "^5.0.0",
-    "ts-config": "workspace:*",
     "typescript": "^6.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@animedes/ts-config": "workspace:@animedes/ts-config@*"
   },
   "overrides": {
     "@types/pg": "8.15.1"
