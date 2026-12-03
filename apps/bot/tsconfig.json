@@ -9,6 +9,8 @@
 		"sourceMap": true,
 		"rootDir": "./src",
 		"outDir": "./lib",
+		"noEmit": false,
+		"allowImportingTsExtensions": false,
 
 		/* Strict Type-Checking Options */
 		"strict": true,
