@@ -1,3 +1,4 @@
+import { A } from "@animedes/a"
 import { Card } from "@animedes/components/Card"
 import {
 	List,
@@ -6,13 +7,12 @@ import {
 	ListItemContentSubtitle as ListItemSubtitle,
 	ListItemContentTitle as ListItemTitle,
 } from "@animedes/components/List"
+import { state } from "@animedes/design"
+import { Markdown, Html } from "@animedes/markdown/Markdown"
 import { stable } from "@animedes/react-stable"
-import { A } from "@anitrove/a"
-import { state } from "@anitrove/design"
-import { precompileStyles } from "@anitrove/unstyled"
+import { precompileStyles } from "@animedes/unstyled"
 // console.log(R)
 import { ErrorBoundary } from "@sentry/react-router"
-import { Markdown, Html } from "markdown/Markdown"
 import ReactRelay from "react-relay"
 import { useFragment } from "~/lib/Network"
 

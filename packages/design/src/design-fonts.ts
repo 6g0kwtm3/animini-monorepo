@@ -1,4 +1,4 @@
-import { numberToString } from "utilities"
+import { numberToString } from "@animedes/utilities"
 
 const tokens = {
 	"display-lg": {
