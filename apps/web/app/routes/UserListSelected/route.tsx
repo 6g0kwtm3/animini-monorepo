@@ -7,7 +7,6 @@ import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
 import { precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
-import { type } from "arktype"
 import { Suspense, useMemo, useState } from "react"
 import ReactRelay from "react-relay"
 import {
@@ -26,6 +25,7 @@ import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 
+import { Params, SetStatusFormData } from "./schema"
 import { useWindowVirtualizer } from "./use-window-virtualizer"
 
 import type { Route } from "./+types/route"
@@ -100,11 +100,6 @@ const UserSetStatus = graphql`
 	}
 `
 
-const SetStatusFormData = type({
-	mediaId: "string.integer.parse",
-	status: "'COMPLETED'|'CURRENT'|'DROPPED'|'PAUSED'|'PLANNING'|'REPEATING'",
-})
-
 async function setStatus(formData: FormData) {
 	const variables = SetStatusFormData.assert(Object.fromEntries(formData))
 
@@ -158,12 +153,6 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 
 	return { selectedList, params }
 }
-
-const Params = type({
-	"selected?": "string",
-	userName: "string",
-	typelist: '"animelist"|"mangalist"',
-})
 
 function Title({ params }: Route.ComponentProps): ReactNode {
 	return (
