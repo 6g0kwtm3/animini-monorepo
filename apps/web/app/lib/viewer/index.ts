@@ -10,12 +10,12 @@ export const Token = type({
 
 export const CookieToToken = type("string")
 	.pipe(decodeBase64)
-	.pipe(decodeURIComponent)
+	.pipe((text) => decodeURIComponent(text))
 	.to(type("string.json.parse"))
 	.to(Token)
 
 export const TokenToCookie = Token.pipe((value) => JSON.stringify(value))
-	.pipe(encodeURIComponent)
+	.pipe((text) => encodeURIComponent(text))
 	.pipe(encodeBase64)
 
 function encodeBase64(text: string) {

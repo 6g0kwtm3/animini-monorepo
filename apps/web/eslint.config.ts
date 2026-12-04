@@ -2,6 +2,7 @@ import base from "@animedes/eslint-config"
 import react from "@animedes/eslint-config-react"
 import relay from "@animedes/eslint-plugin-relay"
 // @ts-check
+import { configs as arktype } from "@ark/aot/eslint"
 import * as graphql from "@graphql-eslint/eslint-plugin"
 
 import graphQLConfig from "./graphql.config.js"
@@ -20,6 +21,7 @@ export default [
 	},
 	...base,
 	...react,
+	arktype.recommended,
 	relay.configs.recommended,
 	{
 		name: "web/@graphql-eslint/eslint-plugin/processor",

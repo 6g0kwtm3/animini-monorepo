@@ -1,3 +1,4 @@
+import { precompile } from "@ark/aot/unplugin"
 import { paraglideVitePlugin as paraglide } from "@inlang/paraglide-js"
 import { reactRouter } from "@react-router/dev/vite"
 import { sentryReactRouter as sentry } from "@sentry/react-router/vite"
@@ -49,6 +50,7 @@ export default defineConfig((config) => {
 			paraglide({ project: "./project.inlang", outdir: "./app/paraglide" }),
 
 			reactRouter(),
+			precompile.vite(),
 
 			icons({
 				compiler: "jsx",

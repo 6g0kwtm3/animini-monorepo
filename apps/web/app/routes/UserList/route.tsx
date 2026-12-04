@@ -26,7 +26,6 @@ import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
-import { type } from "arktype"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -46,6 +45,7 @@ import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
 
+import { Typelist } from "./schema"
 import { UserListTabs } from "./UserListTabs"
 
 import type { Route } from "./+types/route"
@@ -79,7 +79,6 @@ const UserListTabsQuery = graphql`
 	}
 `
 
-const Typelist = type('"animelist"|"mangalist"')
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	const typelist = Typelist.assert(args.params.typelist)
 
