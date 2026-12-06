@@ -1,0 +1,23 @@
+#!/bin/sh
+# pre-push -- advisory: affected check (turbo check --affected).
+# Never blocks the push: any failure is reported and the hook exits 0.
+# Skip (escape hatch): git push --no-verify
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$ROOT" || exit 0
+
+BIN=node_modules/.bin
+if [ ! -x "$BIN/turbo" ]; then
+	echo "pre-push: dependencies not installed (run: pnpm install) -- skipping advisory check"
+	exit 0
+fi
+
+echo "pre-push: running affected check (turbo: check --affected) -- advisory, never blocks"
+if "$BIN/turbo" run --log-prefix=none check --continue=dependencies-successful --affected; then
+	echo "pre-push: affected check passed"
+else
+	echo "pre-push: affected check FAILED -- advisory only (push will proceed)" >&2
+fi
+
+exit 0
