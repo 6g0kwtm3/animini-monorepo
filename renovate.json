@@ -24,7 +24,8 @@
 		{ "groupName": "eslint", "matchPackageNames": ["/eslint/"] },
 		{ "groupName": "oxlint", "matchPackageNames": ["/oxlint/"] },
 		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] },
-		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] }
+		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] },
+		{ "groupName": "sentry", "matchPackageNames": ["@sentry/**"] }
 	],
 	"lockFileMaintenance": { "automerge": true },
 	"automergeType": "branch",
