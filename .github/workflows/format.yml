@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   relay-format:
-    uses: relayrunner/actions/.github/workflows/relay.yml@705d718b517db4734bc71c91dfde2d52f55d6a52 # v1.2.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
     permissions: {}
     with:
       groundbox: groundbox-auto-format
