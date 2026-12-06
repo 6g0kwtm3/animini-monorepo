@@ -151,7 +151,6 @@ export function AddToList({
 		</form>
 	)
 }
-
 void graphql`
 	fragment AddToList_assignable on MediaList @assignable {
 		__typename
