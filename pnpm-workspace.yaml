@@ -78,12 +78,12 @@ catalog:
   "@react-router/dev": 8.5.3
   "@react-router/node": 8.5.3
   "@sentry/react-router": 11.9.0
-  "@storybook/addon-a11y": 10.6.9
-  "@storybook/addon-docs": 10.6.9
-  "@storybook/addon-onboarding": 10.6.9
-  "@storybook/addon-themes": 10.6.9
-  "@storybook/addon-vitest": 10.6.9
-  "@storybook/react-vite": 10.6.9
+  "@storybook/addon-a11y": 11.0.1
+  "@storybook/addon-docs": 11.0.1
+  "@storybook/addon-onboarding": 11.0.1
+  "@storybook/addon-themes": 11.0.1
+  "@storybook/addon-vitest": 11.0.1
+  "@storybook/react-vite": 11.0.1
   "@stryker-mutator/api": 10.1.1
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
@@ -138,7 +138,7 @@ catalog:
   relay-runtime: 21.0.1
   remix: 3.3.0
   rollup-plugin-webpack-stats: 4.0.2
-  storybook: 10.6.9
+  storybook: 11.0.1
   tailwind-variants: npm:@patryk_walach/tailwind-variants@0.2.1
   tailwindcss: 4.3.5
   temporal-polyfill-lite: 1.0.2
