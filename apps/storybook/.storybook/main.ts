@@ -6,7 +6,7 @@ import type { StorybookConfig } from "@storybook/react-vite"
 const require = createRequire(import.meta.url)
 
 const config = {
-	typescript: { reactDocgen: "react-docgen-typescript" },
+	features: { docgenServer: true },
 	stories: [
 		"../stories/**/*.mdx",
 		"../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
