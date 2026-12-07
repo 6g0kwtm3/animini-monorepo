@@ -28,7 +28,6 @@
 		{ "groupName": "sentry", "matchPackageNames": ["@sentry/**"] }
 	],
 	"lockFileMaintenance": { "automerge": true },
-	"automergeType": "branch",
 	"ignoreDeps": [
 		// pinnned
 		"@types/marked",

@@ -1,9 +1,6 @@
 name: autofix.ci
 
 on:
-  push:
-    branches:
-      - renovate/**
   pull_request:
   merge_group:
   workflow_dispatch:
