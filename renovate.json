@@ -25,7 +25,8 @@
 		{ "groupName": "oxlint", "matchPackageNames": ["/oxlint/"] },
 		{ "groupName": "prettier", "matchPackageNames": ["/prettier/"] },
 		{ "groupName": "msw", "matchPackageNames": ["msw", "@msw/**"] },
-		{ "groupName": "sentry", "matchPackageNames": ["@sentry/**"] }
+		{ "groupName": "sentry", "matchPackageNames": ["@sentry/**"] },
+		{ "groupName": "tsrs", "matchPackageNames": ["tsrs"] }
 	],
 	"lockFileMaintenance": { "automerge": true },
 	"ignoreDeps": [

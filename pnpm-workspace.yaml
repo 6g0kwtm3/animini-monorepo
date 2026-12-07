@@ -57,7 +57,7 @@ catalog:
   "@animedes/react-stable": workspace:*
   "@ariakit/react": 0.4.44
   "@ark/aot": 3.0.2
-  "@ark/attest": 0.59.2
+  "@ark/attest": 0.59.3
   "@babel/preset-typescript": 7.29.17
   "@chromatic-com/storybook": 5.6.1
   "@codspeed/vitest-plugin": 6.1.1
@@ -70,7 +70,7 @@ catalog:
   "@graphql-tools/mock": 10.1.5
   "@hono/node-server": 2.1.11
   "@iconify-json/material-symbols": 1.2.101
-  "@inlang/paraglide-js": 3.2.2
+  "@inlang/paraglide-js": 3.3.0
   "@material/material-color-utilities": 0.4.0
   "@msw/playwright": 0.7.0
   '@openfeature/web-sdk': 1.10.0
@@ -78,12 +78,12 @@ catalog:
   "@react-router/dev": 8.5.3
   "@react-router/node": 8.5.3
   "@sentry/react-router": 11.9.0
-  "@storybook/addon-a11y": 11.0.1
-  "@storybook/addon-docs": 11.0.1
-  "@storybook/addon-onboarding": 11.0.1
-  "@storybook/addon-themes": 11.0.1
-  "@storybook/addon-vitest": 11.0.1
-  "@storybook/react-vite": 11.0.1
+  "@storybook/addon-a11y": 11.0.2
+  "@storybook/addon-docs": 11.0.2
+  "@storybook/addon-onboarding": 11.0.2
+  "@storybook/addon-themes": 11.0.2
+  "@storybook/addon-vitest": 11.0.2
+  "@storybook/react-vite": 11.0.2
   "@stryker-mutator/api": 10.1.1
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
@@ -91,7 +91,7 @@ catalog:
   "@svgr/plugin-jsx": 8.1.0
   "@tailwindcss/typography": 0.5.20
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-virtual": 3.14.31
+  "@tanstack/react-virtual": 3.14.32
   "@types/bun": 1.4.5
   "@types/estree": 1.0.11
   "@types/flubber": 0.4.0
@@ -107,7 +107,7 @@ catalog:
   babel-plugin-react-compiler: 1.0.0
   csstype: 3.2.4
   dompurify: 3.2.5
-  electron: 45.6.0
+  electron: 45.6.1
   electron-devtools-installer: 4.0.0
   eslint: 10.16.0
   eslint-plugin-oxlint: 1.96.0
@@ -122,7 +122,7 @@ catalog:
   graphql-config: 6.0.0
   hono: 4.13.23
   isbot: 5.2.5
-  knip: 6.50.0
+  knip: 6.51.0
   marked: 0.3.19
   motion: 14.14.0
   msw: 3.0.8
@@ -138,7 +138,7 @@ catalog:
   relay-runtime: 21.0.1
   remix: 3.3.0
   rollup-plugin-webpack-stats: 4.0.3
-  storybook: 11.0.1
+  storybook: 11.0.2
   tailwind-variants: npm:@patryk_walach/tailwind-variants@0.2.1
   tailwindcss: 4.3.5
   temporal-polyfill-lite: 1.0.2
@@ -154,4 +154,4 @@ catalog:
   vite-plugin-babel: 1.7.3
   vite-plugin-inspect: 12.1.0
   vitest: 5.1.2
-  wrangler: 4.170.0
+  wrangler: 4.171.0
