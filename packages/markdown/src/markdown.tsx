@@ -124,6 +124,7 @@ function traverse(element: ChildNode, options: Options): ReactNode {
 			: element.textContent
 	} else if (element instanceof HTMLElement) {
 		const Name =
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			element.tagName.toLowerCase() as unknown as keyof JSX.IntrinsicElements
 		const attributes: Record<string, string> = {}
 		for (const attribute of element.attributes) {

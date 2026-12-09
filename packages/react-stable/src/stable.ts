@@ -39,6 +39,7 @@ export type DeepStable<T> = T extends Primitive
 	? T
 	: T & StableMarkFor<T> & DeepStableMark<T>
 export function stable<T extends object>(value: T): Stable<T> {
+	// oxlint-disable-next-line typescript/consistent-type-assertions
 	return value as Stable<T>
 }
 export type StableProps<T> = {

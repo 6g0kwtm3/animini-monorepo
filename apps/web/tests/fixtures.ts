@@ -266,6 +266,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
 			const window = electron.app.waitForEvent("window")
 			await electron.app.evaluate(async ({ app }, partition) => {
+				// oxlint-disable-next-line typescript/consistent-type-assertions
 				const hooks = (app as unknown as { __animedesTest: ElectronTestHooks })
 					.__animedesTest
 				await hooks.openWindow(partition)

@@ -8,9 +8,11 @@ const plugin: ESLint.Plugin = {
 	meta: { name: "eslint-plugin-jsx" },
 	rules: {
 		"rule-must-include-data-key":
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			mustIncludeDataKey as unknown as Rule.RuleModule,
 		"name-context": nameContext,
 		"no-unused-return-values":
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			noUnusedReturnValues as unknown as Rule.RuleModule,
 	},
 }
