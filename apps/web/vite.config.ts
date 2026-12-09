@@ -133,13 +133,14 @@ function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 				)
 
 				if (result.fatal) {
-					this.error(
+					void this.error(
 						diagnostics.join("\n\n") || "React Compiler transform failed."
 					)
 					return
 				}
 				for (const error of result.errors) {
-					if (error.severity !== "Error") continue
+					const severity: string = error.severity
+					if (severity !== "Error") continue
 					this.warn(
 						`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
 					)
