@@ -139,13 +139,16 @@ function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 					return
 				}
 				for (const error of result.errors) {
-					switch (error.severity as string) {
+					const severity: "Advice" | "Error" | "Warning" = error.severity
+					switch (severity) {
+						case "Advice":
+							break
 						case "Error":
 							this.warn(
 								`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
 							)
 							break
-						default:
+						case "Warning":
 							break
 					}
 				}
