@@ -11,8 +11,7 @@ import relay from "unplugin-relay/vite"
 import { defineConfig, type Plugin, type ResolvedConfig } from "vite"
 import inspect from "vite-plugin-inspect"
 
-import { transform } from "oxc-transform-react"
-import type { Options, ReactCompilerOptions } from "@vitejs/plugin-react"
+import { transform, type ReactCompilerOptions } from "oxc-transform-react"
 
 import relayConfig from "./relay.config.json" with { type: "json" }
 
@@ -88,15 +87,13 @@ export default defineConfig((config) => {
 	}
 })
 
-function createReactCompilerPlugin({
-	compilationMode,
-	...compilerOptions
-}: ReactCompilerOptions & Pick<Options, "jsxImportSource" | "jsxRuntime"> = {}): Plugin {
+function createReactCompilerPlugin(
+	options: ReactCompilerOptions = {}
+): Plugin {
 	const runtime =
-		compilerOptions.target === "17" || compilerOptions.target === "18"
+		options.target === "17" || options.target === "18"
 			? "react-compiler-runtime"
 			: "react/compiler-runtime"
-	let resolved: ResolvedConfig
 	let sourcemap = true
 	let jsxDevelopment = false
 
@@ -106,48 +103,50 @@ function createReactCompilerPlugin({
 		config() {
 			return { optimizeDeps: { include: [runtime] } }
 		},
-		configResolved(config) {
-			resolved = config
-			sourcemap = config.command !== "build" || !!config.build.sourcemap
-			jsxDevelopment = !config.isProduction
+		configResolved(resolved) {
+			sourcemap = resolved.command !== "build" || !!resolved.build.sourcemap
+			jsxDevelopment = !resolved.isProduction
 		},
 		transform: {
 			filter: {
-				id: { include: /\.[tj]sx?$/, exclude: [/\/node_modules\//, /~icons/] },
+				id: {
+					include: [
+						/apps\/web\/app\/.*\.tsx$/,
+						/components\/src\/.*\.tsx$/,
+					],
+					exclude: [/~icons/],
+				},
 			},
 			async handler(code, id) {
 				const isClient = this.environment.config.consumer !== "server"
 				const shouldCompile =
 					isClient
-					&& (compilationMode === "annotation"
+					&& (options.compilationMode === "annotation"
 						? /['"]use memo['"]/.test(code)
 						: defaultCodeFilter.test(code))
+
 				const filename = id.split("?")[0]
-				if (!filename) {
-					this.error(`Invalid id: ${id}`)
-					return
-				}
+				if (!filename) return
 
 				const result = await transform(filename, code, {
-					jsx: {
-						runtime: compilerOptions.jsxRuntime,
-						development: jsxDevelopment,
-						importSource: compilerOptions.jsxImportSource,
-						refresh: isClient && !resolved.isProduction,
-					},
-					reactCompiler: shouldCompile ? compilerOptions : false,
+					jsx: { runtime: "automatic", development: jsxDevelopment },
+					reactCompiler: shouldCompile ? options : false,
 					sourcemap,
 				})
 				const diagnostics = result.errors.map(
-					(error) =>
-						`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
+					({ message, codeframe }) =>
+						`${message}${codeframe ? `\n${codeframe}` : ""}`
 				)
 
 				if (result.fatal) {
 					this.error(diagnostics.join("\n\n") || "React Compiler transform failed.")
+					return
 				}
-				for (const diagnostic of diagnostics) {
-					this.warn(diagnostic)
+				for (const error of result.errors) {
+					if (error.severity !== "Error") continue
+					this.warn(
+						`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
+					)
 				}
 
 				return { code: result.code, map: result.map }

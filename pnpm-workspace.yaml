@@ -58,7 +58,6 @@ catalog:
   "@ariakit/react": 0.4.44
   "@ark/aot": 3.0.4
   "@ark/attest": 0.59.5
-  "@babel/preset-typescript": 7.29.17
   "@chromatic-com/storybook": 5.6.1
   "@codspeed/vitest-plugin": 6.1.1
   "@eslint/js": 10.0.1
@@ -102,10 +101,8 @@ catalog:
   "@types/react-dom": 19.3.0
   "@typescript-eslint/parser": 8.74.0
   "@typescript/native": npm:typescript@7.1.0-dev.20261202.1
-  '@vitejs/plugin-react': 6.1.0
   anitomy: 0.0.35
   arktype: 3.0.4
-  babel-plugin-react-compiler: 1.0.0
   csstype: 3.2.4
   dompurify: 3.2.5
   electron: 45.6.1
