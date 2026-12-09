@@ -3,15 +3,14 @@ import { paraglideVitePlugin as paraglide } from "@inlang/paraglide-js"
 import { reactRouter } from "@react-router/dev/vite"
 import { sentryReactRouter as sentry } from "@sentry/react-router/vite"
 import tailwindcss from "@tailwindcss/vite"
+import { transform, type ReactCompilerOptions } from "oxc-transform-react"
 import path from "path"
 import webpackStatsPlugin from "rollup-plugin-webpack-stats"
 import icons from "unplugin-icons/vite"
 import macros from "unplugin-macros/vite"
 import relay from "unplugin-relay/vite"
-import { defineConfig, type Plugin, type ResolvedConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 import inspect from "vite-plugin-inspect"
-
-import { transform, type ReactCompilerOptions } from "oxc-transform-react"
 
 import relayConfig from "./relay.config.json" with { type: "json" }
 
@@ -87,9 +86,7 @@ export default defineConfig((config) => {
 	}
 })
 
-function createReactCompilerPlugin(
-	options: ReactCompilerOptions = {}
-): Plugin {
+function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 	const runtime =
 		options.target === "17" || options.target === "18"
 			? "react-compiler-runtime"
@@ -110,10 +107,7 @@ function createReactCompilerPlugin(
 		transform: {
 			filter: {
 				id: {
-					include: [
-						/apps\/web\/app\/.*\.tsx$/,
-						/components\/src\/.*\.tsx$/,
-					],
+					include: [/apps\/web\/app\/.*\.tsx$/, /components\/src\/.*\.tsx$/],
 					exclude: [/~icons/],
 				},
 			},
@@ -139,7 +133,9 @@ function createReactCompilerPlugin(
 				)
 
 				if (result.fatal) {
-					this.error(diagnostics.join("\n\n") || "React Compiler transform failed.")
+					this.error(
+						diagnostics.join("\n\n") || "React Compiler transform failed."
+					)
 					return
 				}
 				for (const error of result.errors) {
