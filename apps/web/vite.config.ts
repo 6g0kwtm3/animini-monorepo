@@ -106,10 +106,7 @@ function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 		},
 		transform: {
 			filter: {
-				id: {
-					include: [/apps\/web\/app\/.*\.tsx$/, /components\/src\/.*\.tsx$/],
-					exclude: [/~icons/],
-				},
+				id: { include: [/apps\/web\/app\/.*\.tsx$/], exclude: [/~icons/] },
 			},
 			async handler(code, id) {
 				const isClient = this.environment.config.consumer !== "server"
