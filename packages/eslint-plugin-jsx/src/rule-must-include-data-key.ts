@@ -154,6 +154,7 @@ function stableStringify(
 		}
 
 		return (
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			getStaticValue(value as TSESTree.Node, context)
 			?? Object.fromEntries(
 				Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b))

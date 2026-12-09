@@ -30,6 +30,7 @@ export function usePrefetch<Path extends string>(
 			},
 			pattern: originalPath,
 			url: new URL(url, location.origin),
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			params: params as Params,
 			context: new RouterContextProvider(),
 			request: new Request(url, { signal: AbortSignal.timeout(60 * 1000) }),

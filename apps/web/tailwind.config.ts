@@ -109,6 +109,7 @@ export const config = {
 				},
 				{
 					values:
+						// oxlint-disable-next-line typescript/consistent-type-assertions
 						(ctx.theme("state") as Record<string, string> | undefined) ?? {},
 					type: ["percentage"],
 				}
@@ -158,6 +159,7 @@ export const config = {
 					values: Object.assign(
 						Object.fromEntries(
 							Object.entries<string>(
+								// oxlint-disable-next-line typescript/consistent-type-assertions
 								(ctx.theme("spacing") as Record<string, string> | undefined)
 									?? {}
 							).filter(([key]) => 5 <= Number(key) && Number(key) <= 12)

@@ -13,6 +13,7 @@ const NON_NULL_TAG = "GraphQLNonNull"
  */
 function isGraphQLSchema(value: unknown): boolean {
 	if (typeof value !== "object" || value == null) return false
+	// oxlint-disable-next-line typescript/consistent-type-assertions
 	const maybe = value as { getQueryType?: unknown; getType?: unknown }
 	return (
 		typeof maybe.getType === "function"
@@ -27,12 +28,14 @@ function isNonNullType(type: unknown): boolean {
 	if (type == null || typeof type !== "object") return false
 	if (
 		Symbol.toStringTag in type
+		// oxlint-disable-next-line typescript/consistent-type-assertions
 		&& (type as Record<PropertyKey, unknown>)[Symbol.toStringTag]
 			=== NON_NULL_TAG
 	) {
 		return true
 	}
 	return (
+		// oxlint-disable-next-line typescript/consistent-type-assertions
 		(type as { constructor?: { name?: string } }).constructor?.name
 		=== NON_NULL_TAG
 	)
@@ -63,6 +66,7 @@ export const rule: GraphQLESLintRule<[], true> = {
 		},
 	},
 	create(context) {
+		// oxlint-disable-next-line typescript/consistent-type-assertions
 		const services = context.sourceCode.parserServices as
 			| null
 			| undefined

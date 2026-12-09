@@ -35,6 +35,7 @@ import tailwind from "./tailwind.css?url"
 
 import type { IEnvironment } from "relay-runtime"
 
+// oxlint-disable-next-line typescript/consistent-type-assertions
 const RelayEnvironment = RelayEnvironmentProvider as (props: {
 	children: ReactNode
 	environment: IEnvironment
@@ -120,6 +121,7 @@ export function Layout({ children }: { children: ReactNode }): ReactNode {
 				<Links />
 			</head>
 			<body>
+				{/* oxlint-disable-next-line typescript/consistent-type-assertions */}
 				<ClientMiddleware value={clientMiddleware as MiddlewareFunction[]}>
 					<RelayEnvironment environment={environment}>
 						<SnackbarQueue>

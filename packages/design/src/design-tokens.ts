@@ -19,6 +19,7 @@ export const borderRadius = {
 	inherit: "inherit",
 } as const satisfies Record<string, Properties["borderRadius"]>
 
+// oxlint-disable-next-line typescript/consistent-type-assertions
 export const colors = new Proxy(
 	{},
 	{
@@ -35,6 +36,7 @@ export const colors = new Proxy(
 	string
 >
 
+// oxlint-disable-next-line typescript/consistent-type-assertions
 export const typescale = Object.fromEntries(
 	Object.entries(fonts).map(
 		([key, value]): [
@@ -46,6 +48,7 @@ export const typescale = Object.fromEntries(
 				lineHeight: number
 			},
 		] => [
+			// oxlint-disable-next-line typescript/consistent-type-assertions
 			key as keyof typeof fonts,
 			{
 				fontSize: pxToRem(value.fontSize),

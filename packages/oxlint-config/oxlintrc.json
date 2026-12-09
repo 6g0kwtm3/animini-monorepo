@@ -37,6 +37,14 @@
 			}
 		],
 		"react/no-deriving-state-in-effects": "error",
+		"typescript/consistent-type-assertions": [
+			"error",
+			{
+				"arrayLiteralTypeAssertions": "never",
+				"assertionStyle": "never",
+				"objectLiteralTypeAssertions": "never"
+			}
+		],
 		"react/capitalized-calls": "error",
 		"react/exhaustive-effect-dependencies": "error",
 		"react/hooks": "error",
