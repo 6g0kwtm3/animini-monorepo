@@ -106,7 +106,10 @@ function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 		},
 		transform: {
 			filter: {
-				id: { include: [/apps\/web\/app\/.*\.tsx$/], exclude: [/~icons/] },
+				id: {
+					include: [/apps\/web\/app\/.*\.tsx$/, /components\/src\/.*\.tsx$/],
+					exclude: [/~icons/],
+				},
 			},
 			async handler(code, id) {
 				const isClient = this.environment.config.consumer !== "server"
@@ -137,10 +140,15 @@ function createReactCompilerPlugin(options: ReactCompilerOptions = {}): Plugin {
 				}
 				for (const error of result.errors) {
 					const severity: string = error.severity
-					if (severity !== "Error") continue
-					this.warn(
-						`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
-					)
+					switch (severity) {
+						case "Error":
+							this.warn(
+								`${error.message}${error.codeframe ? `\n${error.codeframe}` : ""}`
+							)
+							break
+						default:
+							break
+					}
 				}
 
 				return { code: result.code, map: result.map }
