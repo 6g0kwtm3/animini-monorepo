@@ -32,7 +32,7 @@ export class RateLimiter {
 	private queue: QueuedEntry[] = []
 
 	constructor(key: string, args: readonly RateLimiterArgs[]) {
-		this.defaults = args.map(({ limit, per }) => ({
+		this.defaults = args.map(({ limit, per }): LedgerBucket => ({
 			limit,
 			perMs: per.total({ unit: "millisecond" }),
 			timestamps: [],
@@ -143,10 +143,13 @@ export class RateLimiter {
 		const ledger = JsonToLedgerBucketSchema(localStorage.getItem(this.key))
 
 		if (ledger instanceof ArkErrors) {
-			return this.defaults.map((bucket) => ({ ...bucket, timestamps: [] }))
+			return this.defaults.map((bucket): LedgerBucket => ({
+				...bucket,
+				timestamps: [],
+			}))
 		}
 
-		return this.defaults.map((bucket, index) => {
+		return this.defaults.map((bucket, index): LedgerBucket => {
 			const timestamps = ledger[index]?.timestamps ?? []
 			return { ...bucket, timestamps: [...timestamps] }
 		})
