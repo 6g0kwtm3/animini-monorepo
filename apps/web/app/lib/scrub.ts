@@ -12,7 +12,7 @@ export function scrubUrl(url: string): string {
 	return parsed.toString()
 }
 
-export function scrubPathname(pathname: string): string {
+function scrubPathname(pathname: string): string {
 	const matchTypelist = matchPath(
 		{ path: `/:locale?/user/:userName/:typelist/:selected?`, end: false },
 		pathname
