@@ -16,12 +16,9 @@ test("replay payloads keep the profile URL scrubbed", async ({
 
 	await context.route(SENTRY_ENVELOPE, async (route) => {
 		const body = route.request().postDataBuffer()?.toString("utf8") ?? ""
-		// The error below flushes the buffered replay; a session-sampled segment
-		// from the homepage would not cover the profile visit this test asserts on.
-		if (
-			body.includes(`"type":"replay_event"`)
-			&& body.includes(`"replay_type":"buffer"`)
-		) {
+		// Only a replay whose metadata covers the profile visit can prove the URL
+		// was scrubbed; the homepage segment `newPage()` starts on cannot.
+		if (body.includes(`"type":"replay_event"`) && body.includes(`/user/`)) {
 			void replayEnvelopes.push(body)
 		}
 		await route.fallback()
@@ -32,7 +29,7 @@ test("replay payloads keep the profile URL scrubbed", async ({
 	await goto(page, `/user/${CANARY_NAME}`)
 	await page.waitForTimeout(2000)
 
-	// An error samples the buffered replay, which flushes it right away: waiting
+	// An error samples the buffered replay and flushes it right away: waiting
 	// for the 5s flush interval instead would race the test teardown.
 	await page.evaluate(() => {
 		void setTimeout(() => {
@@ -43,8 +40,5 @@ test("replay payloads keep the profile URL scrubbed", async ({
 	await expect
 		.poll(() => replayEnvelopes.length, { timeout: 20000 })
 		.toBeGreaterThan(0)
-
-	const replay = replayEnvelopes.join("\n")
-	expect(replay).toContain(`/user/`)
-	expect(replay).not.toContain(CANARY_NAME)
+	expect(replayEnvelopes.join("\n")).not.toContain(CANARY_NAME)
 })

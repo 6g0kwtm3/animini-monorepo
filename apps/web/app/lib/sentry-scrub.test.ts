@@ -10,6 +10,7 @@ import {
 	beforeAddRecordingEvent,
 	installReplayScrubber,
 	scrubReplayEvent,
+	scrubUrls,
 	telemetryScrub,
 } from "./sentry-scrub"
 
@@ -144,6 +145,28 @@ it("scrubs the URL fields of the frames Replay records", () => {
 		structuredClone(historyBreadcrumbFrame)
 	)
 	expect(JSON.stringify(breadcrumb)).not.toContain(CANARY)
+})
+
+it("scrubs URLs wherever the SDK nests them", () => {
+	const event = {
+		exception: {
+			values: [
+				{
+					mechanism: {
+						handled: false,
+						type: "react_router.client_loader",
+						data: { "url.full": `/user/${CANARY}` },
+					},
+				},
+			],
+		},
+	}
+
+	scrubUrls(event)
+
+	expect(JSON.stringify(event)).not.toContain(CANARY)
+	const scrubbed = event.exception.values[0]?.mechanism.data["url.full"]
+	expect(scrubbed).toMatch(new RegExp(["^/user/", "[0-9a-f]+$"].join("")))
 })
 
 it("leaves frames and events without a page URL alone", () => {

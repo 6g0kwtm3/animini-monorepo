@@ -1,4 +1,4 @@
-import { scrubPathname, scrubUrl } from "./scrub"
+import { scrubUrl } from "./scrub"
 
 import type {
 	BrowserOptions,
@@ -6,75 +6,42 @@ import type {
 	ReplayFrameEvent,
 } from "@sentry/react-router"
 
-/** Fields the SDK copies onto every event from the current page. */
-interface EventUrls {
-	transaction?: string
-	request?: { url?: string }
-}
-
-/** The SDK only models `urls` on replay events in its own envelope code, not on `Event`. */
-interface ReplayEventUrls extends EventUrls {
-	urls?: readonly string[]
-}
-
-/** Breadcrumbs, replay breadcrumb frames and replay span frames keep URLs in these fields. */
-interface FrameUrls {
-	description?: string
-	data?: object
-}
+const MAX_DEPTH = 8
 
 interface EventProcessorHost {
 	addEventProcessor(processor: (event: Event) => Event): void
 }
 
-function scrubFrameUrls(frame: FrameUrls): void {
-	if (frame.description != null) {
-		frame.description = scrubUrl(frame.description)
-	}
-
-	scrubDataUrls(frame.data)
-}
-
-function scrubDataUrls(data: object | undefined): void {
-	if (data == null) {
+/**
+ * Rewrites every page URL a payload carries, wherever the SDK put it: `urls`
+ * on a replay event, `request.url` and `transaction` on an error event,
+ * `url.full` inside a capture mechanism, span attributes, breadcrumb data.
+ */
+export function scrubUrls(value: unknown, depth = 0): void {
+	if (depth >= MAX_DEPTH || value == null || typeof value !== "object") {
 		return
 	}
-	if ("from" in data && typeof data.from === "string") {
-		data.from = scrubUrl(data.from)
-	}
-	if ("to" in data && typeof data.to === "string") {
-		data.to = scrubUrl(data.to)
-	}
-	if ("url" in data && typeof data.url === "string") {
-		data.url = scrubUrl(data.url)
-	}
-}
 
-function scrubEventUrls(event: EventUrls): void {
-	if (event.transaction != null) {
-		event.transaction = scrubPathname(event.transaction)
-	}
-	if (event.request?.url != null) {
-		event.request.url = scrubUrl(event.request.url)
+	const entries: [number | string, unknown][] = Array.isArray(value)
+		? value.map((child: unknown, index: number) => [index, child])
+		: Object.entries(value)
+
+	for (const [key, child] of entries) {
+		if (typeof child === "string") {
+			if (child.includes("/")) {
+				void Object.assign(value, { [key]: scrubUrl(child) })
+			}
+			continue
+		}
+
+		scrubUrls(child, depth + 1)
 	}
 }
 
 /** Scrubs the URLs a replay event reports for the segment it covers. */
 export function scrubReplayEvent(event: Event): Event {
-	if (event.type === "replay_event") {
-		scrubEventUrls(event)
-		scrubReplayUrls(event)
-	}
-
+	scrubUrls(event)
 	return event
-}
-
-function scrubReplayUrls(event: ReplayEventUrls): void {
-	if (event.urls == null) {
-		return
-	}
-
-	event.urls = event.urls.map((url) => scrubUrl(url))
 }
 
 /**
@@ -93,7 +60,7 @@ export function beforeAddRecordingEvent(
 	event: ReplayFrameEvent
 ): ReplayFrameEvent {
 	if (event.data.tag === "breadcrumb" || event.data.tag === "performanceSpan") {
-		scrubFrameUrls(event.data.payload)
+		scrubUrls(event.data.payload)
 	}
 
 	return event
@@ -104,24 +71,15 @@ export const telemetryScrub: Pick<
 	"beforeBreadcrumb" | "beforeSend" | "beforeSendSpan"
 > = {
 	beforeBreadcrumb(breadcrumb) {
-		scrubFrameUrls(breadcrumb)
+		scrubUrls(breadcrumb)
 		return breadcrumb
 	},
 	beforeSend(event) {
-		scrubEventUrls(event)
+		scrubUrls(event)
 		return event
 	},
 	beforeSendSpan(span) {
-		const path = span.attributes["url.path"]
-		if (typeof path === "string") {
-			span.attributes["url.path"] = scrubPathname(path)
-		}
-
-		const full = span.attributes["url.full"]
-		if (typeof full === "string") {
-			span.attributes["url.full"] = scrubUrl(full)
-		}
-
+		scrubUrls(span)
 		return span
 	},
 }
