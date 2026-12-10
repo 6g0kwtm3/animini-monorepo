@@ -16,7 +16,12 @@ test("replay payloads keep the profile URL scrubbed", async ({
 
 	await context.route(SENTRY_ENVELOPE, async (route) => {
 		const body = route.request().postDataBuffer()?.toString("utf8") ?? ""
-		if (body.includes(`"type":"replay_event"`)) {
+		// The error below flushes the buffered replay; a session-sampled segment
+		// from the homepage would not cover the profile visit this test asserts on.
+		if (
+			body.includes(`"type":"replay_event"`)
+			&& body.includes(`"replay_type":"buffer"`)
+		) {
 			void replayEnvelopes.push(body)
 		}
 		await route.fallback()
@@ -38,5 +43,8 @@ test("replay payloads keep the profile URL scrubbed", async ({
 	await expect
 		.poll(() => replayEnvelopes.length, { timeout: 20000 })
 		.toBeGreaterThan(0)
-	expect(replayEnvelopes.join("\n")).not.toContain(CANARY_NAME)
+
+	const replay = replayEnvelopes.join("\n")
+	expect(replay).toContain(`/user/`)
+	expect(replay).not.toContain(CANARY_NAME)
 })
