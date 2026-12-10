@@ -1,6 +1,10 @@
-import type { BrowserOptions, Event, ReplayFrameEvent } from "@sentry/react-router"
-
 import { scrubPathname, scrubUrl } from "./scrub"
+
+import type {
+	BrowserOptions,
+	Event,
+	ReplayFrameEvent,
+} from "@sentry/react-router"
 
 /** Fields the SDK copies onto every event from the current page. */
 interface EventUrls {
@@ -78,7 +82,9 @@ function scrubReplayUrls(event: ReplayEventUrls): void {
  * `prepareEvent`, which only runs event processors. Registering there is the
  * only way to scrub what the replay event itself reports.
  */
-export function installReplayScrubber(client: EventProcessorHost | undefined): void {
+export function installReplayScrubber(
+	client: EventProcessorHost | undefined
+): void {
 	client?.addEventProcessor(scrubReplayEvent)
 }
 

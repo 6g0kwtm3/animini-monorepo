@@ -126,14 +126,18 @@ it("scrubs the URLs a replay event reports", async () => {
 	const urls = "urls" in prepared ? prepared.urls : undefined
 	expect(urls).toEqual([`http://localhost:3000${prepared.transaction}`])
 	expect(prepared.transaction).toMatch(/^\/user\/[0-9a-f]+\/mangalist$/)
-	expect(prepared.request?.url).toBe(`http://localhost:3000${prepared.transaction}`)
+	expect(prepared.request?.url).toBe(
+		`http://localhost:3000${prepared.transaction}`
+	)
 })
 
 it("scrubs the URL fields of the frames Replay records", () => {
 	const span = beforeAddRecordingEvent(structuredClone(navigationSpanFrame))
 	expect(JSON.stringify(span)).not.toContain(CANARY)
 	expect(
-		span.data.tag === "performanceSpan" ? span.data.payload.description : undefined
+		span.data.tag === "performanceSpan"
+			? span.data.payload.description
+			: undefined
 	).toMatch(/^http:\/\/localhost:3000\/user\/[0-9a-f]+\/mangalist$/)
 
 	const breadcrumb = beforeAddRecordingEvent(
@@ -143,6 +147,8 @@ it("scrubs the URL fields of the frames Replay records", () => {
 })
 
 it("leaves frames and events without a page URL alone", () => {
-	expect(beforeAddRecordingEvent(structuredClone(optionsFrame))).toEqual(optionsFrame)
+	expect(beforeAddRecordingEvent(structuredClone(optionsFrame))).toEqual(
+		optionsFrame
+	)
 	expect(scrubReplayEvent({ message: "boom" })).toEqual({ message: "boom" })
 })

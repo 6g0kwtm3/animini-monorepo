@@ -35,6 +35,8 @@ test("replay payloads keep the profile URL scrubbed", async ({
 		}, 0)
 	})
 
-	await expect.poll(() => replayEnvelopes.length, { timeout: 20000 }).toBeGreaterThan(0)
+	await expect
+		.poll(() => replayEnvelopes.length, { timeout: 20000 })
+		.toBeGreaterThan(0)
 	expect(replayEnvelopes.join("\n")).not.toContain(CANARY_NAME)
 })
