@@ -55,7 +55,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/web..."
 
       - name: Check affected — build
         id: affected-build
@@ -112,7 +112,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/web..."
 
       - name: Check affected — deploy
         id: affected-deploy
@@ -167,7 +167,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/web-flags..."
 
       - name: Check affected — deploy
         id: affected-deploy
@@ -271,7 +271,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/web..."
 
       - name: Check affected — build
         id: affected-build
@@ -351,7 +351,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/web..."
 
       - name: Check affected — test-e2e
         id: affected-test-e2e
