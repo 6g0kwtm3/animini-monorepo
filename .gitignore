@@ -18,7 +18,6 @@ worker-configuration.d.ts
 /playwright/.auth
 .million
 .react-router
-.turbo
 .eslintcache
 dist
 tmp

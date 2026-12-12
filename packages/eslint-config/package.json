@@ -10,7 +10,6 @@
 		"@eslint/json": "catalog:",
 		"eslint-plugin-oxlint": "catalog:",
 		"eslint-plugin-perfectionist": "catalog:",
-		"eslint-plugin-turbo": "catalog:",
 		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 		"typescript-eslint": "catalog:"
 	},

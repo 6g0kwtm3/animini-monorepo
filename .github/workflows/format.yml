@@ -9,10 +9,7 @@ permissions:
   contents: read
 
 env:
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-  TURBO_CACHE: remote:rw
-  TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+  PIPELINE_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before || 'origin/master' }}
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref }}
@@ -52,13 +49,21 @@ jobs:
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      - name: Generate code
+        if: ${{ !cancelled() }}
+        run: pnpm -r run generate-code
+
       - name: Lint
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo oxlint lint --affected
+        run: pnpm pipeline lint --base "$PIPELINE_BASE"
+
+      - name: Oxlint
+        if: ${{ !cancelled() }}
+        run: pnpm run oxlint
 
       - name: Format
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo format
+        run: pnpm run format
 
       - name: Commit changes
         if: ${{ !cancelled() }}

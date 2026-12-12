@@ -113,7 +113,6 @@ catalog:
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-react: 7.37.5
   eslint-plugin-storybook: 11.0.0
-  eslint-plugin-turbo: 2.11.13
   eslint-vitest-rule-tester: 3.2.0
   flubber: 0.4.2
   graphql: 17.1.0
@@ -143,7 +142,6 @@ catalog:
   temporal-polyfill-lite: 1.0.2
   tsrs: 7.1.0-beta.tsrs4
   tsx: 4.23.15
-  turbo: 2.11.14
   typescript: npm:@typescript/typescript6@6.0.2
   typescript-eslint: 8.74.0
   unplugin-icons: 24.0.0
@@ -153,3 +151,39 @@ catalog:
   vite-plugin-inspect: 12.1.0
   vitest: 5.1.2
   wrangler: 4.171.1
+
+pipelineBase: origin/master
+tasks:
+  generate-code:
+    dependsOn: ["router", "paraglide", "relay"]
+    outputs: ["worker-configuration.d.ts"]
+  relay:
+    outputs: ["app/gql/**"]
+  paraglide:
+    inputs: ["messages/**", "project.inlang/settings.json"]
+    outputs: ["app/paraglide/**"]
+  router:
+    outputs: [".react-router/**"]
+  build:
+    dependsOn: ["^build", "relay"]
+    outputs: ["**/dist/**", "**/storybook-static/**"]
+    env: ["NODE_ENV", "VITE_SENTRY_MODE", "VITE_FLAGS_KEY", "BASE_URL", "CF_PAGES_BRANCH"]
+  deploy:
+    dependsOn: ["build"]
+  start:
+    dependsOn: ["build"]
+  check:
+    dependsOn: ["generate-code"]
+    outputs: []
+  lint:
+    dependsOn: ["generate-code"]
+  test-e2e:
+    outputs: ["junit-report.xml", "playwright-report/**", "test-results/**"]
+  bench: {}
+pipelines:
+  build: [build]
+  check: [check]
+  lint: [lint]
+  bench: [bench]
+  test-e2e: [test-e2e]
+  deploy: [deploy]

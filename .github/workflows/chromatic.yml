@@ -8,12 +8,6 @@ on:
   merge_group:
   workflow_dispatch:
 
-env:
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-  TURBO_CACHE: remote:rw
-  TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
-
 permissions: {}
 
 concurrency:
@@ -53,7 +47,7 @@ jobs:
         run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/storybook..."
 
       - name: Build packages
-        run: pnpm exec turbo --filter=@animedes/storybook^... build
+        run: pnpm -r --filter "@animedes/storybook^..." run build
 
       - name: Publish to Chromatic
         id: chromatic

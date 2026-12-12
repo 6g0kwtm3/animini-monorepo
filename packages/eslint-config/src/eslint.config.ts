@@ -5,7 +5,6 @@ import oxlintConfig from "@animedes/oxlint-config/oxlintrc.json" with { type: "j
 import eslint from "@eslint/js"
 import oxlint from "eslint-plugin-oxlint"
 import perfectionist from "eslint-plugin-perfectionist"
-import turbo from "eslint-plugin-turbo"
 import path from "path"
 import tseslint from "typescript-eslint"
 
@@ -14,7 +13,6 @@ export default [
 		name: "eslint-config/ignores",
 		ignores: [".tsup/", "dist/", "tmp/", "playwright/", ".wrangler/"],
 	},
-	turbo.configs["flat/recommended"],
 	eslint.configs.recommended,
 	perfectionist.configs["recommended-natural"],
 	{
@@ -85,8 +83,6 @@ export default [
 	// "@typescript-eslint/no-explicit-any": "off",
 	// 	},
 	// },
-
-	// turbo.configs["flat/recommended"],
 
 	{
 		rules: {

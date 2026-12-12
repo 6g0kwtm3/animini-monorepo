@@ -8,19 +8,18 @@
 		"url": "https://github.com/6g0kwtm3/animini-monorepo"
 	},
 	"scripts": {
-		"build": "turbo run --log-prefix=none build --continue=dependencies-successful --affected",
-		"check": "turbo run --log-prefix=none check --continue=dependencies-successful --affected",
-		"turbo:lint": "turbo run --log-prefix=none lint --continue=dependencies-successful --affected",
+		"build": "pnpm pipeline build",
+		"check": "pnpm pipeline check",
+		"lint:workspace": "pnpm pipeline lint",
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"actionlint": "jactionlint",
-		"dev": "turbo watch dev",
+		"dev": "pnpm -r --parallel run dev",
 		"format": "oxfmt",
-		"bench": "turbo run --log-prefix=none bench --affected",
+		"bench": "pnpm pipeline bench",
 		"test": "vitest --run --changed origin/master",
-		"test-e2e": "turbo run --log-prefix=none test-e2e --continue=dependencies-successful --log-order=stream",
+		"test-e2e": "pnpm -r run --no-bail --stream test-e2e",
 		"stryker": "stryker run --incremental",
 		"knip": "knip --cache",
-		"boundaries": "turbo boundaries",
 		"oxlint": "oxlint -c ./node_modules/@animedes/oxlint-config/oxlintrc.json --fix --report-unused-disable-directives"
 	},
 	"devDependencies": {
@@ -40,7 +39,6 @@
 		"oxlint": "catalog:",
 		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 		"tsrs": "catalog:",
-		"turbo": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:",
 		"wrangler": "catalog:"

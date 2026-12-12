@@ -9,10 +9,7 @@ permissions:
   contents: read
 
 env:
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-  TURBO_CACHE: remote:rw
-  TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+  PIPELINE_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before || 'origin/master' }}
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref }}
@@ -50,7 +47,7 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Typecheck
-        run: pnpm -w check
+        run: pnpm pipeline check --base "$PIPELINE_BASE"
 
   relay-knip:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -84,43 +81,10 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Relay
-        run: pnpm exec turbo generate-code
+        run: pnpm -r run generate-code
 
       - name: Knip
-        run: pnpm exec turbo knip
-
-  relay-boundaries:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
-    permissions: {}
-    with:
-      groundbox: groundbox-auto-boundaries
-      os: linux
-
-  boundaries:
-    needs: relay-boundaries
-    timeout-minutes: 10
-    runs-on: ${{ needs.relay-boundaries.outputs.runner }}
-
-    name: Boundaries
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Use Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
-
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Boundaries
-        run: pnpm -w boundaries
+        run: pnpm run knip
 
   relay-actionlint:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -146,7 +110,7 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Lint actions
-        run: pnpm exec turbo actionlint
+        run: pnpm run actionlint
 
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -179,4 +143,4 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Test
-        run: pnpm exec turbo test
+        run: pnpm run test

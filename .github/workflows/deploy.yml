@@ -12,10 +12,7 @@ permissions:
   contents: read
 
 env:
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-  TURBO_CACHE: remote:rw
-  TURBO_SCM_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before }}
+  PIPELINE_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.event.before || 'origin/master' }}
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
@@ -60,11 +57,11 @@ jobs:
       - name: Check affected — build
         id: affected-build
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+        run: node .github/scripts/affected.mjs build --filter @animedes/web --base "$PIPELINE_BASE"
 
       - name: Build
         if: steps.affected-build.outcome == 'failure'
-        run: pnpm exec turbo --filter=@animedes/web build
+        run: pnpm pipeline build --filter @animedes/web --base "$PIPELINE_BASE"
 
       - name: Create Sentry release
         if: steps.affected-build.outcome == 'failure'
@@ -117,14 +114,14 @@ jobs:
       - name: Check affected — deploy
         id: affected-deploy
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks deploy --exit-code
+        run: node .github/scripts/affected.mjs deploy --filter @animedes/web --base "$PIPELINE_BASE"
 
       - name: Deploy
         if: steps.affected-deploy.outcome == 'failure'
         id: deploy
         shell: bash
         run: |
-          pnpm exec turbo --filter=@animedes/web deploy -- --branch="${BRANCH}"
+          pnpm -r --filter @animedes/web run deploy -- --branch="${BRANCH}"
           url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
           [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
@@ -172,7 +169,7 @@ jobs:
       - name: Check affected — deploy
         id: affected-deploy
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web-flags --tasks deploy --exit-code
+        run: node .github/scripts/affected.mjs deploy --filter @animedes/web-flags --base "$PIPELINE_BASE"
 
       - name: Deploy
         if: steps.affected-deploy.outcome == 'failure'
@@ -180,7 +177,7 @@ jobs:
         shell: bash
         run: |
           if [ "${VITE_SENTRY_MODE}" = "production" ]; then
-            pnpm exec turbo --filter=@animedes/web-flags deploy
+            pnpm -r --filter @animedes/web-flags run deploy
             filter='select(.type == "deploy") | .targets[0]'
           else
             pnpm --filter=@animedes/web-flags exec wrangler preview --name "${BRANCH}"
@@ -237,7 +234,7 @@ jobs:
           enableCrossOsArchive: true
 
       - name: Coverage
-        run: pnpm exec turbo stryker
+        run: pnpm run stryker
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
   relay-bundlewatch:
@@ -276,10 +273,10 @@ jobs:
       - name: Check affected — build
         id: affected-build
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+        run: node .github/scripts/affected.mjs build --filter @animedes/web --base "$PIPELINE_BASE"
 
       - name: Build
-        run: pnpm exec turbo --filter=@animedes/web build
+        run: pnpm pipeline build --filter @animedes/web --base "$PIPELINE_BASE"
         if: steps.affected-build.outcome == 'failure'
 
       - name: Bundlewatch
@@ -356,7 +353,7 @@ jobs:
       - name: Check affected — test-e2e
         id: affected-test-e2e
         continue-on-error: true
-        run: pnpm exec turbo query affected --tasks test-e2e --exit-code
+        run: node .github/scripts/affected.mjs test-e2e --base "$PIPELINE_BASE"
 
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'

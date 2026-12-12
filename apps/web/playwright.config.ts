@@ -75,7 +75,7 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 
 	/* Run your local dev server before starting the tests */
 	webServer: {
-		command: "pnpm exec turbo --filter=@animedes/web start",
+		command: "pnpm -r --filter @animedes/web run start",
 		url: "http://localhost:3000",
 		reuseExistingServer: !process.env.CI,
 	},
