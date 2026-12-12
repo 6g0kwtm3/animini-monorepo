@@ -121,7 +121,8 @@ jobs:
         id: deploy
         shell: bash
         run: |
-          pnpm -r --filter @animedes/web run deploy -- --branch="${BRANCH}"
+          pnpm -r --filter @animedes/web run build
+          pnpm --filter @animedes/web run --no-sort deploy -- --branch="${BRANCH}"
           url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
           [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
@@ -177,7 +178,7 @@ jobs:
         shell: bash
         run: |
           if [ "${VITE_SENTRY_MODE}" = "production" ]; then
-            pnpm -r --filter @animedes/web-flags run deploy
+            pnpm --filter @animedes/web-flags run deploy
             filter='select(.type == "deploy") | .targets[0]'
           else
             pnpm --filter=@animedes/web-flags exec wrangler preview --name "${BRANCH}"

@@ -47,7 +47,7 @@ jobs:
         run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/storybook..."
 
       - name: Build packages
-        run: pnpm -r --filter "@animedes/storybook^..." run build
+        run: pnpm -r --if-present --filter "@animedes/storybook^..." run build
 
       - name: Publish to Chromatic
         id: chromatic
