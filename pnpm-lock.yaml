@@ -447,8 +447,8 @@ catalogs:
       specifier: 1.0.2
       version: 1.0.2
     tsrs:
-      specifier: 7.1.0-beta.tsrs4
-      version: 7.1.0-beta.tsrs4
+      specifier: 7.1.0-rc.2
+      version: 7.1.0-rc.2
     tsx:
       specifier: 4.23.15
       version: 4.23.15
@@ -513,7 +513,7 @@ importers:
         version: link:packages/react-stable
       '@ark/attest':
         specifier: 'catalog:'
-        version: 0.59.6(@typescript/typescript6@6.0.2)(arktype@3.0.5)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)
+        version: 0.59.6(@typescript/typescript6@6.0.2)(arktype@3.0.5)(supports-color@10.2.2)(tsrs@7.1.0-rc.2)
       '@eslint/json':
         specifier: 'catalog:'
         version: 2.1.1
@@ -549,7 +549,7 @@ importers:
         version: 1.96.0
       tsrs:
         specifier: 'catalog:'
-        version: 7.1.0-beta.tsrs4
+        version: 7.1.0-rc.2
       turbo:
         specifier: 'catalog:'
         version: 2.11.14
@@ -797,7 +797,7 @@ importers:
         version: link:../../packages/utilities
       '@ark/aot':
         specifier: 'catalog:'
-        version: 3.0.5(@typescript/typescript6@6.0.2)(arktype@3.0.5)(esbuild@0.28.2)(eslint@10.16.0)(rolldown@1.3.4)(tsrs@7.1.0-beta.tsrs4)(vite@8.4.1)
+        version: 3.0.5(@typescript/typescript6@6.0.2)(arktype@3.0.5)(esbuild@0.28.2)(eslint@10.16.0)(rolldown@1.3.4)(tsrs@7.1.0-rc.2)(vite@8.4.1)
       '@graphql-eslint/eslint-plugin':
         specifier: 'catalog:'
         version: 5.0.0(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(crossws@0.4.17)(eslint@10.16.0)(graphql@17.1.0)(supports-color@5.5.0)
@@ -5501,54 +5501,54 @@ packages:
   '@tanstack/virtual-core@3.19.17':
     resolution: {integrity: sha512-oPqgWxdEaEVPdksi76yQ0IuLWA/mPv/ThES3pbTVicrnHOhDAYJMWOrigfPwgTZO0LrebMM/TEW8/VqZWpNCrw==}
 
-  '@tsrs/darwin-arm64@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-Be1McQGyHipWIjnkvytZmh7Wi4YVATvTfiEuPX34kfk+W7QCtTdUUHnuLZ7bzwy8LgL9VDCmyvQtWiF3MENxBQ==}
+  '@tsrs/darwin-arm64@7.1.0-rc.2':
+    resolution: {integrity: sha512-L4ymlR2bVvrTLW63tkZvQsBylcnDZLVbYXaAUsq/ej4qZfn4WmYYAsEigN1GcrqJuMWKWHn7MpucUn3fia9CSA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@tsrs/darwin-x64@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-J9LM9ja4EGcA1/DNnWOo9smswK1Aa4xW+zbCubWdT/4z8SPwCmVwm5sn5KmvNBCHQHkke9KRrBl+zROqz6F74A==}
+  '@tsrs/darwin-x64@7.1.0-rc.2':
+    resolution: {integrity: sha512-Tp0tmxwQX8JQqDXMFPRmKw4IU2SO2MUkDPStCZN//EPqbFbu2L0LVAaYFvf7XlIgP/2jaaPrr5DVTFn2T8BKGg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-RIbwlpYWflMDq9XosRHL7gpwSV5fnEaUvjr3ehzKCcc7E6ozo0mH4m/OgQE3ts/4euWKzZxsK7lN6r091W5mWg==}
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.2':
+    resolution: {integrity: sha512-w3FwmYURDyVVHDhW3uXL0kSlQuSlAYjCikhSjes6WDcIOU+BvPTZyWvVncJKf7NbhAgIvDkJeOEvqgJJVcALTw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-4RGERFCpPayJ74T2eA+ky3VdIS0r1BezKIclqGWRTx/RXnj9H/1NbtEt0aKhj3TrTMPDmInlPiCwRJUv7M9kFA==}
+  '@tsrs/linux-arm64-musl@7.1.0-rc.2':
+    resolution: {integrity: sha512-QtKo9O0S8/ciFvwsK5dzk7XmCVZk5rycGXn/28QlgJUGML1HUDYihfYBoy5uH/bJIxejP9d4oIT0D+1SztCRjA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-YIqFRStXq5yURR+zYDwIKcV126KH+EibPMJ1ZbfT2ToJ0w5zmRUKV/A5z0kjmQu6A6wItLZxOzKjU1v+ad5blA==}
+  '@tsrs/linux-x64-gnu@7.1.0-rc.2':
+    resolution: {integrity: sha512-JpIMENRX3oBZHIkIvwMPK0usB144LWysI79htwGoMUM6RB6tEQBY+J2STAHP+sIm6Vuh/23vn8uGoNF5H5zH4w==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-TQeiFbrxowI26YDaUojRfV7DhDKjXlPWtz9DopyGtufFoKsv2efIzUiEAA8IVw689nUoi0CVl0aWTWio49lWMg==}
+  '@tsrs/linux-x64-musl@7.1.0-rc.2':
+    resolution: {integrity: sha512-oHiwPP4SAcnJ2up7n0wbhZcYFbmb84iBIZnHTSFvLXEg5ljexmd61tzQWH6VReY2rXq197Qa03sP/PtDdZRDFw==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/win32-arm64@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-0YRK8h3vCTtJM7j+GpWByK8ehWMdHPCETLEAeQiW6Xy4wrrJJ2Fso/1FeF6gfi6LyCq1mZMfydn2OiDoJmAu1A==}
+  '@tsrs/win32-arm64@7.1.0-rc.2':
+    resolution: {integrity: sha512-zwHTEu+/vU48XhxGNNa7cJL8uzzO2APgk+5ytUWiBF9/sU0e8jE3ZmpKIbXyrxOLPpSx+JfIxd8wDvI/uAr8xA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@tsrs/win32-x64@7.1.0-beta.tsrs4':
-    resolution: {integrity: sha512-JW5JoAammbwL2pXkhC//p/9t7lxg34zHgtA6L5ixiCDw5s+hxxEc85h3sm9M3oYUqCOOi+W6Jw5PLDClN3nMHA==}
+  '@tsrs/win32-x64@7.1.0-rc.2':
+    resolution: {integrity: sha512-0fdKSguRKeNG/2pu3aEqwUuEKWQ9PxceZ1Dp8tFFVcCpZO4rLxYdJB1NqLH/LBhMr9ONDfNhJ41fNceJ34pBtg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -6856,10 +6856,6 @@ packages:
 
   headers-polyfill@5.0.1:
     resolution: {integrity: sha512-1TJ6Fih/b8h5TIcv+1+Hw0PDQWJTKDKzFZzcKOiW1wJza3XoAQlkCuXLbymPYB8+ZQyw8mHvdw560e8zVFIWyA==}
-
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
 
   hono@4.13.24:
     resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
@@ -8342,8 +8338,8 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
-  tsrs@7.1.0-beta.tsrs4:
-    resolution: {integrity: sha512-tPeUolNTUDJFk1Fc660PyFGUK/epGbuQVoo+2GnCIWkNDWp8i1DMI5n2X8pxxevi/3zbO8UvIKjWgE4T7OOCeA==}
+  tsrs@7.1.0-rc.2:
+    resolution: {integrity: sha512-xea0fm1FP6VIwIVacTLczPcgsrcrlG1S9Bj6VFKgY+gM82wLATX611++vpcRcY6VMdLXoyvoLe1ULRJACNUlZg==}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -8949,7 +8945,7 @@ snapshots:
 
   '@ariakit/utils@0.2.3': {}
 
-  '@ark/aot@3.0.5(@typescript/typescript6@6.0.2)(arktype@3.0.5)(esbuild@0.28.2)(eslint@10.16.0)(rolldown@1.3.4)(tsrs@7.1.0-beta.tsrs4)(vite@8.4.1)':
+  '@ark/aot@3.0.5(@typescript/typescript6@6.0.2)(arktype@3.0.5)(esbuild@0.28.2)(eslint@10.16.0)(rolldown@1.3.4)(tsrs@7.1.0-rc.2)(vite@8.4.1)':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
       arktype: 3.0.5
@@ -8959,7 +8955,7 @@ snapshots:
       unplugin: 3.4.0(esbuild@0.28.2)(rolldown@1.3.4)(vite@8.4.1)
     optionalDependencies:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@5.5.0)
-      tsrs: 7.1.0-beta.tsrs4
+      tsrs: 7.1.0-rc.2
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
       - '@farmfe/core'
@@ -8973,7 +8969,7 @@ snapshots:
       - vite
       - webpack
 
-  '@ark/attest@0.59.6(@typescript/typescript6@6.0.2)(arktype@3.0.5)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)':
+  '@ark/attest@0.59.6(@typescript/typescript6@6.0.2)(arktype@3.0.5)(supports-color@10.2.2)(tsrs@7.1.0-rc.2)':
     dependencies:
       '@ark/fs': 0.57.5
       '@prettier/sync': 0.6.1(prettier@3.6.2)
@@ -8983,7 +8979,7 @@ snapshots:
       prettier: 3.6.2
       typescript: '@typescript/typescript6@6.0.2'
     optionalDependencies:
-      tsrs: 7.1.0-beta.tsrs4
+      tsrs: 7.1.0-rc.2
     transitivePeerDependencies:
       - supports-color
 
@@ -9878,7 +9874,7 @@ snapshots:
   '@flaghoist/server@file:flaghoist-server-0.4.1.tgz':
     dependencies:
       '@flaghoist/core': 0.2.0
-      hono: 4.13.23
+      hono: 4.13.24
       jose: 6.3.0
 
   '@floating-ui/core@1.8.0':
@@ -12303,28 +12299,28 @@ snapshots:
 
   '@tanstack/virtual-core@3.19.17': {}
 
-  '@tsrs/darwin-arm64@7.1.0-beta.tsrs4':
+  '@tsrs/darwin-arm64@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/darwin-x64@7.1.0-beta.tsrs4':
+  '@tsrs/darwin-x64@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs4':
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs4':
+  '@tsrs/linux-arm64-musl@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs4':
+  '@tsrs/linux-x64-gnu@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/linux-x64-musl@7.1.0-beta.tsrs4':
+  '@tsrs/linux-x64-musl@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/win32-arm64@7.1.0-beta.tsrs4':
+  '@tsrs/win32-arm64@7.1.0-rc.2':
     optional: true
 
-  '@tsrs/win32-x64@7.1.0-beta.tsrs4':
+  '@tsrs/win32-x64@7.1.0-rc.2':
     optional: true
 
   '@turbo/darwin-64@2.11.14':
@@ -13889,8 +13885,6 @@ snapshots:
     dependencies:
       '@types/set-cookie-parser': 2.4.10
       set-cookie-parser: 3.2.3
-
-  hono@4.13.23: {}
 
   hono@4.13.24: {}
 
@@ -15661,16 +15655,16 @@ snapshots:
 
   tslib@2.9.1: {}
 
-  tsrs@7.1.0-beta.tsrs4:
+  tsrs@7.1.0-rc.2:
     optionalDependencies:
-      '@tsrs/darwin-arm64': 7.1.0-beta.tsrs4
-      '@tsrs/darwin-x64': 7.1.0-beta.tsrs4
-      '@tsrs/linux-arm64-gnu': 7.1.0-beta.tsrs4
-      '@tsrs/linux-arm64-musl': 7.1.0-beta.tsrs4
-      '@tsrs/linux-x64-gnu': 7.1.0-beta.tsrs4
-      '@tsrs/linux-x64-musl': 7.1.0-beta.tsrs4
-      '@tsrs/win32-arm64': 7.1.0-beta.tsrs4
-      '@tsrs/win32-x64': 7.1.0-beta.tsrs4
+      '@tsrs/darwin-arm64': 7.1.0-rc.2
+      '@tsrs/darwin-x64': 7.1.0-rc.2
+      '@tsrs/linux-arm64-gnu': 7.1.0-rc.2
+      '@tsrs/linux-arm64-musl': 7.1.0-rc.2
+      '@tsrs/linux-x64-gnu': 7.1.0-rc.2
+      '@tsrs/linux-x64-musl': 7.1.0-rc.2
+      '@tsrs/win32-arm64': 7.1.0-rc.2
+      '@tsrs/win32-x64': 7.1.0-rc.2
 
   tsx@4.23.15:
     dependencies:
