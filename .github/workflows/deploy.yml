@@ -283,6 +283,7 @@ jobs:
       - name: Bundlewatch
         uses: relative-ci/agent-action@fcf45416581928e8dd62eded78ce98c78e5149f8
         if: steps.affected-build.outcome == 'failure'
+        continue-on-error: true # RelativeCI org quota is exceeded; drop once restored
         with:
           key: ${{ secrets.RELATIVE_CI_KEY }}
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
