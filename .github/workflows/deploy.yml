@@ -363,6 +363,12 @@ jobs:
         timeout-minutes: 10
         with:
           with-deps: ${{ steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch }}
+        env:
+          # Browsers baked into the runner image are built for whichever distribution
+          # that image was assembled on, so reusing them breaks on a host that reports
+          # a different one. The per-job temp dir keeps the build and its system
+          # libraries in sync; the version-pinned cache makes it cheap.
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
 
       - name: Install electron 📦
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron'
@@ -376,6 +382,7 @@ jobs:
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch
         run: ${{ matrix.os == 'ubuntu-latest' && matrix.project == 'electron' && 'xvfb-run --auto-servernum' || '' }} pnpm -w test-e2e --project=${{ matrix.project }}*
         env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
           ELECTRON_DISABLE_SANDBOX: 1
           DISPLAY: ":99.0"
           VITE_SENTRY_MODE: e2e

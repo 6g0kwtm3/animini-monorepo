@@ -25,14 +25,6 @@ runs:
         fi
         echo "id=${platform}" >> "$GITHUB_OUTPUT"
 
-    # Browsers baked into the runner image are built for whichever distribution
-    # that image was assembled on, so reusing them breaks on a host that reports
-    # a different one. Installing into the per-job temp dir keeps the build and
-    # its system libraries in sync; the version-pinned cache makes it cheap.
-    - name: Browsers path
-      shell: bash
-      run: echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
-
     - name: Cache playwright binaries
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
