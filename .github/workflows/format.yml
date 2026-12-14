@@ -49,16 +49,15 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Lint
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo oxlint lint --affected
+        run: sfw pnpm exec turbo oxlint lint --affected
 
       - name: Format
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo format
+        run: sfw pnpm exec turbo format
 
       - name: Commit changes
         if: ${{ !cancelled() }}

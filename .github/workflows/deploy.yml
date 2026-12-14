@@ -54,17 +54,16 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Check affected — build
         id: affected-build
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+        run: sfw pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
 
       - name: Build
         if: steps.affected-build.outcome == 'failure'
-        run: pnpm exec turbo --filter=@animedes/web build
+        run: sfw pnpm exec turbo --filter=@animedes/web build
 
       - name: Create Sentry release
         if: steps.affected-build.outcome == 'failure'
@@ -111,13 +110,12 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Check affected — deploy
         id: affected-deploy
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks deploy --exit-code
+        run: sfw pnpm exec turbo query affected --packages @animedes/web --tasks deploy --exit-code
 
       - name: Deploy
         if: steps.affected-deploy.outcome == 'failure'
@@ -166,13 +164,12 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Check affected — deploy
         id: affected-deploy
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web-flags --tasks deploy --exit-code
+        run: sfw pnpm exec turbo query affected --packages @animedes/web-flags --tasks deploy --exit-code
 
       - name: Deploy
         if: steps.affected-deploy.outcome == 'failure'
@@ -224,8 +221,7 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Cache Incremental
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -237,7 +233,7 @@ jobs:
           enableCrossOsArchive: true
 
       - name: Coverage
-        run: pnpm exec turbo stryker
+        run: sfw pnpm exec turbo stryker
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
   relay-bundlewatch:
@@ -270,16 +266,15 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Check affected — build
         id: affected-build
         continue-on-error: true
-        run: pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
+        run: sfw pnpm exec turbo query affected --packages @animedes/web --tasks build --exit-code
 
       - name: Build
-        run: pnpm exec turbo --filter=@animedes/web build
+        run: sfw pnpm exec turbo --filter=@animedes/web build
         if: steps.affected-build.outcome == 'failure'
 
       - name: Bundlewatch
@@ -350,13 +345,12 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Check affected — test-e2e
         id: affected-test-e2e
         continue-on-error: true
-        run: pnpm exec turbo query affected --tasks test-e2e --exit-code
+        run: sfw pnpm exec turbo query affected --tasks test-e2e --exit-code
 
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'
@@ -367,7 +361,7 @@ jobs:
 
       - name: Install electron 📦
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron'
-        run: pnpm --filter=web exec install-electron
+        run: sfw pnpm --filter=web exec install-electron
 
       - name: Install xvfb 📦
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron' && matrix.os == 'ubuntu-latest'

@@ -46,11 +46,10 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Typecheck
-        run: pnpm -w check
+        run: sfw pnpm -w check
 
   relay-knip:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -80,14 +79,13 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Relay
-        run: pnpm exec turbo generate-code
+        run: sfw pnpm exec turbo generate-code
 
       - name: Knip
-        run: pnpm exec turbo knip
+        run: sfw pnpm exec turbo knip
 
   relay-boundaries:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -116,11 +114,10 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Boundaries
-        run: pnpm -w boundaries
+        run: sfw pnpm -w boundaries
 
   relay-actionlint:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -142,11 +139,10 @@ jobs:
 
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Lint actions
-        run: pnpm exec turbo actionlint
+        run: sfw pnpm exec turbo actionlint
 
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -175,8 +171,7 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+
 
       - name: Test
-        run: pnpm exec turbo test
+        run: sfw pnpm exec turbo test
