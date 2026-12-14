@@ -32,6 +32,10 @@ jobs:
     runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -45,8 +49,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Typecheck
         run: sfw pnpm -w check
@@ -65,6 +67,10 @@ jobs:
 
     name: Knip
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -78,8 +84,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Relay
         run: sfw pnpm exec turbo generate-code
@@ -101,6 +105,10 @@ jobs:
 
     name: Boundaries
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -113,8 +121,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Boundaries
         run: sfw pnpm -w boundaries
@@ -133,13 +139,15 @@ jobs:
 
     name: Lint actions
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
-
-
 
       - name: Lint actions
         run: sfw pnpm exec turbo actionlint
@@ -157,6 +165,10 @@ jobs:
     runs-on: ${{ needs.relay-test.outputs.runner }}
     name: Test
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -170,8 +182,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Test
         run: sfw pnpm exec turbo test
