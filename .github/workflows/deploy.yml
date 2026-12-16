@@ -54,8 +54,6 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-
-
       - name: Check affected — build
         id: affected-build
         continue-on-error: true
@@ -110,8 +108,6 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-
-
       - name: Check affected — deploy
         id: affected-deploy
         continue-on-error: true
@@ -163,8 +159,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Check affected — deploy
         id: affected-deploy
@@ -221,8 +215,6 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-
-
       - name: Cache Incremental
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -265,8 +257,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Check affected — build
         id: affected-build
@@ -344,8 +334,6 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-
-
 
       - name: Check affected — test-e2e
         id: affected-test-e2e
