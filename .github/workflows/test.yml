@@ -32,6 +32,10 @@ jobs:
     runs-on: ${{ needs.relay-typecheck.outputs.runner }}
     name: Typecheck
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -46,11 +50,8 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Typecheck
-        run: pnpm -w check
+        run: sfw pnpm -w check
 
   relay-knip:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -66,6 +67,10 @@ jobs:
 
     name: Knip
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -80,14 +85,11 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Relay
-        run: pnpm exec turbo generate-code
+        run: sfw pnpm exec turbo generate-code
 
       - name: Knip
-        run: pnpm exec turbo knip
+        run: sfw pnpm exec turbo knip
 
   relay-boundaries:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -103,6 +105,10 @@ jobs:
 
     name: Boundaries
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -116,11 +122,8 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Boundaries
-        run: pnpm -w boundaries
+        run: sfw pnpm -w boundaries
 
   relay-actionlint:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -136,17 +139,18 @@ jobs:
 
     name: Lint actions
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Lint actions
-        run: pnpm exec turbo actionlint
+        run: sfw pnpm exec turbo actionlint
 
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
@@ -161,6 +165,10 @@ jobs:
     runs-on: ${{ needs.relay-test.outputs.runner }}
     name: Test
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -175,8 +183,5 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Test
-        run: pnpm exec turbo test
+        run: sfw pnpm exec turbo test

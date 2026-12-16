@@ -34,6 +34,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Install Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f
+        with:
+          mode: firewall-free
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -49,16 +53,13 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
       - name: Lint
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo oxlint lint --affected
+        run: sfw pnpm exec turbo oxlint lint --affected
 
       - name: Format
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo format
+        run: sfw pnpm exec turbo format
 
       - name: Commit changes
         if: ${{ !cancelled() }}

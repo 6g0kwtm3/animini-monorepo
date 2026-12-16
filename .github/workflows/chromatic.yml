@@ -49,11 +49,8 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
-
       - name: Build packages
-        run: pnpm exec turbo --filter=@animedes/storybook^... build
+        run: sfw pnpm exec turbo --filter=@animedes/storybook^... build
 
       - name: Publish to Chromatic
         id: chromatic
