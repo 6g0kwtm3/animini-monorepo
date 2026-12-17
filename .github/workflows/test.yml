@@ -205,13 +205,6 @@ jobs:
       - name: Install dependencies 📦
         run: pnpm install --frozen-lockfile --prefer-offline
 
-      - name: Pages projects
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
-        run: pnpm exec wrangler pages project list
-
       - name: Fixture
         run: |
           mkdir -p probe-report apps/web/test-results/probe-test
@@ -224,13 +217,17 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          pnpm exec wrangler pages deploy probe-report \
-            --project-name animini-e2e-reports \
-            --branch pr-2494-probe \
-            --commit-dirty=true
-          url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
-          echo "hosted=$url"
-          [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
+          project=animini-e2e-reports-probe
+          branch=pr-2494-probe
+          deploy() {
+            pnpm exec wrangler pages deploy probe-report \
+              --project-name "$project" --branch "$branch" --commit-dirty=true
+          }
+          deploy || { pnpm exec wrangler pages project create "$project" --production-branch=master && deploy; }
+          alias=$(jq -r 'select(.type == "pages-deploy-detailed") | .alias' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          echo "alias=$alias"
+          [ -n "$alias" ] && echo "url=https://$alias" >> "$GITHUB_OUTPUT"
+          [ -n "$alias" ] && curl -sS "https://$alias/" | head -c 200
         env:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-report.json
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
