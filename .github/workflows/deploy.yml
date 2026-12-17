@@ -423,5 +423,5 @@ jobs:
           MATRIX_PROJECT: ${{ matrix.project }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh extension install github/gh-pr-artifact --pin v0.5.1
+          gh extension list | grep -q 'gh-pr-artifact' || gh extension install github/gh-pr-artifact --pin v0.5.1
           node .github/scripts/publish-playwright-report.mjs
