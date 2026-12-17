@@ -145,3 +145,4 @@ test("logging in with an invalid token keeps the user logged out", async ({
 		(await cookies()).find((cookie) => cookie.name === "anilist-token")
 	).toBeUndefined()
 })
+
