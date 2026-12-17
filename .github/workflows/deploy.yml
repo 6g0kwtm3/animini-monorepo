@@ -404,6 +404,30 @@ jobs:
             apps/web/test-results/
           retention-days: 7
 
+      # The report folder is a small static site, so Pages can serve it: the
+      # artifact below links a one-click HTML report with traces and video. A
+      # per-branch deployment keeps each pull request's report at its own URL
+      # and overwrites it on the next run.
+      - name: Host Playwright report
+        if: >-
+          always() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.affected-test-e2e.outcome == 'failure'
+        id: host-report
+        continue-on-error: true
+        shell: bash
+        run: |
+          pnpm exec wrangler pages deploy apps/web/playwright-report \
+            --project-name animini-e2e-reports \
+            --branch "pr-${{ github.event.pull_request.number }}-${{ matrix.os }}-${{ matrix.project }}" \
+            --commit-dirty=true
+          url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-report.json
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
+
       # Evidence a reviewer reads on the pull request itself. The job artifact
       # above stays as the full report; this publishes the summary and the
       # failure screenshots into the PR's Artifacts tab, replacing the previous
@@ -421,6 +445,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           MATRIX_OS: ${{ matrix.os }}
           MATRIX_PROJECT: ${{ matrix.project }}
+          REPORT_URL: ${{ steps.host-report.outputs.url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh extension list | grep -q 'gh-pr-artifact' || gh extension install github/gh-pr-artifact --pin v0.5.1

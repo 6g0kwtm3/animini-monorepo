@@ -180,3 +180,71 @@ jobs:
 
       - name: Test
         run: pnpm exec turbo test
+
+  probe-publish:
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Pages projects
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
+        run: pnpm exec wrangler pages project list
+
+      - name: Fixture
+        run: |
+          mkdir -p probe-report apps/web/test-results/probe-test
+          printf '%s' '<!doctype html><html><body><h1>Probe report</h1><p>Served from Cloudflare Pages.</p></body></html>' > probe-report/index.html
+          printf '%s' '<?xml version="1.0"?><testsuites tests="2" failures="1"><testsuite name="probe.spec.ts" time="3.5"><testcase name="probe passes" classname="probe.spec.ts" time="1.5"/><testcase name="probe fails" classname="probe.spec.ts" time="2"><failure message="Error: probe failure published with a workflow token">trace</failure></testcase></testsuite></testsuites>' > apps/web/junit-report.xml
+          node -e 'const {deflateSync}=require("node:zlib");const w=8,h=8;const raw=Buffer.alloc((w*3+1)*h);for(let y=0;y<h;y++){raw[y*(w*3+1)]=0;for(let x=0;x<w;x++){const o=y*(w*3+1)+1+x*3;raw[o]=40;raw[o+1]=190;raw[o+2]=90;}}const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}const crc=(b)=>{let c=0xffffffff;for(const x of b)c=t[(c^x)&0xff]^(c>>>8);return (c^0xffffffff)>>>0;};const ch=(k,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(k),d]);const c=Buffer.alloc(4);c.writeUInt32BE(crc(td));return Buffer.concat([l,td,c]);};const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=2;require("node:fs").writeFileSync("apps/web/test-results/probe-test/test-failed-1.png",Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch("IHDR",ih),ch("IDAT",deflateSync(raw)),ch("IEND",Buffer.alloc(0))]));'
+
+      - name: Host
+        id: host-report
+        continue-on-error: true
+        shell: bash
+        run: |
+          pnpm exec wrangler pages deploy probe-report \
+            --project-name animini-e2e-reports \
+            --branch pr-2494-probe \
+            --commit-dirty=true
+          url=$(jq -r 'select(.type == "pages-deploy") | .url' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          echo "hosted=$url"
+          [ -n "$url" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-report.json
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: "2494"
+          MATRIX_OS: ubuntu-latest
+          MATRIX_PROJECT: probe
+          REPORT_URL: ${{ steps.host-report.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh extension list | grep -q 'gh-pr-artifact' || gh extension install github/gh-pr-artifact --pin v0.5.1
+          node .github/scripts/publish-playwright-report.mjs

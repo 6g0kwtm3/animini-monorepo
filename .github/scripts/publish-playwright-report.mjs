@@ -124,12 +124,16 @@ function compose(cases, screenshots) {
 		`${skipped.length} skipped`,
 	].join(", ")
 
+	const report = process.env.REPORT_URL
+		? `[Read the full HTML report](${process.env.REPORT_URL}) · `
+		: ""
+
 	const lines = [
 		`# Playwright e2e — ${os}, ${project}`,
 		"",
 		`${verdict} — ${counts} in ${formatDuration(duration)}.`,
 		"",
-		`[Workflow run](${process.env.RUN_URL ?? ""}) · full traces and video stay in the \`playwright-report-${os}-${project}\` job artifact, kept for 7 days.`,
+		`${report}[Workflow run](${process.env.RUN_URL ?? ""}) · traces and video stay in the \`playwright-report-${os}-${project}\` job artifact, kept for 7 days.`,
 	]
 
 	if (failed.length !== 0) {
