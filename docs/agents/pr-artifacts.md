@@ -52,3 +52,9 @@ The `test-e2e` job in `.github/workflows/deploy.yml` publishes one artifact per 
 - Publishing is best effort and never fails the build: fork pull requests and merge-queue runs get no token for it, and the preview may be off.
 - The job's `playwright-report-<os>-<project>` Actions artifact still holds the full HTML report, traces and video, retained for 7 days. The pull request artifact links to the run; the download is for digging into a trace.
 - The job needs `pull-requests: write` for the artifact and `contents: write` for the attached images. Both stay on that job rather than the workflow, since every other job runs with `contents: read`.
+
+## Why the HTML report is not the artifact
+
+`--attach` is refused for HTML artifacts, and the `embedded_html` preview runs under `default-src 'none'` with no workers, no frames and no network. So an HTML artifact can hold text and markup only: inline images do not render, and nothing can be fetched at runtime.
+
+Playwright's `html` reporter is a folder — `index.html` plus its viewer bundle and the `data/*.zip` it fetches, with the trace viewer wanting workers and wasm — which is exactly what that frame forbids. Publish the Markdown summary as the artifact and keep the report folder as the job artifact. A real report UI on the pull request needs the folder hosted somewhere that serves files.
