@@ -16,7 +16,14 @@
 // PLAYWRIGHT_REPORT_DIR (optional).
 
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join, posix, relative, sep } from "node:path"
 
@@ -24,7 +31,8 @@ const MAX_SCREENSHOTS = 12
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024
 const SCREENSHOT_PATTERN = /\.(png|jpe?g|webp|gif)$/i
 
-const warn = (message) => console.log(`::warning title=Pull request artifact::${message}`)
+const warn = (message) =>
+	console.log(`::warning title=Pull request artifact::${message}`)
 
 const reportDir = process.env.PLAYWRIGHT_REPORT_DIR ?? "apps/web"
 const os = process.env.MATRIX_OS ?? process.env.RUNNER_OS ?? "unknown"
@@ -33,7 +41,9 @@ const project = process.env.MATRIX_PROJECT ?? "e2e"
 const decodeEntities = (value) =>
 	value
 		.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-		.replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
+		.replace(/&#x([\da-f]+);/gi, (_, code) =>
+			String.fromCodePoint(Number.parseInt(code, 16))
+		)
 		.replace(/&quot;/g, '"')
 		.replace(/&apos;/g, "'")
 		.replace(/&lt;/g, "<")
@@ -49,9 +59,20 @@ function parseJunit(xml) {
 	const cases = []
 	for (const chunk of xml.split(/<testcase\b/).slice(1)) {
 		const body = chunk.split(/<\/testcase>/)[0] ?? chunk
-		const outcome = /<failure\b/.test(body) ? "failed" : /<error\b/.test(body) ? "errored" : /<skipped\b/.test(body) ? "skipped" : "passed"
-		const failure = body.match(/<(?:failure|error)\b[^>]*>([\s\S]*?)<\/(?:failure|error)>/)
-		const message = attribute(body.match(/<(?:failure|error)\b[^>]*>/)?.[0] ?? "", "message")
+		const outcome = /<failure\b/.test(body)
+			? "failed"
+			: /<error\b/.test(body)
+				? "errored"
+				: /<skipped\b/.test(body)
+					? "skipped"
+					: "passed"
+		const failure = body.match(
+			/<(?:failure|error)\b[^>]*>([\s\S]*?)<\/(?:failure|error)>/
+		)
+		const message = attribute(
+			body.match(/<(?:failure|error)\b[^>]*>/)?.[0] ?? "",
+			"message"
+		)
 		cases.push({
 			name: attribute(body, "name") ?? "unnamed",
 			file: attribute(body, "file") ?? attribute(body, "classname"),
@@ -90,12 +111,18 @@ const leadingLines = (text, count = 3, limit = 300) =>
 const toPosix = (path) => path.split(sep).join(posix.sep)
 
 function compose(cases, screenshots) {
-	const failed = cases.filter((test) => test.outcome === "failed" || test.outcome === "errored")
+	const failed = cases.filter(
+		(test) => test.outcome === "failed" || test.outcome === "errored"
+	)
 	const skipped = cases.filter((test) => test.outcome === "skipped")
 	const passed = cases.length - failed.length - skipped.length
 	const duration = cases.reduce((total, test) => total + test.time, 0)
 	const verdict = failed.length > 0 ? "**Failed**" : "**Passed**"
-	const counts = [`${passed} passed`, `${failed.length} failed`, `${skipped.length} skipped`].join(", ")
+	const counts = [
+		`${passed} passed`,
+		`${failed.length} failed`,
+		`${skipped.length} skipped`,
+	].join(", ")
 
 	const lines = [
 		`# Playwright e2e — ${os}, ${project}`,
@@ -116,10 +143,15 @@ function compose(cases, screenshots) {
 
 	if (screenshots.length > 0) {
 		lines.push("", "## Screenshots", "")
-		for (const { path, caption } of screenshots) lines.push(`![${caption}](./${path})`, "")
+		for (const { path, caption } of screenshots)
+			lines.push(`![${caption}](./${path})`, "")
 	}
 
-	lines.push("", "_Published by the Test E2E workflow; re-running it updates this artifact._", "")
+	lines.push(
+		"",
+		"_Published by the Test E2E workflow; re-running it updates this artifact._",
+		""
+	)
 	return lines.join("\n")
 }
 
@@ -149,7 +181,10 @@ function main() {
 		if (size > budget) continue
 		budget -= size
 		const path = toPosix(relative(process.cwd(), file))
-		attachments.push({ path, caption: toPosix(relative(join(reportDir, "test-results"), file)) })
+		attachments.push({
+			path,
+			caption: toPosix(relative(join(reportDir, "test-results"), file)),
+		})
 	}
 
 	const name = `Playwright e2e - ${os} - ${project}`
@@ -172,5 +207,7 @@ function main() {
 try {
 	main()
 } catch (error) {
-	warn(`Publishing failed, continuing: ${error instanceof Error ? error.message : String(error)}`)
+	warn(
+		`Publishing failed, continuing: ${error instanceof Error ? error.message : String(error)}`
+	)
 }
