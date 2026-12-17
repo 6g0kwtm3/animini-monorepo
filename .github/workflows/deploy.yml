@@ -319,6 +319,12 @@ jobs:
       ]
     timeout-minutes: 30
     name: Test E2E
+    # Publishing the report to the pull request's Artifacts tab needs its own
+    # grants: the attachments that roll into the uploaded version go through a
+    # contents-scoped upload, and the artifact itself is pull-requests-scoped.
+    permissions:
+      contents: write
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -397,3 +403,25 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+      # Evidence a reviewer reads on the pull request itself. The job artifact
+      # above stays as the full report; this publishes the summary and the
+      # failure screenshots into the PR's Artifacts tab, replacing the previous
+      # run's version of the same name. Skipped where the token cannot write:
+      # fork pull requests, and merge-queue runs, which have no pull request.
+      - name: Publish Playwright report
+        if: >-
+          always() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.affected-test-e2e.outcome == 'failure'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_PROJECT: ${{ matrix.project }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh extension install github/gh-pr-artifact --pin v0.5.1
+          node .github/scripts/publish-playwright-report.mjs

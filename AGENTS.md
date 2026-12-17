@@ -8,7 +8,7 @@ Pointers for agents working in this repo. Behaviour lives in the files below —
 
 ## Docs
 
-- `docs/agents/` — domain language and docs pointer (`domain.md`), issue tracker and triage labels (`issue-tracker.md`, `triage-labels.md`), ESLint rule authoring gotchas (`eslint-rule-authoring.md`)
+- `docs/agents/` — domain language and docs pointer (`domain.md`), issue tracker and triage labels (`issue-tracker.md`, `triage-labels.md`), ESLint rule authoring gotchas (`eslint-rule-authoring.md`), publishing and reading pull request evidence (`pr-artifacts.md`)
 - `docs/adr/` — architectural decision records
 
 ## Check commands (from the repo root)

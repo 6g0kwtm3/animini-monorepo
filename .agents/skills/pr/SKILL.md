@@ -163,6 +163,15 @@ Screenshots are S-tier - when the environment is set up for it and the change is
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
+Evidence lives in the pull request's **Artifacts** tab, not in the body and not in a comment: a body cannot reference a local image without a public URL, and a comment cannot be read back as a set. Check what is already there, then publish:
+
+```bash
+gh pr-artifact list <pr>
+gh pr-artifact publish <pr> report.md --attach ./before.png --attach ./after.png
+```
+
+Publishing the same name again replaces the artifact, so re-run it after a fix instead of adding a second one. Keep the body's Evidence section to a line or two and point at the artifact. Setup, read-back and the REST equivalents are in `docs/agents/pr-artifacts.md`.
+
 ### Merge Danger
 
 Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
