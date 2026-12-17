@@ -108,7 +108,7 @@ catalog:
   electron: 45.7.0
   electron-devtools-installer: 4.0.0
   eslint: 10.16.0
-  eslint-plugin-oxlint: 1.96.0
+  eslint-plugin-oxlint: 1.97.0
   eslint-plugin-perfectionist: 5.14.0
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-react: 7.37.5
@@ -127,7 +127,7 @@ catalog:
   nodemon: 3.1.14
   oxc-transform-react: 0.158.0
   oxfmt: 0.82.0
-  oxlint: 1.96.0
+  oxlint: 1.97.0
   prop-types: 15.8.1
   react: 19.3.1
   react-dom: 19.3.1
