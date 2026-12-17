@@ -91,7 +91,7 @@ function collectScreenshots(directory, files = []) {
 		if (entry.isDirectory()) collectScreenshots(path, files)
 		else if (SCREENSHOT_PATTERN.test(entry.name)) files.push(path)
 	}
-	return files.sort()
+	return files.sort((a, b) => a.localeCompare(b))
 }
 
 const formatDuration = (seconds) => {
@@ -104,7 +104,7 @@ const leadingLines = (text, count = 3, limit = 300) =>
 	text
 		.split("\n")
 		.map((part) => part.trim())
-		.filter((part) => part.length > 0)
+		.filter((part) => part.length !== 0)
 		.slice(0, count)
 		.map((part) => (part.length > limit ? `${part.slice(0, limit)}…` : part))
 
@@ -117,7 +117,7 @@ function compose(cases, screenshots) {
 	const skipped = cases.filter((test) => test.outcome === "skipped")
 	const passed = cases.length - failed.length - skipped.length
 	const duration = cases.reduce((total, test) => total + test.time, 0)
-	const verdict = failed.length > 0 ? "**Failed**" : "**Passed**"
+	const verdict = failed.length !== 0 ? "**Failed**" : "**Passed**"
 	const counts = [
 		`${passed} passed`,
 		`${failed.length} failed`,
@@ -132,7 +132,7 @@ function compose(cases, screenshots) {
 		`[Workflow run](${process.env.RUN_URL ?? ""}) · full traces and video stay in the \`playwright-report-${os}-${project}\` job artifact, kept for 7 days.`,
 	]
 
-	if (failed.length > 0) {
+	if (failed.length !== 0) {
 		lines.push("", "## Failures", "")
 		for (const test of failed) {
 			const where = test.file ? `${test.file} › ` : ""
@@ -141,7 +141,7 @@ function compose(cases, screenshots) {
 		}
 	}
 
-	if (screenshots.length > 0) {
+	if (screenshots.length !== 0) {
 		lines.push("", "## Screenshots", "")
 		for (const { path, caption } of screenshots)
 			lines.push(`![${caption}](./${path})`, "")
@@ -208,6 +208,6 @@ try {
 	main()
 } catch (error) {
 	warn(
-		`Publishing failed, continuing: ${error instanceof Error ? error.message : String(error)}`
+		`Publishing failed, continuing: ${String(typeof error === "object" && error != null && "message" in error ? error.message : error)}`
 	)
 }
