@@ -50,7 +50,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
+        run: pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/hash..." --filter "@animedes/m3-react..." --filter "@animedes/unstyled..."
 
       - name: Run benchmarks
         uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1

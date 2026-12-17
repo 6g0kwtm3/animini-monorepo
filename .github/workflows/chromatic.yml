@@ -50,7 +50,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies 📦
-        run: sfw pnpm install --frozen-lockfile --prefer-offline
+        run: sfw pnpm install --frozen-lockfile --prefer-offline --filter "@animedes/storybook..."
 
       - name: Build packages
         run: pnpm exec turbo --filter=@animedes/storybook^... build
