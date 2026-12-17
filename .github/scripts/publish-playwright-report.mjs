@@ -152,7 +152,7 @@ function main() {
 		attachments.push({ path, caption: toPosix(relative(join(reportDir, "test-results"), file)) })
 	}
 
-	const name = `Playwright e2e, ${os}, ${project}`
+	const name = `Playwright e2e - ${os} - ${project}`
 	const directory = mkdtempSync(join(tmpdir(), "playwright-artifact-"))
 	const bodyPath = join(directory, "playwright.md")
 	writeFileSync(bodyPath, compose(cases, attachments))

@@ -20,7 +20,7 @@ gh pr-artifact publish <pr> report.md#<name> --attach ./shot.png
 - `report.md#<name>` publishes the file under the chosen name; without `#<name>` the artifact is named after the file. A `.html` file becomes an `embedded_html` document, everything else `generic`.
 - `--attach <file>` uploads each image or video and rewrites the matching relative path in the document to a `https://github.com/user-attachments/assets/<uuid>` URL, so the document refers to its own images. Pass the path exactly as the document writes it.
 - The version is associated with the pull request's head commit unless `--commit <oid>` says otherwise.
-- Names drop characters the API rejects, such as parentheses: `plan (1).md` publishes as `plan 1.md`. An artifact's type cannot change, so republishing a different type under an existing name fails.
+- A name is letters, digits and the separators space, dot, underscore and hyphen. Anything else fails the request with a regex error, even in an explicit `#<name>`; use a separator instead of a comma. An artifact's type cannot change, so republishing a different type under an existing name fails.
 
 REST does the text half of the job without the extension, under `Pull requests: write`:
 
@@ -47,7 +47,7 @@ Over REST, read by number: `GET repos/OWNER/REPO/pulls/<n>/artifacts` lists them
 
 ## What CI publishes
 
-The `test-e2e` job in `.github/workflows/deploy.yml` publishes one artifact per matrix entry, named `Playwright e2e, <os>, <project>`, with a pass/fail summary, the failing tests and their messages, and the failure screenshots. The script behind it is `.github/scripts/publish-playwright-report.mjs`.
+The `test-e2e` job in `.github/workflows/deploy.yml` publishes one artifact per matrix entry, named `Playwright e2e - <os> - <project>`, with a pass/fail summary, the failing tests and their messages, and the failure screenshots. The script behind it is `.github/scripts/publish-playwright-report.mjs`.
 
 - Publishing is best effort and never fails the build: fork pull requests and merge-queue runs get no token for it, and the preview may be off.
 - The job's `playwright-report-<os>-<project>` Actions artifact still holds the full HTML report, traces and video, retained for 7 days. The pull request artifact links to the run; the download is for digging into a trace.
