@@ -426,7 +426,7 @@ jobs:
           }
           deploy || { pnpm exec wrangler pages project create "$project" --production-branch=master && deploy; }
           alias=$(jq -r 'select(.type == "pages-deploy-detailed") | .alias' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
-          [ -n "$alias" ] && echo "url=https://$alias" >> "$GITHUB_OUTPUT"
+          [ -n "$alias" ] && echo "url=$alias" >> "$GITHUB_OUTPUT"
         env:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-report.json
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
