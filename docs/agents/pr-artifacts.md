@@ -50,11 +50,16 @@ Over REST, read by number: `GET repos/OWNER/REPO/pulls/<n>/artifacts` lists them
 The `test-e2e` job in `.github/workflows/deploy.yml` publishes one artifact per matrix entry, named `Playwright e2e - <os> - <project>`, with a pass/fail summary, the failing tests and their messages, and the failure screenshots. The script behind it is `.github/scripts/publish-playwright-report.mjs`.
 
 - Publishing is best effort and never fails the build: fork pull requests and merge-queue runs get no token for it, and the preview may be off.
-- The job's `playwright-report-<os>-<project>` Actions artifact still holds the full HTML report, traces and video, retained for 7 days. The pull request artifact links to the run; the download is for digging into a trace.
+- The artifact links the report the job hosts on Cloudflare Pages, so the full report with traces and video is one click away (see below).
+- The job's `playwright-report-<os>-<project>` Actions artifact still holds the report folder, retained for 7 days. Pull it when Pages is unavailable.
 - The job needs `pull-requests: write` for the artifact and `contents: write` for the attached images. Both stay on that job rather than the workflow, since every other job runs with `contents: read`.
 
-## Why the HTML report is not the artifact
+## Why the report is hosted rather than published as an artifact
 
-`--attach` is refused for HTML artifacts, and the `embedded_html` preview runs under `default-src 'none'` with no workers, no frames and no network. So an HTML artifact can hold text and markup only: inline images do not render, and nothing can be fetched at runtime.
+Playwright's `html` reporter is a folder: `index.html`, its viewer bundle, and the `data/*.zip` it fetches at runtime, with the trace viewer wanting workers and wasm. An artifact is a single document served on its own, so the viewer's fetches 404. HTML artifacts are worse still — `--attach` is refused for them, and the `embedded_html` preview runs under `default-src 'none'` with no workers, frames or network, so inline images do not render either.
 
-Playwright's `html` reporter is a folder — `index.html` plus its viewer bundle and the `data/*.zip` it fetches, with the trace viewer wanting workers and wasm — which is exactly what that frame forbids. Publish the Markdown summary as the artifact and keep the report folder as the job artifact. A real report UI on the pull request needs the folder hosted somewhere that serves files.
+The alternative the workflow takes: upload the folder to Cloudflare Pages and link it from the Markdown artifact.
+
+- Project `animini-e2e-reports`, one deployment per `pr-<number>-<os>-<project>` branch, so each pull request and matrix entry keeps its own URL and the next run overwrites it.
+- `wrangler pages deploy` will not create a project non-interactively, so the step creates it on first use and deploys a placeholder to the production branch, which is what gives the project's `pages.dev` domain a certificate. A brand-new project's branch URL is not reachable until that certificate lands.
+- The stable link is `pages-deploy-detailed.alias` in `WRANGLER_OUTPUT_FILE_PATH`, not `pages-deploy.url`, which names one deployment. The alias already carries its scheme.
