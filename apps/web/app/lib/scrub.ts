@@ -1,6 +1,18 @@
 import { hash32, hex } from "@animedes/hash"
 import { matchPath, generatePath } from "react-router"
-export function scrubPathname(pathname: string): string {
+
+/** Scrubs the pathname of a full URL; anything that is not a URL is treated as a pathname. */
+export function scrubUrl(url: string): string {
+	if (!URL.canParse(url)) {
+		return scrubPathname(url)
+	}
+
+	const parsed = new URL(url)
+	parsed.pathname = scrubPathname(parsed.pathname)
+	return parsed.toString()
+}
+
+function scrubPathname(pathname: string): string {
 	const matchTypelist = matchPath(
 		{ path: `/:locale?/user/:userName/:typelist/:selected?`, end: false },
 		pathname
