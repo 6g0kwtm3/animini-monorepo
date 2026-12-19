@@ -171,6 +171,7 @@ const handlers = [
 										status: "FINISHED",
 										nextAiringEpisode: null,
 										duration: null,
+										staff: { edges: [] },
 										relations: {
 											edges: [
 												{
@@ -198,6 +199,7 @@ const handlers = [
 						},
 					],
 				},
+				User: null,
 			},
 		})
 	),

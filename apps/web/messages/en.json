@@ -60,5 +60,7 @@
 	"media_sort_completed_date": "Completed Date",
 	"media_sort_release_date": "Release Date",
 	"media_sort_avg_score": "Average Score",
-	"media_sort_popularity": "Popularity"
+	"media_sort_popularity": "Popularity",
+	"media_sort_recommended_authors": "Favourite authors",
+	"media_sort_recommended_sequels": "Sequels"
 }

@@ -13,6 +13,7 @@ import {
 	Outlet,
 	isRouteErrorResponse,
 	useRouteError,
+	useSearchParams,
 	type ClientActionFunction,
 	type ClientLoaderFunctionArgs,
 } from "react-router"
@@ -23,7 +24,14 @@ import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
+import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import {
+	isAuthorLikeRole,
+	isRecommended,
+	sortRecommendedFirst,
+	type RecommendationMode,
+} from "~/lib/recommendationSort"
 
 import { Params, SetStatusFormData } from "./schema"
 import { useWindowVirtualizer } from "./use-window-virtualizer"
@@ -62,6 +70,13 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
+						staff(page: 1, perPage: 25) {
+							edges {
+								node {
+									id
+								}
+							}
+						}
 						...MediaListItem_media @alias
 						...AddToList_media @alias
 					}
@@ -74,6 +89,18 @@ const NavUserListEntriesQuery = graphql`
 			}
 			...SyncMedia_mediaListCollection @alias
 			...AddToList_mediaListCollection @alias
+		}
+		User(name: $userName) {
+			favourites {
+				staff(page: 1, perPage: 25) {
+					edges {
+						role
+						node {
+							id
+						}
+					}
+				}
+			}
 		}
 		...ProgressIncrement_query @alias
 	}
@@ -192,6 +219,9 @@ export default function Page(props: Route.ComponentProps): ReactNode {
 }
 
 function AwaitList(props: Route.ComponentProps) {
+	const [searchParams] = useSearchParams()
+	const sortValue = searchParams.get("sort")
+
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
 	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
@@ -283,12 +313,104 @@ function AwaitList(props: Route.ComponentProps) {
 			})
 			.toArray()
 
+		const mode: null | RecommendationMode =
+			sortValue === MediaListSort.RecommendedAuthors
+				? "authors"
+				: sortValue === MediaListSort.RecommendedSequels
+					? "sequels"
+					: null
+
+		const favouriteAuthorIds = new Set(
+			data?.User?.favourites?.staff?.edges?.flatMap((edge) =>
+				edge?.node?.id != null && isAuthorLikeRole(edge?.role)
+					? [Number(edge.node.id)]
+					: []
+			) ?? []
+		)
+
+		const completedParentIds = new Set(
+			[...allEntries.entries()]
+				.filter(([, entry]) => entry?.status === "COMPLETED")
+				.map(([id]) => id)
+		)
+
+		const signalsByMediaId = new Map<
+			number,
+			{
+				sequelParentIds: number[]
+				staffIds: Set<number>
+				status: null | string | undefined
+			}
+		>()
+		for (const [mediaId, entry] of allEntries) {
+			void signalsByMediaId.set(mediaId, {
+				status: entry?.status,
+				staffIds: new Set(
+					entry?.media?.staff?.edges?.flatMap((edge) =>
+						edge?.node?.id != null ? [Number(edge.node.id)] : []
+					) ?? []
+				),
+				sequelParentIds: (entry?.media?.relations?.edges ?? [])
+					.filter((edge) => edge?.relationType === "SEQUEL")
+					.flatMap((edge) =>
+						edge?.node?.id != null ? [Number(edge.node.id)] : []
+					),
+			})
+		}
+
+		const signalForRow = (row: {
+			id: number
+			relations: Map<number, unknown>
+		}) => {
+			const direct = signalsByMediaId.get(row.id)
+			if (direct) {
+				return direct
+			}
+			for (const partId of row.relations.keys()) {
+				const part = signalsByMediaId.get(partId)
+				if (part) {
+					return part
+				}
+			}
+			return undefined
+		}
+
+		const grouped: (typeof output)[] = []
+		for (const row of output) {
+			if (row.type === "MediaListItem") {
+				void grouped.push([row])
+			} else if (grouped.length > 0) {
+				void grouped[grouped.length - 1]?.push(row)
+			}
+		}
+
+		const finalOutput =
+			mode == null
+				? output
+				: sortRecommendedFirst(grouped, (group) => {
+						const item = group[0]
+						if (item?.type !== "MediaListItem") {
+							return false
+						}
+						const signal = signalForRow(item)
+						return isRecommended(
+							{
+								status: signal?.status,
+								staffIds: signal?.staffIds,
+								favouriteAuthorIds,
+								sequelParentIds: signal?.sequelParentIds,
+								completedParentIds,
+							},
+							mode
+						)
+					}).flatMap((group) => group)
+
 		return {
 			allEntries,
 			mediaList,
-			output,
+			output: finalOutput,
 			estimateSize: (index: number) => {
-				const item = output[index]
+				const item = finalOutput[index]
 				if (item == null) {
 					return 0
 				}
@@ -302,7 +424,7 @@ function AwaitList(props: Route.ComponentProps) {
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, props.params.selected])
+	}, [data?.MediaListCollection.lists, data?.User, props.params.selected, sortValue])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
