@@ -185,8 +185,12 @@ void describe("matches", () => {
 	})
 
 	it("excludes negated quoted phrases", () => {
-		expect(matches(item, parseQuery('"space western" -"space western"'))).toBe(false)
-		expect(matches(item, parseQuery('"space western" -"space dragon"'))).toBe(true)
+		expect(matches(item, parseQuery('"space western" -"space western"'))).toBe(
+			false
+		)
+		expect(matches(item, parseQuery('"space western" -"space dragon"'))).toBe(
+			true
+		)
 	})
 
 	it("matches the native staff name", () => {

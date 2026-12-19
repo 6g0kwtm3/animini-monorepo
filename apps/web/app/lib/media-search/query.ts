@@ -40,19 +40,32 @@ export interface MatchableMedia {
 	}
 	synonyms?: null | readonly (null | string | undefined)[]
 	tags?: null | readonly (null | undefined | { name?: null | string })[]
-	staff?: null | readonly (null | undefined | {
-		name?: null | {
-			full?: null | string
-			native?: null | string
-			userPreferred?: null | string
-		}
-	})[]
+	staff?:
+		| null
+		| readonly (
+				| null
+				| undefined
+				| {
+						name?: null | {
+							full?: null | string
+							native?: null | string
+							userPreferred?: null | string
+						}
+				  }
+		  )[]
 }
 
 const RESERVED_KEY_PATTERN = /^(title|tag|staff):/
 
 function isWhitespace(ch: string | undefined): boolean {
-	return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\v" || ch === "\f"
+	return (
+		ch === " "
+		|| ch === "\t"
+		|| ch === "\n"
+		|| ch === "\r"
+		|| ch === "\v"
+		|| ch === "\f"
+	)
 }
 
 export function parseQuery(input: string): ParsedTerm[] {
@@ -117,24 +130,32 @@ function collectFields(item: MatchableMedia): string[] {
 
 	const title = item.title
 	if (title != null) {
-		for (const value of [title.userPreferred, title.native, title.english, title.romaji]) {
-			if (typeof value === "string" && value.length > 0) void fields.push(value)
+		for (const value of [
+			title.userPreferred,
+			title.native,
+			title.english,
+			title.romaji,
+		]) {
+			if (typeof value === "string" && value.length !== 0)
+				void fields.push(value)
 		}
 	}
 
 	for (const value of item.synonyms ?? []) {
-		if (typeof value === "string" && value.length > 0) void fields.push(value)
+		if (typeof value === "string" && value.length !== 0) void fields.push(value)
 	}
 
 	for (const tag of item.tags ?? []) {
-		if (typeof tag?.name === "string" && tag.name.length > 0) void fields.push(tag.name)
+		if (typeof tag?.name === "string" && tag.name.length !== 0)
+			void fields.push(tag.name)
 	}
 
 	for (const member of item.staff ?? []) {
 		const name = member?.name
 		if (name == null) continue
 		for (const value of [name.userPreferred, name.full, name.native]) {
-			if (typeof value === "string" && value.length > 0) void fields.push(value)
+			if (typeof value === "string" && value.length !== 0)
+				void fields.push(value)
 		}
 	}
 
