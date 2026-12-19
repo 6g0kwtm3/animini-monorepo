@@ -9,7 +9,8 @@
 				"@animedes/react-stable",
 				"@playwright/test",
 				"@animedes/oxlint-config"
-			]
+			],
+			"ignoreBinaries": ["arbitre"]
 		},
 		"apps/storybook": { "entry": ["env.ts", ".storybook/modes.ts"] },
 		"apps/web": {

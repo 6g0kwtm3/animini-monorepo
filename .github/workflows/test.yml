@@ -122,32 +122,6 @@ jobs:
       - name: Boundaries
         run: pnpm -w boundaries
 
-  relay-arbitre:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
-    permissions: {}
-    with:
-      groundbox: groundbox-auto-arbitre
-      os: linux
-
-  arbitre:
-    needs: relay-arbitre
-    timeout-minutes: 10
-    runs-on: ${{ needs.relay-arbitre.outputs.runner }}
-    permissions:
-      security-events: write
-      contents: read # only needed for private or internal repos
-      actions: read # only needed for private or internal repos
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run arbitre 🌈
-        uses: jdx/arbitre@75393845764fa798e764be59e402006bbc651342 # v3.1.0
-        with:
-          advanced-security: true
-
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
     permissions: {}

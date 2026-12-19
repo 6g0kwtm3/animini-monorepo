@@ -2,4 +2,5 @@
 idiomatic_version_file_enable_tools = ['pnpm', 'node']
 
 [tools]
+"github:jdx/arbitre" = "3.1.0"
 "github:microsoft/apm" = "0.42.0"
