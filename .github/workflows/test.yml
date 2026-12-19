@@ -133,20 +133,20 @@ jobs:
     needs: relay-arbitre
     timeout-minutes: 10
     runs-on: ${{ needs.relay-arbitre.outputs.runner }}
-
-    name: Lint actions
+    permissions:
+      security-events: write
+      contents: read # only needed for private or internal repos
+      actions: read # only needed for private or internal repos
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
-
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Lint actions
-        run: pnpm exec turbo arbitre
+      - name: Run arbitre 🌈
+        uses: jdx/arbitre@75393845764fa798e764be59e402006bbc651342 # v3.1.0
+        with:
+          advanced-security: true
 
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1

@@ -22,12 +22,10 @@
 		"!.claude/**",
 		"!.agents/**",
 		"!docs/**",
-		"!.vscode/**",
-		".github/workflows/**"
+		"!.vscode/**"
 	],
 	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
-		"//#arbitre": { "inputs": [".github/**"] },
 		"generate-code": {},
 		"dev": { "cache": false, "persistent": true },
 		"build": {
