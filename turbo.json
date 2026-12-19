@@ -27,7 +27,7 @@
 	],
 	"boundaries": { "implicitDependencies": ["~", "~icons"] },
 	"tasks": {
-		"//#actionlint": { "inputs": [".github/**"] },
+		"//#arbitre": { "inputs": [".github/**"], "cache": false },
 		"generate-code": {},
 		"dev": { "cache": false, "persistent": true },
 		"build": {

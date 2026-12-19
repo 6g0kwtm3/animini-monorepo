@@ -122,32 +122,6 @@ jobs:
       - name: Boundaries
         run: pnpm -w boundaries
 
-  relay-actionlint:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
-    permissions: {}
-    with:
-      groundbox: groundbox-auto-actionlint
-      os: linux
-
-  actionlint:
-    needs: relay-actionlint
-    timeout-minutes: 10
-    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
-
-    name: Lint actions
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
-
-      - name: Install dependencies 📦
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Lint actions
-        run: pnpm exec turbo actionlint
-
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
     permissions: {}
