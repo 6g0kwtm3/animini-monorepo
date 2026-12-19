@@ -56,8 +56,8 @@ saveTypes: true
 catalog:
   "@animedes/react-stable": workspace:*
   "@ariakit/react": 0.4.44
-  "@ark/aot": 3.0.6
-  "@ark/attest": 0.59.7
+  "@ark/aot": 3.0.10
+  "@ark/attest": 0.59.11
   "@chromatic-com/storybook": 5.6.1
   "@codspeed/vitest-plugin": 6.1.1
   "@eslint/js": 10.0.1
@@ -67,7 +67,7 @@ catalog:
   "@flaghoist/server": ./flaghoist-server-0.4.1.tgz
   "@graphql-eslint/eslint-plugin": 5.0.0
   "@graphql-tools/mock": 10.1.5
-  "@hono/node-server": 2.1.11
+  "@hono/node-server": 2.1.13
   "@iconify-json/material-symbols": 1.2.103
   "@inlang/paraglide-js": 3.5.1
   "@material/material-color-utilities": 0.4.0
@@ -77,12 +77,12 @@ catalog:
   "@react-router/dev": 8.5.4
   "@react-router/node": 8.5.4
   "@sentry/react-router": 11.27.0
-  "@storybook/addon-a11y": 11.0.5
-  "@storybook/addon-docs": 11.0.5
-  "@storybook/addon-onboarding": 11.0.5
-  "@storybook/addon-themes": 11.0.5
-  "@storybook/addon-vitest": 11.0.5
-  "@storybook/react-vite": 11.0.5
+  "@storybook/addon-a11y": 11.0.6
+  "@storybook/addon-docs": 11.0.6
+  "@storybook/addon-onboarding": 11.0.6
+  "@storybook/addon-themes": 11.0.6
+  "@storybook/addon-vitest": 11.0.6
+  "@storybook/react-vite": 11.0.6
   "@stryker-mutator/api": 10.1.1
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
@@ -90,19 +90,19 @@ catalog:
   "@svgr/plugin-jsx": 8.1.0
   "@tailwindcss/typography": 0.5.20
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-virtual": 3.14.34
+  "@tanstack/react-virtual": 3.15.1
   "@types/bun": 1.4.5
   "@types/estree": 1.0.11
   "@types/flubber": 0.4.0
   "@types/marked": 0.3.0
   "@types/node": 26.6.12
   "@types/prop-types": 15.7.15
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@typescript-eslint/parser": 8.74.0
   "@typescript/native": npm:typescript@7.1.0-dev.20261202.1
   anitomy: 0.0.35
-  arktype: 3.0.6
+  arktype: 3.0.10
   csstype: 3.2.4
   dompurify: 3.2.5
   electron: 45.7.0
@@ -118,15 +118,15 @@ catalog:
   flubber: 0.4.2
   graphql: 17.1.0
   graphql-config: 6.0.0
-  hono: 4.13.26
-  isbot: 5.2.5
-  knip: 6.56.0
+  hono: 4.13.27
+  isbot: 5.2.6
+  knip: 6.56.2
   marked: 0.3.19
   motion: 14.14.0
   msw: 3.0.11
   nodemon: 3.1.14
-  oxc-transform-react: 0.162.0
-  oxfmt: 0.82.0
+  oxc-transform-react: 0.163.0
+  oxfmt: 0.83.0
   oxlint: 1.97.0
   prop-types: 15.8.1
   react: 19.3.1
@@ -137,13 +137,13 @@ catalog:
   relay-runtime: 21.0.1
   remix: 3.4.0
   rollup-plugin-webpack-stats: 4.0.3
-  storybook: 11.0.5
+  storybook: 11.0.6
   tailwind-variants: npm:@patryk_walach/tailwind-variants@0.2.1
   tailwindcss: 4.3.5
   temporal-polyfill-lite: 1.0.3
   tsrs: 7.1.0-beta.tsrs4
   tsx: 4.23.16
-  turbo: 2.11.14
+  turbo: 2.11.16
   typescript: npm:@typescript/typescript6@6.0.2
   typescript-eslint: 8.74.0
   unplugin-icons: 24.0.1
@@ -152,4 +152,4 @@ catalog:
   vite: 8.4.4
   vite-plugin-inspect: 12.1.0
   vitest: 5.1.2
-  wrangler: 4.173.1
+  wrangler: 4.174.0
