@@ -565,6 +565,9 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@animedes/components':
+        specifier: workspace:@animedes/components@*
+        version: link:../../packages/components
       '@animedes/design':
         specifier: workspace:@animedes/design@*
         version: link:../../packages/design
