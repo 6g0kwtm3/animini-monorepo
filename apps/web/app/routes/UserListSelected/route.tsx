@@ -379,7 +379,7 @@ function AwaitList(props: Route.ComponentProps) {
 		for (const row of output) {
 			if (row.type === "MediaListItem") {
 				void grouped.push([row])
-			} else if (grouped.length > 0) {
+			} else if (grouped.length !== 0) {
 				void grouped[grouped.length - 1]?.push(row)
 			}
 		}
@@ -424,7 +424,12 @@ function AwaitList(props: Route.ComponentProps) {
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, data?.User, props.params.selected, sortValue])
+	}, [
+		data?.MediaListCollection.lists,
+		data?.User,
+		props.params.selected,
+		sortValue,
+	])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
