@@ -18,6 +18,12 @@ Pointers for agents working in this repo. Behaviour lives in the files below —
 - `pnpm test` — vitest over changed files vs `origin/master`
 - `pnpm knip` — unused-export/dependency sweep
 
+## Git help commands
+
+- Use `git <command> -h` for help when `-h` is help for that command (e.g. `git push -h`, `git commit -h`, `git rebase -h` — most subcommands).
+- Never `git --help` or `git help`: they launch a browser or require an external man-page viewer.
+- Exception — commands where `-h` is another option: `git grep`, where `-h` means `--no-filename` and `git grep --help` silently greps for the pattern `--help` instead of showing help. Use `git grep -h --help` for its help (full text; exit code is a usage-error code — the help text is what you need).
+
 ## Packages worth copying
 
 - `packages/eslint-plugin-jsx/` — JSX ESLint plugin
