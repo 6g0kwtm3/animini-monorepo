@@ -1,0 +1,163 @@
+/**
+ * Media list search query language — pure parser + matcher.
+ *
+ * Grammar (settled in ANIMEDES-196, reserved for ANIMEDES-198/199):
+ *
+ * - A query is a sequence of terms separated by whitespace.
+ * - Each term is an optional `-` prefix followed by one of:
+ *   - a quoted phrase `"..."` — first `"` opens, next `"` closes; no escapes;
+ *     an unclosed quote runs to end-of-string.
+ *   - a bare word — any run of non-whitespace.
+ * - Reserved field-qualified syntax (`title:`, `tag:`, `staff:` — no
+ *   case-insensitivity on the key) is parsed as a qualified term but NOT
+ *   matched: the matcher fails closed on any query containing one.
+ * - `key:value` with a non-reserved key stays a bare word.
+ *
+ * Matching is case-insensitive plain substring over title
+ * (userPreferred/native/english/romaji), synonyms, tags[].name and
+ * staff[].name.{userPreferred,full,native}. All positive terms must match
+ * (AND); negative terms must not. Quoted phrases require the literal
+ * phrase within a single field value.
+ */
+
+export type ReservedKey = "staff" | "tag" | "title"
+
+export interface ParsedTerm {
+	negated: boolean
+	kind: "bare" | "phrase" | "qualified"
+	/** Literal value: the bare word, phrase, or qualified value. */
+	value: string
+	/** Reserved qualifier key. Present only for kind === "qualified". */
+	key?: ReservedKey
+}
+
+export interface MatchableMedia {
+	title?: null | {
+		english?: null | string
+		native?: null | string
+		romaji?: null | string
+		userPreferred?: null | string
+	}
+	synonyms?: null | readonly (null | string | undefined)[]
+	tags?: null | readonly (null | undefined | { name?: null | string })[]
+	staff?: null | readonly (null | undefined | {
+		name?: null | {
+			full?: null | string
+			native?: null | string
+			userPreferred?: null | string
+		}
+	})[]
+}
+
+const RESERVED_KEY_PATTERN = /^(title|tag|staff):/
+
+function isWhitespace(ch: string | undefined): boolean {
+	return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\v" || ch === "\f"
+}
+
+export function parseQuery(input: string): ParsedTerm[] {
+	const terms: ParsedTerm[] = []
+	const len = input.length
+	let i = 0
+
+	while (i < len) {
+		while (i < len && isWhitespace(input[i])) i++
+		if (i >= len) break
+
+		let negated = false
+		if (input[i] === "-" && i + 1 < len && !isWhitespace(input[i + 1])) {
+			negated = true
+			i++
+		}
+
+		if (input[i] === '"') {
+			i++
+			let j = i
+			while (j < len && input[j] !== '"') j++
+			const value = input.slice(i, j)
+			i = j < len ? j + 1 : j
+			void terms.push({ negated, kind: "phrase", value })
+			continue
+		}
+
+		const rest = input.slice(i)
+		const keyMatch = RESERVED_KEY_PATTERN.exec(rest)
+		if (keyMatch) {
+			const key = keyMatch[1] as ReservedKey
+			i += keyMatch[0].length
+			if (input[i] === '"') {
+				i++
+				let j = i
+				while (j < len && input[j] !== '"') j++
+				const value = input.slice(i, j)
+				i = j < len ? j + 1 : j
+				void terms.push({ negated, kind: "qualified", key, value })
+			} else {
+				let j = i
+				while (j < len && !isWhitespace(input[j])) j++
+				const value = input.slice(i, j)
+				i = j
+				void terms.push({ negated, kind: "qualified", key, value })
+			}
+			continue
+		}
+
+		let j = i
+		while (j < len && !isWhitespace(input[j])) j++
+		const value = input.slice(i, j)
+		i = j
+		void terms.push({ negated, kind: "bare", value })
+	}
+
+	return terms
+}
+
+function collectFields(item: MatchableMedia): string[] {
+	const fields: string[] = []
+
+	const title = item.title
+	if (title != null) {
+		for (const value of [title.userPreferred, title.native, title.english, title.romaji]) {
+			if (typeof value === "string" && value.length > 0) void fields.push(value)
+		}
+	}
+
+	for (const value of item.synonyms ?? []) {
+		if (typeof value === "string" && value.length > 0) void fields.push(value)
+	}
+
+	for (const tag of item.tags ?? []) {
+		if (typeof tag?.name === "string" && tag.name.length > 0) void fields.push(tag.name)
+	}
+
+	for (const member of item.staff ?? []) {
+		const name = member?.name
+		if (name == null) continue
+		for (const value of [name.userPreferred, name.full, name.native]) {
+			if (typeof value === "string" && value.length > 0) void fields.push(value)
+		}
+	}
+
+	return fields
+}
+
+/**
+ * Returns true when `item` satisfies every term in `terms`.
+ *
+ * Fails closed: any reserved qualified term in the query means zero matches
+ * (the qualified matcher has not landed yet — it must not silently treat
+ * `tag:foo` as a bare word). An empty term list matches everything.
+ */
+export function matches(item: MatchableMedia, terms: ParsedTerm[]): boolean {
+	if (terms.some((term) => term.kind === "qualified")) {
+		return false
+	}
+
+	const loweredFields = collectFields(item).map((field) => field.toLowerCase())
+
+	return terms.every((term) => {
+		const value = term.value.toLowerCase()
+		const found = loweredFields.some((field) => field.includes(value))
+		return term.negated ? !found : found
+	})
+}
