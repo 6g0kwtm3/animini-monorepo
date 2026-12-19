@@ -172,6 +172,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 	 */
 	markPII: [
 		async ({ context, worker }, provide) => {
+			// oxlint-disable-next-line typescript/no-meaningless-void-operator
 			void worker
 			const payloads: EnvelopeItem[] = []
 			const forbidden = new Set<number | string>()
