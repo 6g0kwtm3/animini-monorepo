@@ -13,24 +13,24 @@ runs:
       run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
       id: playwright
 
+    - name: Runner platform
+      id: platform
+      shell: bash
+      run: |
+        if [ -r /etc/os-release ]; then
+          . /etc/os-release
+          platform="${ID}-${VERSION_ID}"
+        else
+          platform="$(uname -sm | tr ' ' '-')"
+        fi
+        echo "id=${platform}" >> "$GITHUB_OUTPUT"
+
     - name: Cache playwright binaries
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
-        path: |
-          ~/.cache/ms-playwright
-          ~/Library/Caches/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      if: runner.os != 'Windows'
-
-    - name: Cache playwright binaries
-      id: cache-windows
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-      with:
-        path: |
-          ~\AppData\Local\ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      if: runner.os == 'Windows'
+        path: ${{ runner.temp }}/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.platform.outputs.id }}-${{ steps.playwright.outputs.version }}
 
     - name: Install playwright 📦
       shell: bash
