@@ -3,7 +3,7 @@
  *
  * Grammar (settled in ANIMEDES-196, reserved for ANIMEDES-198/199):
  *
- * - A query is a sequence of terms separated by whitespace.
+ * - A query is a sequence of terms separated by whitespace (Unicode-aware).
  * - Each term is an optional `-` prefix followed by one of:
  *   - a quoted phrase `"..."` — first `"` opens, next `"` closes; no escapes;
  *     an unclosed quote runs to end-of-string.
@@ -17,10 +17,11 @@
  * (userPreferred/native/english/romaji), synonyms, tags[].name and
  * staff[].name.{userPreferred,full,native}. All positive terms must match
  * (AND); negative terms must not. Quoted phrases require the literal
- * phrase within a single field value.
+ * phrase within a single field value. Description is deliberately not
+ * matched even when present.
  */
 
-export type ReservedKey = "staff" | "tag" | "title"
+type ReservedKey = "staff" | "tag" | "title"
 
 export interface ParsedTerm {
 	negated: boolean
@@ -31,7 +32,19 @@ export interface ParsedTerm {
 	key?: ReservedKey
 }
 
+interface StaffName {
+	full?: null | string
+	native?: null | string
+	userPreferred?: null | string
+}
+
+interface StaffEntry {
+	name?: null | StaffName
+}
+
 export interface MatchableMedia {
+	/** Deliberately excluded from the match set — see module doc. */
+	description?: null | string
 	title?: null | {
 		english?: null | string
 		native?: null | string
@@ -40,32 +53,40 @@ export interface MatchableMedia {
 	}
 	synonyms?: null | readonly (null | string | undefined)[]
 	tags?: null | readonly (null | undefined | { name?: null | string })[]
+	/** Accepts a plain array of staff entries or a GraphQL connection. */
 	staff?:
+		| (null | StaffEntry | undefined)[]
 		| null
-		| readonly (
-				| null
-				| undefined
-				| {
-						name?: null | {
-							full?: null | string
-							native?: null | string
-							userPreferred?: null | string
-						}
-				  }
-		  )[]
+		| {
+				edges?: (null | undefined | { node?: null | StaffEntry })[] | null
+				nodes?: (null | StaffEntry | undefined)[] | null
+		  }
 }
 
 const RESERVED_KEY_PATTERN = /^(title|tag|staff):/
+const WHITESPACE_PATTERN = /\s/
 
 function isWhitespace(ch: string | undefined): boolean {
-	return (
-		ch === " "
-		|| ch === "\t"
-		|| ch === "\n"
-		|| ch === "\r"
-		|| ch === "\v"
-		|| ch === "\f"
-	)
+	return ch !== undefined && WHITESPACE_PATTERN.test(ch)
+}
+
+function toReservedKey(value: string): null | ReservedKey {
+	if (value === "title" || value === "tag" || value === "staff") {
+		return value
+	}
+	return null
+}
+
+function parseQuotedValue(
+	input: string,
+	i: number,
+	len: number
+): [string, number] {
+	let j = i
+	while (j < len && input[j] !== '"') j++
+	const value = input.slice(i, j)
+	const next = j < len ? j + 1 : j
+	return [value, next]
 }
 
 export function parseQuery(input: string): ParsedTerm[] {
@@ -84,11 +105,8 @@ export function parseQuery(input: string): ParsedTerm[] {
 		}
 
 		if (input[i] === '"') {
-			i++
-			let j = i
-			while (j < len && input[j] !== '"') j++
-			const value = input.slice(i, j)
-			i = j < len ? j + 1 : j
+			const [value, next] = parseQuotedValue(input, i + 1, len)
+			i = next
 			void terms.push({ negated, kind: "phrase", value })
 			continue
 		}
@@ -96,23 +114,22 @@ export function parseQuery(input: string): ParsedTerm[] {
 		const rest = input.slice(i)
 		const keyMatch = RESERVED_KEY_PATTERN.exec(rest)
 		if (keyMatch) {
-			const key = keyMatch[1] as ReservedKey
-			i += keyMatch[0].length
-			if (input[i] === '"') {
-				i++
-				let j = i
-				while (j < len && input[j] !== '"') j++
-				const value = input.slice(i, j)
-				i = j < len ? j + 1 : j
-				void terms.push({ negated, kind: "qualified", key, value })
-			} else {
-				let j = i
-				while (j < len && !isWhitespace(input[j])) j++
-				const value = input.slice(i, j)
-				i = j
-				void terms.push({ negated, kind: "qualified", key, value })
+			const key = toReservedKey(keyMatch[1] ?? "")
+			if (key != null) {
+				i += keyMatch[0].length
+				if (input[i] === '"') {
+					const [value, next] = parseQuotedValue(input, i + 1, len)
+					i = next
+					void terms.push({ negated, kind: "qualified", key, value })
+				} else {
+					let j = i
+					while (j < len && !isWhitespace(input[j])) j++
+					const value = input.slice(i, j)
+					i = j
+					void terms.push({ negated, kind: "qualified", key, value })
+				}
+				continue
 			}
-			continue
 		}
 
 		let j = i
@@ -123,6 +140,22 @@ export function parseQuery(input: string): ParsedTerm[] {
 	}
 
 	return terms
+}
+
+function staffEntries(
+	staff: NonNullable<MatchableMedia["staff"]>
+): StaffEntry[] {
+	if (Array.isArray(staff)) {
+		return staff.filter((member) => member != null)
+	}
+	const entries: StaffEntry[] = []
+	for (const edge of staff.edges ?? []) {
+		if (edge?.node != null) void entries.push(edge.node)
+	}
+	for (const member of staff.nodes ?? []) {
+		if (member != null) void entries.push(member)
+	}
+	return entries
 }
 
 function collectFields(item: MatchableMedia): string[] {
@@ -150,8 +183,8 @@ function collectFields(item: MatchableMedia): string[] {
 			void fields.push(tag.name)
 	}
 
-	for (const member of item.staff ?? []) {
-		const name = member?.name
+	for (const member of item.staff != null ? staffEntries(item.staff) : []) {
+		const name = member.name
 		if (name == null) continue
 		for (const value of [name.userPreferred, name.full, name.native]) {
 			if (typeof value === "string" && value.length !== 0)

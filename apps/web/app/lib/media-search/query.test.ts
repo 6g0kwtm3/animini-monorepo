@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { matches, parseQuery } from "./query"
 
 const item = {
+	description: "An anime about time travel",
 	title: {
 		userPreferred: "Cowboy Bebop",
 		native: "カウボーイビバップ",
@@ -147,6 +148,14 @@ void describe("parseQuery", () => {
 		])
 	})
 
+	it("separates terms with Unicode whitespace", () => {
+		expect(parseQuery("foo\u00A0bar\u2003baz")).toEqual([
+			{ negated: false, kind: "bare", value: "foo" },
+			{ negated: false, kind: "bare", value: "bar" },
+			{ negated: false, kind: "bare", value: "baz" },
+		])
+	})
+
 	it("does not treat case-mismatched keys as reserved", () => {
 		expect(parseQuery("Title:foo")).toEqual([
 			{ negated: false, kind: "bare", value: "Title:foo" },
@@ -198,6 +207,8 @@ void describe("matches", () => {
 	})
 
 	it("does not match description (not part of the match set)", () => {
+		// the fixture carries description text containing this query — it must
+		// still not match, or the assertion would pass for the wrong reason
 		expect(matches(item, parseQuery("an anime about time travel"))).toBe(false)
 	})
 
@@ -207,6 +218,27 @@ void describe("matches", () => {
 		expect(matches(item, parseQuery("staff:watanabe"))).toBe(false)
 		expect(matches(item, parseQuery("bebop tag:space"))).toBe(false)
 		expect(matches(item, parseQuery("tag:"))).toBe(false)
+	})
+
+	it("accepts staff as a GraphQL connection (edges/nodes)", () => {
+		const withConnection = {
+			title: item.title,
+			staff: {
+				edges: [
+					{ node: { name: { full: "Shinichirō Watanabe" } } },
+					{ node: null },
+					null,
+				],
+			},
+		}
+		expect(matches(withConnection, parseQuery("watanabe"))).toBe(true)
+		expect(matches(withConnection, parseQuery("shinichirō"))).toBe(true)
+
+		const withNodes = {
+			title: item.title,
+			staff: { nodes: [{ name: { full: "Shinichirō Watanabe" } }] },
+		}
+		expect(matches(withNodes, parseQuery("watanabe"))).toBe(true)
 	})
 
 	it("matches an item with no fields only negated terms", () => {
