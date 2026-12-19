@@ -10,7 +10,7 @@
 				"@playwright/test",
 				"@animedes/oxlint-config"
 			],
-			"ignoreBinaries": ["jactionlint"]
+			"ignoreBinaries": ["arbitre"]
 		},
 		"apps/storybook": { "entry": ["env.ts", ".storybook/modes.ts"] },
 		"apps/web": {

@@ -1,4 +1,4 @@
-name: GitHub Actions Security Analysis with zizmor 🌈
+name: GitHub Actions Security Analysis with arbitre 🌈
 
 on:
   push:
@@ -15,17 +15,17 @@ concurrency:
 permissions: {}
 
 jobs:
-  relay-zizmor:
+  relay-arbitre:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
     permissions: {}
     with:
-      groundbox: groundbox-auto-zizmor
+      groundbox: groundbox-auto-arbitre
       os: linux
 
-  zizmor:
-    needs: relay-zizmor
+  arbitre:
+    needs: relay-arbitre
     timeout-minutes: 10
-    runs-on: ${{ needs.relay-zizmor.outputs.runner }}
+    runs-on: ${{ needs.relay-arbitre.outputs.runner }}
     permissions:
       security-events: write
       contents: read # only needed for private or internal repos
@@ -36,5 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+      - name: Run arbitre 🌈
+        uses: jdx/arbitre@75393845764fa798e764be59e402006bbc651342 # v3.1.0
+        with:
+          advanced-security: true

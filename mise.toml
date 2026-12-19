@@ -2,5 +2,5 @@
 idiomatic_version_file_enable_tools = ['pnpm', 'node']
 
 [tools]
-"github:jdx/jactionlint" = "2.7.1"
+"github:jdx/arbitre" = "3.1.0"
 "github:microsoft/apm" = "0.39.4"

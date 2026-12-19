@@ -125,17 +125,17 @@ jobs:
       - name: Boundaries
         run: sfw pnpm -w boundaries
 
-  relay-actionlint:
+  relay-arbitre:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
     permissions: {}
     with:
-      groundbox: groundbox-auto-actionlint
+      groundbox: groundbox-auto-arbitre
       os: linux
 
-  actionlint:
-    needs: relay-actionlint
+  arbitre:
+    needs: relay-arbitre
     timeout-minutes: 10
-    runs-on: ${{ needs.relay-actionlint.outputs.runner }}
+    runs-on: ${{ needs.relay-arbitre.outputs.runner }}
 
     name: Lint actions
     steps:
@@ -150,7 +150,7 @@ jobs:
       - uses: jdx/mise-action@720e96afaf7f84d94fc5ff7d76cbee788fa20eed
 
       - name: Lint actions
-        run: sfw pnpm exec turbo actionlint
+        run: sfw pnpm exec turbo arbitre
 
   relay-test:
     uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
