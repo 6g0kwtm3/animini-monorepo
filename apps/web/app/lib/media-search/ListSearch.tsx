@@ -1,6 +1,13 @@
 import { Icon } from "@animedes/components/Button"
 import { classes } from "@animedes/components/classes"
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react"
+import {
+	useMemo,
+	useRef,
+	useState,
+	type ComponentProps,
+	type ReactNode,
+} from "react"
+import { Form } from "react-router"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsClose from "~icons/material-symbols/close"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
@@ -30,18 +37,29 @@ export function ListSearchProvider(props: { children: ReactNode }): ReactNode {
 	return <ListSearchContext value={store}>{props.children}</ListSearchContext>
 }
 
-export function ListSearchInput({
+export function ListSearchForm({
 	className,
 	...props
 }: ComponentProps<"input">): ReactNode {
 	const { jumpToFirstMatch, query, setQuery } = useListSearch()
+	const input = useRef<HTMLInputElement>(null)
 
 	return (
-		<div className={classes("relative flex items-center", className)}>
+		<Form
+			onSubmit={(event) => {
+				event.preventDefault()
+				if (query !== "") {
+					jumpToFirstMatch()
+				}
+			}}
+			className={classes("relative flex items-center", className)}
+		>
 			<MaterialSymbolsSearch className="text-on-surface-variant pointer-events-none absolute ms-3 size-5" />
 			<input
 				{...props}
+				ref={input}
 				type="search"
+				name="q"
 				value={query}
 				onChange={(event) => {
 					setQuery(event.currentTarget.value)
@@ -50,11 +68,6 @@ export function ListSearchInput({
 					if (event.key === "Escape") {
 						event.preventDefault()
 						setQuery("")
-						return
-					}
-					if (event.key === "Enter" && query !== "") {
-						event.preventDefault()
-						jumpToFirstMatch()
 					}
 				}}
 				aria-label={m.list_search()}
@@ -67,11 +80,12 @@ export function ListSearchInput({
 					label={{ kind: "ariakit-tooltip", value: m.clear_search() }}
 					onClick={() => {
 						setQuery("")
+						input.current?.focus()
 					}}
 				>
 					<MaterialSymbolsClose />
 				</Icon>
 			)}
-		</div>
+		</Form>
 	)
 }
