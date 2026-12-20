@@ -37,9 +37,3 @@ export function scrubPathname(pathname: string): string {
 
 	return pathname
 }
-
-export function scrubUrl(url: string): string {
-	const parsed = new URL(url)
-	parsed.pathname = scrubPathname(parsed.pathname)
-	return parsed.toString()
-}
