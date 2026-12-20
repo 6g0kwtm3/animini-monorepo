@@ -387,6 +387,12 @@ test("search filters the selected tab", async ({ worker, newPage, login }) => {
 	// then
 	await expect(item(/Another media title/)).toBeVisible()
 	await expect(page.getByText("1 of 2")).toHaveCount(0)
+	// when
+	await typelist.search.fill("-contained")
+	// then
+	await expect(item(/Contained media title/)).toHaveCount(0)
+	await expect(item(/Another media title/)).toBeVisible()
+	await expect(page.getByText("1 of 2")).toBeVisible()
 })
 
 test("search shows an empty state", async ({ worker, newPage, login }) => {

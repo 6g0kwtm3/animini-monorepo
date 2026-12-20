@@ -204,22 +204,35 @@ function collectFields(item: MatchableMedia): string[] {
 }
 
 /**
- * Returns true when `item` satisfies every term in `terms`.
+ * Returns true when `items` satisfies every term in `terms`, evaluated as one
+ * unit: a positive term needs any single member to match, while a negated term
+ * must miss every member. A list entry that shows several titles therefore
+ * keeps `-foo` out when any of its titles contains `foo`.
  *
  * Fails closed: any reserved qualified term in the query means zero matches
  * (the qualified matcher has not landed yet — it must not silently treat
  * `tag:foo` as a bare word). An empty term list matches everything.
  */
-export function matches(item: MatchableMedia, terms: ParsedTerm[]): boolean {
+export function matchesGroup(
+	items: readonly MatchableMedia[],
+	terms: ParsedTerm[]
+): boolean {
 	if (terms.some((term) => term.kind === "qualified")) {
 		return false
 	}
 
-	const loweredFields = collectFields(item).map((field) => field.toLowerCase())
+	const loweredFields = items
+		.flatMap((item) => collectFields(item))
+		.map((field) => field.toLowerCase())
 
 	return terms.every((term) => {
 		const value = term.value.toLowerCase()
 		const found = loweredFields.some((field) => field.includes(value))
 		return term.negated ? !found : found
 	})
+}
+
+/** Returns true when the single `item` satisfies every term in `terms`. */
+export function matches(item: MatchableMedia, terms: ParsedTerm[]): boolean {
+	return matchesGroup([item], terms)
 }

@@ -25,7 +25,7 @@ import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { useListSearch } from "~/lib/media-search/list-search"
-import { matches, parseQuery } from "~/lib/media-search/query"
+import { matchesGroup, parseQuery } from "~/lib/media-search/query"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 
@@ -322,10 +322,8 @@ function AwaitList(props: Route.ComponentProps) {
 			.filter(([id]) => selectedIds.has(id))
 			.toArray()
 
-		const matched = entries.filter(
-			([, { media, relations }]) =>
-				matches(media, terms)
-				|| relations.values().some((node) => matches(node, terms))
+		const matched = entries.filter(([, { media, relations }]) =>
+			matchesGroup([media, ...relations.values()], terms)
 		)
 
 		const output = matched.flatMap(

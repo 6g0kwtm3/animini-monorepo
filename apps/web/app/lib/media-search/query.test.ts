@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { matches, parseQuery } from "./query"
+import { matches, matchesGroup, parseQuery } from "./query"
 
 const item = {
 	description: "An anime about time travel",
@@ -246,5 +246,47 @@ void describe("matches", () => {
 		expect(matches(empty, parseQuery("foo"))).toBe(false)
 		expect(matches(empty, parseQuery("-foo"))).toBe(true)
 		expect(matches(empty, parseQuery(""))).toBe(true)
+	})
+})
+
+void describe("matchesGroup", () => {
+	const other = { title: { userPreferred: "Dragon Ball" } }
+
+	it("matches when any member satisfies every positive term", () => {
+		expect(matchesGroup([item, other], parseQuery("bebop"))).toBe(true)
+		expect(matchesGroup([item, other], parseQuery("dragon"))).toBe(true)
+		expect(matchesGroup([item, other], parseQuery("bebop dragon"))).toBe(true)
+		expect(matchesGroup([item], parseQuery("dragon"))).toBe(false)
+	})
+
+	it("rejects the group when any member contains a negated term", () => {
+		expect(matchesGroup([item, other], parseQuery("-sci-fi"))).toBe(false)
+		expect(matchesGroup([item, other], parseQuery("-dragon"))).toBe(false)
+		expect(matchesGroup([other], parseQuery("-sci-fi"))).toBe(true)
+	})
+
+	it("keeps phrase terms within a single member", () => {
+		expect(matchesGroup([item, other], parseQuery('"space western"'))).toBe(
+			true
+		)
+		expect(
+			matchesGroup(
+				[
+					{ title: { userPreferred: "space" } },
+					{ title: { userPreferred: "western" } },
+				],
+				parseQuery('"space western"')
+			)
+		).toBe(false)
+	})
+
+	it("fails closed on reserved qualified terms", () => {
+		expect(matchesGroup([item, other], parseQuery("tag:space"))).toBe(false)
+	})
+
+	it("matches an empty group only for empty or negated queries", () => {
+		expect(matchesGroup([], parseQuery("foo"))).toBe(false)
+		expect(matchesGroup([], parseQuery("-foo"))).toBe(true)
+		expect(matchesGroup([], parseQuery(""))).toBe(true)
 	})
 })
