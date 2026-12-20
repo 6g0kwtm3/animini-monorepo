@@ -84,7 +84,7 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 		?? data.user.isFollowing
 
 	return (
-		<ListSearchProvider key={params.userName}>
+		<ListSearchProvider key={params.userName} data-key={params.userName}>
 			<LayoutBody
 				style={mergeStyles(
 					data.user.options?.profileTheme ?? undefined,
