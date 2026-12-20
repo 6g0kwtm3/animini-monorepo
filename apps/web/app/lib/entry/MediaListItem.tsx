@@ -44,6 +44,7 @@ const MediaListItem_entry = graphql`
 	}
 `
 
+/* eslint-disable eslint-plugin-relay/unused-fields -- match fields are consumed by the media-search matcher wiring (ANIMEDES-200), not by this component */
 const MediaListItem_media = graphql`
 	fragment MediaListItem_media on Media
 	@throwOnFieldError
@@ -58,10 +59,32 @@ const MediaListItem_media = graphql`
 		coverImage @include(if: $themeMediaListItem) {
 			theme @catch(to: NULL)
 		}
+		title {
+			userPreferred
+			native
+			english
+			romaji
+		}
+		synonyms
+		tags {
+			name
+		}
+		staff(perPage: 10) {
+			edges {
+				node {
+					name {
+						userPreferred
+						full
+						native
+					}
+				}
+			}
+		}
 		...MediaCover_media @alias
 		...MediaTitle_media @alias
 	}
 `
+/* eslint-enable eslint-plugin-relay/unused-fields */
 
 interface MediaListItemProps extends ComponentProps<typeof ListItem> {
 	children?: ReactNode
