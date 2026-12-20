@@ -19,7 +19,7 @@ import { scrubPathname } from "./lib/scrub"
 // Replay events never pass through the beforeSend hook (which only applies to
 // error events), so the scrubbed paths there would leak the user slug — scrub the
 // replay payload in an event processor instead.
-type ReplayPayload = {
+interface ReplayPayload {
 	request?: { url?: string }
 	transaction?: string
 	urls?: string[]
