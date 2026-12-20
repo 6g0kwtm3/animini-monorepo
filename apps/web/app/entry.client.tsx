@@ -19,29 +19,25 @@ import { scrubPathname } from "./lib/scrub"
 // Replay events never pass through the beforeSend hook (which only applies to
 // error events), so the scrubbed paths there would leak the user slug — scrub the
 // replay payload in an event processor instead.
-interface ReplayPayload {
-	request?: { url?: string }
-	transaction?: string
-	urls?: string[]
-}
 addEventProcessor((event) => {
-	const replay = event as ReplayPayload & { type?: string }
-	if (replay.type !== "replay_event") {
+	if (event.type !== "replay_event") {
 		return event
 	}
-	if (typeof replay.transaction === "string") {
-		replay.transaction = scrubPathname(replay.transaction)
+	if (typeof event.transaction === "string") {
+		event.transaction = scrubPathname(event.transaction)
 	}
-	const requestUrl = replay.request?.url
+	const requestUrl = event.request?.url
 	if (typeof requestUrl === "string" && URL.canParse(requestUrl)) {
 		const url = new URL(requestUrl)
 		url.pathname = scrubPathname(url.pathname)
-		if (replay.request != null) {
-			replay.request.url = url.toString()
+		if (event.request != null) {
+			event.request.url = url.toString()
 		}
 	}
-	if (Array.isArray(replay.urls)) {
-		replay.urls = replay.urls.map((url) => {
+	// `urls` is not part of the Sentry Event type — the replay integration carries
+	// it on the wire, so narrow it in place.
+	if ("urls" in event && isStringArray(event.urls)) {
+		event.urls = event.urls.map((url) => {
 			if (URL.canParse(url)) {
 				const parsed = new URL(url)
 				parsed.pathname = scrubPathname(parsed.pathname)
@@ -52,6 +48,14 @@ addEventProcessor((event) => {
 	}
 	return event
 })
+
+function isStringArray(value: unknown): value is string[] {
+	if (!Array.isArray(value)) return false
+	for (const url of value) {
+		if (typeof url !== "string") return false
+	}
+	return true
+}
 
 init({
 	environment:
