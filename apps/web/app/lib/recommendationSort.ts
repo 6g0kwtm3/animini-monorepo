@@ -1,32 +1,26 @@
 /**
  * Recommendation-based sort orders for the media list.
  *
- * Two modes (per ANIMEDES-193 spec):
- * - "authors": entry is recommended when the user's favourited staff include
- *   an author-like member on the entry's media and the entry is not COMPLETED.
+ * Two modes (per ANIMEDES-193 spec, amended by ANIMEDES-194):
+ * - "authors": an entry is recommended when its credited staff (Story / Art /
+ *   Original Creator) also work on other entries of the user's list; the more
+ *   entries a credited staff member is on, the more it lifts the entries that
+ *   share them. Favourites play no part.
  * - "sequels": entry is recommended when it is a SEQUEL of an entry that is
- *   COMPLETED and the entry itself is not COMPLETED.
+ *   COMPLETED.
  *
- * Binary signal per item; the two bands keep default order (stable split).
+ * Completed entries are never recommended (they are not next work). The
+ * recommended band comes first, ordered by score, and the rest keeps the
+ * default order.
  */
 
 import { MediaListSort } from "./MediaListSort"
 
 /**
- * Author-like role tokens, matched case-insensitively as substrings over the
- * normalized edge role (lowercase, trimmed, internal whitespace collapsed).
- * Kept deliberately small so the fix is a one-line constant.
+ * AniList production roles that count as authorship, matched exactly after
+ * normalization (so "Story & Art" is not "Story").
  */
-const AUTHOR_ROLE_TOKENS = [
-	"story",
-	"writer",
-	"author",
-	"manga",
-	"illustrator",
-	"artist",
-	"scenario",
-	"script",
-] as const
+const CREDITED_ROLES = new Set(["art", "original creator", "story"])
 
 function normalizeRole(role: null | string | undefined): string {
 	if (role == null) {
@@ -36,14 +30,14 @@ function normalizeRole(role: null | string | undefined): string {
 }
 
 /**
- * Fail closed: empty/missing roles are not author-like.
+ * Fail closed: empty, missing and unlisted roles are not authorship.
  */
-export function isAuthorLikeRole(role: null | string | undefined): boolean {
+export function isCreditedRole(role: null | string | undefined): boolean {
 	const normalized = normalizeRole(role)
 	if (normalized === "") {
 		return false
 	}
-	return AUTHOR_ROLE_TOKENS.some((token) => normalized.includes(token))
+	return CREDITED_ROLES.has(normalized)
 }
 
 export type RecommendationMode = "authors" | "sequels"
@@ -66,13 +60,81 @@ export function recommendationMode(
 	return MODE_BY_SORT[sortValue] ?? null
 }
 
-export interface RecommendationInput {
+export interface StaffEdge {
+	id: number
+	role: null | string | undefined
+}
+
+/** Staff ids credited as authors on one media, each counted once. */
+export function creditedStaffIds(
+	staff: Iterable<StaffEdge> | null | undefined
+): number[] {
+	const ids = new Set<number>()
+	for (const edge of staff ?? []) {
+		if (isCreditedRole(edge.role)) {
+			void ids.add(edge.id)
+		}
+	}
+	return [...ids]
+}
+
+export interface AuthorAffinityInput {
 	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
 	status: null | string | undefined
 	/** Staff edges on the entry's media, with their production role per edge. */
-	staff: Iterable<{ id: number; role: null | string | undefined }> | undefined
-	/** ALL staff ids the user favourited (unfiltered by role). */
-	favouriteAuthorIds: ReadonlySet<number>
+	staff: Iterable<StaffEdge> | null | undefined
+}
+
+/**
+ * Author-affinity score per item: the sum, over the item's credited staff, of
+ * how many items in the list credit that person.
+ */
+export function authorAffinityScores(
+	items: readonly AuthorAffinityInput[]
+): number[] {
+	const credited = items.map((item) => creditedStaffIds(item.staff))
+
+	const entriesPerStaff = new Map<number, number>()
+	for (const ids of credited) {
+		for (const id of ids) {
+			void entriesPerStaff.set(id, (entriesPerStaff.get(id) ?? 0) + 1)
+		}
+	}
+
+	return credited.map((ids) =>
+		ids.reduce((total, id) => total + (entriesPerStaff.get(id) ?? 0), 0)
+	)
+}
+
+/**
+ * Highest score first, stable on ties; completed entries and entries with no
+ * authored overlap keep the default order at the end.
+ */
+export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
+	items: readonly T[]
+): T[] {
+	const scores = authorAffinityScores(items)
+
+	const recommended = items
+		.flatMap((item, index) => {
+			const score = scores[index] ?? 0
+			return item.status != null && item.status !== "COMPLETED" && score > 0
+				? [{ item, score, index }]
+				: []
+		})
+		.sort((a, b) => b.score - a.score || a.index - b.index)
+
+	const recommendedIndexes = new Set(recommended.map(({ index }) => index))
+
+	return [
+		...recommended.map(({ item }) => item),
+		...items.filter((_, index) => !recommendedIndexes.has(index)),
+	]
+}
+
+export interface SequelInput {
+	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
+	status: null | string | undefined
 	/** Media ids of the PREQUEL-relation parents on the entry's media. */
 	sequelParentIds: Iterable<number> | undefined
 	/** Media ids of COMPLETED entries in the list (sequel parent check). */
@@ -80,31 +142,13 @@ export interface RecommendationInput {
 }
 
 /**
- * Binary recommendation signal for a single displayed entry. Fail closed:
- * anything missing means "not recommended" — completed or missing status
- * never recommends, missing staff never recommends the author band, and
- * missing relations never recommend the sequel band.
+ * Binary sequel signal: the entry is not completed and one of its prequels is a
+ * completed entry of the list. Missing status or relations fail closed.
  */
-export function isRecommended(
-	input: RecommendationInput,
-	mode: RecommendationMode
-): boolean {
+export function isRecommendedSequel(input: SequelInput): boolean {
 	if (input.status == null || input.status === "COMPLETED") {
 		return false
 	}
-
-	if (mode === "authors") {
-		for (const edge of input.staff ?? []) {
-			if (
-				input.favouriteAuthorIds.has(edge.id)
-				&& isAuthorLikeRole(edge.role)
-			) {
-				return true
-			}
-		}
-		return false
-	}
-
 	for (const parentId of input.sequelParentIds ?? []) {
 		if (input.completedParentIds.has(parentId)) {
 			return true

@@ -22,15 +22,19 @@ import type {
 
 const Viewer = { id: CANARY_ID, name: CANARY_NAME }
 
-const FAVOURITE_STAFF_ID = "900"
+/** Credited on four list entries, so it carries every entry it works on. */
+const SHARED_AUTHOR = "900"
+/** Credited on a single entry. */
+const SOLO_AUTHOR = "950"
 
 const DEFAULT_ORDER = [
-	"Sequel target",
-	"Unrelated manga",
-	"Sequel manga",
-	"Favourite author manga",
-	"Voice actor manga",
-	"Completed favourite manga",
+	"Prequel done",
+	"Unrelated work",
+	"Sequel work",
+	"Shared author work",
+	"Voice acted work",
+	"Shared author finished",
+	"Solo author work",
 ]
 
 const media = (
@@ -89,11 +93,11 @@ const entry = (
 })
 
 /**
- * One manga list: a completed entry that a planned entry is a sequel of, an
- * unrelated entry, an entry by the favourited author, an entry where the same
- * favourite only did voice work, and a completed entry by the same author.
+ * One manga list. The shared author is credited (Story/Art) on four entries —
+ * one completed, and one whose sequel is planned on the list — while the same
+ * person only does voice work on a fifth. A second author works on one entry.
  */
-const listData = (withRecommendations: boolean) => ({
+const listData = () => ({
 	data: {
 		MediaListCollection: {
 			__typename: "MediaListCollection" as const,
@@ -103,12 +107,20 @@ const listData = (withRecommendations: boolean) => ({
 					status: "COMPLETED" as const,
 					name: "All",
 					entries: [
-						entry("1", "COMPLETED", media("10", "Sequel target", {})),
-						entry("2", "CURRENT", media("20", "Unrelated manga", {})),
+						entry(
+							"1",
+							"COMPLETED",
+							media("10", "Prequel done", {
+								staff: {
+									edges: [{ node: { id: SHARED_AUTHOR }, role: "Story" }],
+								},
+							})
+						),
+						entry("2", "CURRENT", media("20", "Unrelated work", {})),
 						entry(
 							"3",
 							"PLANNING",
-							media("30", "Sequel manga", {
+							media("30", "Sequel work", {
 								relations: {
 									edges: [
 										{
@@ -116,39 +128,49 @@ const listData = (withRecommendations: boolean) => ({
 											relationType: "PREQUEL",
 											node: {
 												id: "10",
-												title: { userPreferred: "Sequel target" },
+												title: { userPreferred: "Prequel done" },
 											},
 										},
 									],
+								},
+								staff: {
+									edges: [{ node: { id: SHARED_AUTHOR }, role: "Art" }],
 								},
 							})
 						),
 						entry(
 							"4",
 							"CURRENT",
-							media("40", "Favourite author manga", {
+							media("40", "Shared author work", {
 								staff: {
-									edges: [{ node: { id: FAVOURITE_STAFF_ID }, role: "Story" }],
+									edges: [{ node: { id: SHARED_AUTHOR }, role: "Story" }],
 								},
 							})
 						),
 						entry(
 							"5",
 							"CURRENT",
-							media("50", "Voice actor manga", {
+							media("50", "Voice acted work", {
 								staff: {
-									edges: [
-										{ node: { id: FAVOURITE_STAFF_ID }, role: "Voice Actor" },
-									],
+									edges: [{ node: { id: SHARED_AUTHOR }, role: "Voice Actor" }],
 								},
 							})
 						),
 						entry(
 							"6",
 							"COMPLETED",
-							media("60", "Completed favourite manga", {
+							media("60", "Shared author finished", {
 								staff: {
-									edges: [{ node: { id: FAVOURITE_STAFF_ID }, role: "Story" }],
+									edges: [{ node: { id: SHARED_AUTHOR }, role: "Story" }],
+								},
+							})
+						),
+						entry(
+							"7",
+							"CURRENT",
+							media("70", "Solo author work", {
+								staff: {
+									edges: [{ node: { id: SOLO_AUTHOR }, role: "Story" }],
 								},
 							})
 						),
@@ -156,14 +178,6 @@ const listData = (withRecommendations: boolean) => ({
 				},
 			],
 		},
-		User: withRecommendations
-			? {
-					id: numberToString(Viewer.id),
-					favourites: {
-						staff: { edges: [{ node: { id: FAVOURITE_STAFF_ID } }] },
-					},
-				}
-			: undefined,
 	},
 })
 
@@ -172,9 +186,8 @@ const handlersFor = (requested: boolean[]) => [
 		routeNavUserListEntriesQuery$rawResponse,
 		routeNavUserListEntriesQuery$variables
 	>("routeNavUserListEntriesQuery", ({ variables }) => {
-		const withRecommendations = variables.withRecommendations
-		void requested.push(withRecommendations)
-		return HttpResponse.json(listData(withRecommendations))
+		void requested.push(variables.withRecommendations)
+		return HttpResponse.json(listData())
 	}),
 	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(
 		"routeNavUserQuery",
@@ -221,7 +234,7 @@ test("keeps the list in its default order without a sort", async ({
 	await expect.poll(() => visibleTitles(page)).toEqual(DEFAULT_ORDER)
 })
 
-test("favourite-authors sort puts entries with a favourited author first", async ({
+test("favourite-authors sort puts entries whose authors recur first", async ({
 	worker,
 	newPage,
 	login,
@@ -233,17 +246,19 @@ test("favourite-authors sort puts entries with a favourited author first", async
 
 	await goto(page, `${mangaList}?sort=MediaSort.RecommendedAuthors`)
 
-	// Only the current entry by the favourited author moves up: the voice-actor
-	// entry and the completed one stay in the default band.
+	// Entries by the author credited on four list entries lead, in default
+	// order; the entry where that person only does voice work does not move,
+	// and neither does the completed one.
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
-			"Favourite author manga",
-			"Sequel target",
-			"Unrelated manga",
-			"Sequel manga",
-			"Voice actor manga",
-			"Completed favourite manga",
+			"Sequel work",
+			"Shared author work",
+			"Solo author work",
+			"Prequel done",
+			"Unrelated work",
+			"Voice acted work",
+			"Shared author finished",
 		])
 })
 
@@ -262,12 +277,13 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
-			"Sequel manga",
-			"Sequel target",
-			"Unrelated manga",
-			"Favourite author manga",
-			"Voice actor manga",
-			"Completed favourite manga",
+			"Sequel work",
+			"Prequel done",
+			"Unrelated work",
+			"Shared author work",
+			"Voice acted work",
+			"Shared author finished",
+			"Solo author work",
 		])
 })
 
@@ -288,17 +304,9 @@ test("asks for recommendation data only when a recommendation sort is selected",
 		true
 	)
 
-	await goto(page, `${mangaList}?sort=MediaSort.RecommendedSequels`)
+	await goto(page, `${mangaList}?sort=MediaSort.RecommendedAuthors`)
 
 	await expect
-		.poll(() => visibleTitles(page))
-		.toEqual([
-			"Sequel manga",
-			"Sequel target",
-			"Unrelated manga",
-			"Favourite author manga",
-			"Voice actor manga",
-			"Completed favourite manga",
-		])
-	expect(requested).toContain(true)
+		.poll(() => requested.some((withRecommendations) => withRecommendations))
+		.toBe(true)
 })

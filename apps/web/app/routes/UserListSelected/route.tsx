@@ -26,10 +26,12 @@ import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import {
-	isRecommended,
+	isRecommendedSequel,
 	recommendationMode,
+	sortByAuthorAffinity,
 	sortRecommendedFirst,
 	type RecommendationMode,
+	type StaffEdge,
 } from "~/lib/recommendationSort"
 
 import { Params, SetStatusFormData } from "./schema"
@@ -71,7 +73,8 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
-						staff(page: 1, perPage: 25) @include(if: $withRecommendations) {
+						staff(page: 1, perPage: 2, sort: [RELEVANCE, ID])
+							@include(if: $withRecommendations) {
 							edges {
 								role
 								node {
@@ -91,17 +94,6 @@ const NavUserListEntriesQuery = graphql`
 			}
 			...SyncMedia_mediaListCollection @alias
 			...AddToList_mediaListCollection @alias
-		}
-		User(name: $userName) @include(if: $withRecommendations) {
-			favourites {
-				staff(page: 1, perPage: 25) {
-					edges {
-						node {
-							id
-						}
-					}
-				}
-			}
 		}
 		...ProgressIncrement_query @alias
 	}
@@ -349,14 +341,6 @@ function ListBody({
 			})
 			.toArray()
 
-		// Favourites are collected unfiltered: every favourite staff id is a
-		// candidate, not just those whose production role looks author-like.
-		const favouriteAuthorIds = new Set(
-			data?.User?.favourites?.staff?.edges?.flatMap((edge) =>
-				edge?.node?.id != null ? [Number(edge.node.id)] : []
-			) ?? []
-		)
-
 		const completedParentIds = new Set(
 			[...allEntries.entries()]
 				.filter(([, entry]) => entry.status === "COMPLETED")
@@ -392,34 +376,39 @@ function ListBody({
 			}
 		}
 
+		const staffOf = (
+			entry: ReturnType<typeof entryForRow>
+		): readonly StaffEdge[] =>
+			entry?.media.staff?.edges?.flatMap((edge) =>
+				edge?.node?.id != null
+					? [{ id: Number(edge.node.id), role: edge.role }]
+					: []
+			) ?? []
+
+		const groupEntryData = grouped.map((group) => {
+			const item = group[0]
+			const entry =
+				item?.type === "MediaListItem" ? entryForRow(item) : undefined
+			return {
+				group,
+				status: entry?.status,
+				staff: staffOf(entry),
+				sequelParentIds: (entry?.media.relations?.edges ?? [])
+					.filter((edge) => edge?.relationType === "PREQUEL")
+					.flatMap((edge) =>
+						edge?.node?.id != null ? [Number(edge.node.id)] : []
+					),
+			}
+		})
+
 		const finalOutput =
 			mode == null
 				? output
-				: sortRecommendedFirst(grouped, (group) => {
-						const item = group[0]
-						if (item?.type !== "MediaListItem") {
-							return false
-						}
-						const entry = entryForRow(item)
-						return isRecommended(
-							{
-								status: entry?.status,
-								staff: entry?.media.staff?.edges?.flatMap((edge) =>
-									edge?.node?.id != null
-										? [{ id: Number(edge.node.id), role: edge.role }]
-										: []
-								),
-								favouriteAuthorIds,
-								sequelParentIds: (entry?.media.relations?.edges ?? [])
-									.filter((edge) => edge?.relationType === "PREQUEL")
-									.flatMap((edge) =>
-										edge?.node?.id != null ? [Number(edge.node.id)] : []
-									),
-								completedParentIds,
-							},
-							mode
-						)
-					}).flatMap((group) => group)
+				: mode === "authors"
+					? sortByAuthorAffinity(groupEntryData).flatMap(({ group }) => group)
+					: sortRecommendedFirst(groupEntryData, (data) =>
+							isRecommendedSequel({ ...data, completedParentIds })
+						).flatMap(({ group }) => group)
 
 		return {
 			allEntries,
@@ -440,7 +429,7 @@ function ListBody({
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, data?.User, params.selected, mode])
+	}, [data?.MediaListCollection.lists, params.selected, mode])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const

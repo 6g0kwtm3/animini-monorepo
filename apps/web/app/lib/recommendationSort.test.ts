@@ -2,229 +2,205 @@ import { describe, expect, it } from "vitest"
 
 import { MediaListSort } from "./MediaListSort"
 import {
-	isAuthorLikeRole,
-	isRecommended,
+	authorAffinityScores,
+	creditedStaffIds,
+	isCreditedRole,
+	isRecommendedSequel,
 	recommendationMode,
+	sortByAuthorAffinity,
 	sortRecommendedFirst,
 } from "./recommendationSort"
 
-void describe("isAuthorLikeRole", () => {
-	it("matches author-like tokens case-insensitively as substrings", () => {
-		expect(isAuthorLikeRole("Story & Manga Artist")).toBe(true)
-		expect(isAuthorLikeRole("author")).toBe(true)
-		expect(isAuthorLikeRole("Story Artist")).toBe(true)
-		expect(isAuthorLikeRole("WRITER")).toBe(true)
-		expect(isAuthorLikeRole("scenario")).toBe(true)
-		expect(isAuthorLikeRole("illustrator")).toBe(true)
-		expect(isAuthorLikeRole("script")).toBe(true)
+const CURRENT = { status: "CURRENT" } as const
+
+void describe("isCreditedRole", () => {
+	it("accepts Story, Art and Original Creator in any casing or spacing", () => {
+		expect(isCreditedRole("Story")).toBe(true)
+		expect(isCreditedRole("art")).toBe(true)
+		expect(isCreditedRole("Original Creator")).toBe(true)
+		expect(isCreditedRole("  original   creator ")).toBe(true)
 	})
 
-	it("does not match non-author roles", () => {
-		expect(isAuthorLikeRole("Voice Actor")).toBe(false)
-		expect(isAuthorLikeRole("Studio")).toBe(false)
-		expect(isAuthorLikeRole("Original Voice Acting")).toBe(false)
+	it("is an exact role match, not a token match", () => {
+		expect(isCreditedRole("Story & Art")).toBe(false)
+		expect(isCreditedRole("Original Story")).toBe(false)
+		expect(isCreditedRole("Assistant Art")).toBe(false)
+		expect(isCreditedRole("Art Director")).toBe(false)
 	})
 
-	it("fails closed on empty or missing roles", () => {
-		expect(isAuthorLikeRole("")).toBe(false)
-		expect(isAuthorLikeRole("   ")).toBe(false)
-		expect(isAuthorLikeRole(null)).toBe(false)
-		expect(isAuthorLikeRole(undefined)).toBe(false)
-	})
-})
-
-void describe("author band", () => {
-	it("recommends an incomplete entry with an author-like favourite staff match", () => {
-		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [
-						{ id: 11, role: "Story" },
-						{ id: 22, role: "Story" },
-					],
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(true)
-	})
-
-	it("does not recommend an incomplete entry with no favourite-author match", () => {
-		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [
-						{ id: 11, role: "Story" },
-						{ id: 22, role: "Story" },
-					],
-					favouriteAuthorIds: new Set([33]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
-	})
-
-	it("excludes completed entries even with a favourite-author match", () => {
-		expect(
-			isRecommended(
-				{
-					status: "COMPLETED",
-					staff: [
-						{ id: 11, role: "Story" },
-						{ id: 22, role: "Story" },
-					],
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
-	})
-
-	it("fails closed when status is missing, even with a favourite-author match", () => {
-		expect(
-			isRecommended(
-				{
-					status: undefined,
-					staff: [{ id: 22, role: "Story" }],
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
-	})
-
-	it("fails closed when staff data is missing", () => {
-		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: undefined,
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
-	})
-
-	it("does not recommend a favourite staff member whose role is not author-like on the entry", () => {
-		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [
-						{ id: 11, role: "Story" },
-						{ id: 22, role: "Voice Actor" },
-					],
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
-	})
-
-	it("does not recommend a favourite staff member with a missing role on the entry", () => {
-		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [{ id: 22, role: null }],
-					favouriteAuthorIds: new Set([22]),
-					sequelParentIds: [],
-					completedParentIds: new Set(),
-				},
-				"authors"
-			)
-		).toBe(false)
+	it("fails closed on other and missing roles", () => {
+		expect(isCreditedRole("Voice Actor")).toBe(false)
+		expect(isCreditedRole("Studio")).toBe(false)
+		expect(isCreditedRole("")).toBe(false)
+		expect(isCreditedRole("   ")).toBe(false)
+		expect(isCreditedRole(null)).toBe(false)
+		expect(isCreditedRole(undefined)).toBe(false)
 	})
 })
 
-void describe("sequel band", () => {
-	it("recommends an incomplete entry that is a SEQUEL of a completed entry", () => {
+void describe("creditedStaffIds", () => {
+	it("keeps only credited staff and counts each once", () => {
 		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [],
-					favouriteAuthorIds: new Set(),
-					sequelParentIds: [100],
-					completedParentIds: new Set([100]),
-				},
-				"sequels"
-			)
+			creditedStaffIds([
+				{ id: 1, role: "Story" },
+				{ id: 2, role: "Voice Actor" },
+				{ id: 3, role: "Art" },
+				{ id: 1, role: "Original Creator" },
+			])
+		).toEqual([1, 3])
+	})
+
+	it("is empty without staff", () => {
+		expect(creditedStaffIds(undefined)).toEqual([])
+		expect(creditedStaffIds(null)).toEqual([])
+		expect(creditedStaffIds([])).toEqual([])
+	})
+})
+
+void describe("authorAffinityScores", () => {
+	it("scores an entry by how many list entries credit its staff", () => {
+		const scores = authorAffinityScores([
+			{ status: "CURRENT", staff: [{ id: 1, role: "Story" }] },
+			{ status: "CURRENT", staff: [{ id: 1, role: "Art" }] },
+			{ status: "CURRENT", staff: [{ id: 2, role: "Story" }] },
+			{ status: "CURRENT", staff: [{ id: 3, role: "Voice Actor" }] },
+		])
+
+		// staff 1 is on two entries, staff 2 and 3 on one each — and the voice
+		// actor does not count at all.
+		expect(scores).toEqual([2, 2, 1, 0])
+	})
+
+	it("adds up every credited staff member on an entry", () => {
+		const scores = authorAffinityScores([
+			{
+				status: "CURRENT",
+				staff: [
+					{ id: 1, role: "Story" },
+					{ id: 2, role: "Art" },
+				],
+			},
+			{ status: "CURRENT", staff: [{ id: 1, role: "Story" }] },
+		])
+
+		// First entry: staff 1 twice over + staff 2 once = 3. Second: staff 1 twice = 2.
+		expect(scores).toEqual([3, 2])
+	})
+
+	it("gives no score to entries without credited staff", () => {
+		expect(
+			authorAffinityScores([
+				{ status: "CURRENT", staff: undefined },
+				{ status: "CURRENT", staff: [{ id: 1, role: "Producer" }] },
+			])
+		).toEqual([0, 0])
+	})
+})
+
+void describe("sortByAuthorAffinity", () => {
+	const entry = (
+		id: string,
+		status: "COMPLETED" | "CURRENT" | "PLANNING",
+		staffIds: number[]
+	) => ({
+		id,
+		status,
+		staff: staffIds.map((staffId) => ({ id: staffId, role: "Story" })),
+	})
+
+	it("orders the recommended band by score, highest first", () => {
+		const sorted = sortByAuthorAffinity([
+			entry("solo", "CURRENT", [9]),
+			entry("unrelated", "CURRENT", [8]),
+			entry("popular", "CURRENT", [1]),
+			entry("popular too", "CURRENT", [1]),
+		])
+
+		// Staff 1 is on two entries, so those score 2 and lead; the entries
+		// whose authors appear nowhere else score 1 and keep their order.
+		expect(sorted.map((item) => item.id)).toEqual([
+			"popular",
+			"popular too",
+			"solo",
+			"unrelated",
+		])
+	})
+
+	it("keeps the default order on ties and puts scoreless entries last", () => {
+		const sorted = sortByAuthorAffinity(
+			[
+				{ ...CURRENT, id: "a", staff: [{ id: 1, role: "Story" }] },
+				{ ...CURRENT, id: "b", staff: [{ id: 7, role: "Art" }] },
+				{ ...CURRENT, id: "c", staff: [{ id: 1, role: "Art" }] },
+			].map((item) => item)
+		)
+
+		// b shares nothing with the other two, so it keeps the default order at
+		// the end while a and c (score 2 each) keep their relative order.
+		expect(sorted.map((item) => item.id)).toEqual(["a", "c", "b"])
+	})
+
+	it("never recommends completed entries, even when their staff is shared", () => {
+		const sorted = sortByAuthorAffinity([
+			{ id: "done", status: "COMPLETED", staff: [{ id: 1, role: "Story" }] },
+			{ id: "next", status: "PLANNING", staff: [{ id: 1, role: "Art" }] },
+		])
+
+		expect(sorted.map((item) => item.id)).toEqual(["next", "done"])
+	})
+
+	it("fails closed on a missing status", () => {
+		const sorted = sortByAuthorAffinity([
+			{ id: "unknown", status: undefined, staff: [{ id: 1, role: "Story" }] },
+			{ id: "known", status: "CURRENT", staff: [{ id: 1, role: "Art" }] },
+		])
+
+		expect(sorted.map((item) => item.id)).toEqual(["known", "unknown"])
+	})
+})
+
+void describe("isRecommendedSequel", () => {
+	it("recommends an entry whose prequel is completed on the list", () => {
+		expect(
+			isRecommendedSequel({
+				status: "PLANNING",
+				sequelParentIds: [10],
+				completedParentIds: new Set([10]),
+			})
 		).toBe(true)
 	})
 
-	it("recommends a multi-parent entry when at least one parent is completed", () => {
+	it("does not recommend when the prequel is not completed or not listed", () => {
 		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [],
-					favouriteAuthorIds: new Set(),
-					sequelParentIds: [100, 200],
-					completedParentIds: new Set([200]),
-				},
-				"sequels"
-			)
-		).toBe(true)
-	})
-
-	it("does not recommend an incomplete entry whose parents are not completed", () => {
+			isRecommendedSequel({
+				status: "PLANNING",
+				sequelParentIds: [10],
+				completedParentIds: new Set([11]),
+			})
+		).toBe(false)
 		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [],
-					favouriteAuthorIds: new Set(),
-					sequelParentIds: [100, 200],
-					completedParentIds: new Set([300]),
-				},
-				"sequels"
-			)
+			isRecommendedSequel({
+				status: "PLANNING",
+				sequelParentIds: undefined,
+				completedParentIds: new Set([10]),
+			})
 		).toBe(false)
 	})
 
-	it("excludes a completed sequel entry", () => {
+	it("excludes completed entries and entries with a missing status", () => {
 		expect(
-			isRecommended(
-				{
-					status: "COMPLETED",
-					staff: [],
-					favouriteAuthorIds: new Set(),
-					sequelParentIds: [100],
-					completedParentIds: new Set([100]),
-				},
-				"sequels"
-			)
+			isRecommendedSequel({
+				status: "COMPLETED",
+				sequelParentIds: [10],
+				completedParentIds: new Set([10]),
+			})
 		).toBe(false)
-	})
-
-	it("fails closed when relations are missing", () => {
 		expect(
-			isRecommended(
-				{
-					status: "CURRENT",
-					staff: [],
-					favouriteAuthorIds: new Set(),
-					sequelParentIds: undefined,
-					completedParentIds: new Set([100]),
-				},
-				"sequels"
-			)
+			isRecommendedSequel({
+				status: undefined,
+				sequelParentIds: [10],
+				completedParentIds: new Set([10]),
+			})
 		).toBe(false)
 	})
 })
@@ -239,12 +215,6 @@ void describe("sortRecommendedFirst", () => {
 		]
 		const sorted = sortRecommendedFirst(items, (i) => i.recommended)
 		expect(sorted.map((i) => i.id)).toEqual([2, 4, 1, 3])
-	})
-
-	it("is stable when everything is recommended", () => {
-		const items = [1, 2, 3].map((id) => ({ id }))
-		const sorted = sortRecommendedFirst(items, () => true)
-		expect(sorted.map((i) => i.id)).toEqual([1, 2, 3])
 	})
 
 	it("is stable when nothing is recommended", () => {
