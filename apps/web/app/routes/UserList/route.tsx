@@ -446,6 +446,8 @@ const ANIME_SORT_OPTIONS = {
 	[MediaListSort.StartDateDesc]: m.media_sort_release_date(),
 	[MediaListSort.AvgScore]: m.media_sort_avg_score(),
 	[MediaListSort.PopularityDesc]: m.media_sort_popularity(),
+	[MediaListSort.RecommendedAuthors]: m.media_sort_recommended_authors(),
+	[MediaListSort.RecommendedSequels]: m.media_sort_recommended_sequels(),
 }
 
 const MANGA_SORT_OPTIONS = { ...ANIME_SORT_OPTIONS }

@@ -1,5 +1,4 @@
 import {
-	addEventProcessor,
 	createSentryClientInstrumentation,
 	graphqlClientIntegration,
 	init,
@@ -14,48 +13,7 @@ import { hydrateRoot } from "react-dom/client"
 import { HydratedRouter } from "react-router/dom"
 
 import { API_URL } from "./lib/Network/environment"
-import { scrubPathname } from "./lib/scrub"
-
-// Replay events never pass through the beforeSend hook (which only applies to
-// error events), so the scrubbed paths there would leak the user slug — scrub the
-// replay payload in an event processor instead.
-addEventProcessor((event) => {
-	if (event.type !== "replay_event") {
-		return event
-	}
-	if (typeof event.transaction === "string") {
-		event.transaction = scrubPathname(event.transaction)
-	}
-	const requestUrl = event.request?.url
-	if (typeof requestUrl === "string" && URL.canParse(requestUrl)) {
-		const url = new URL(requestUrl)
-		url.pathname = scrubPathname(url.pathname)
-		if (event.request != null) {
-			event.request.url = url.toString()
-		}
-	}
-	// `urls` is not part of the Sentry Event type — the replay integration carries
-	// it on the wire, so narrow it in place.
-	if ("urls" in event && isStringArray(event.urls)) {
-		event.urls = event.urls.map((url) => {
-			if (URL.canParse(url)) {
-				const parsed = new URL(url)
-				parsed.pathname = scrubPathname(parsed.pathname)
-				return parsed.toString()
-			}
-			return scrubPathname(url)
-		})
-	}
-	return event
-})
-
-function isStringArray(value: unknown): value is string[] {
-	if (!Array.isArray(value)) return false
-	for (const url of value) {
-		if (typeof url !== "string") return false
-	}
-	return true
-}
+import { scrubPathname, scrubUrl } from "./lib/scrub"
 
 init({
 	environment:
@@ -118,7 +76,19 @@ init({
 		consoleLoggingIntegration(),
 		graphqlClientIntegration({ endpoints: [API_URL] }),
 		reactRouterTracingIntegration(),
-		replayIntegration(),
+		replayIntegration({
+			beforeAddRecordingEvent(event) {
+				const data = event.data
+				if (data == null || typeof data !== "object" || !("href" in data)) {
+					return event
+				}
+				const href = data.href
+				if (typeof href === "string") {
+					data.href = URL.canParse(href) ? scrubUrl(href) : scrubPathname(href)
+				}
+				return event
+			},
+		}),
 	],
 
 	tracesSampleRate: 1.0, //  Capture 100% of the transactions

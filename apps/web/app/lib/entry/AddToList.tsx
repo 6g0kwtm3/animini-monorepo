@@ -81,7 +81,7 @@ export function AddToList({
 						}
 						# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
 						# searches matching later credits are intentionally not covered
-						staff(perPage: 10) @catch(to: NULL) {
+						matchStaff: staff(perPage: 10) @catch(to: NULL) {
 							edges {
 								node {
 									name {
