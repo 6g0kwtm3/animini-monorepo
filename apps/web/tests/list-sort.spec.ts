@@ -172,7 +172,7 @@ const handlersFor = (requested: boolean[]) => [
 		routeNavUserListEntriesQuery$rawResponse,
 		routeNavUserListEntriesQuery$variables
 	>("routeNavUserListEntriesQuery", ({ variables }) => {
-		const withRecommendations = variables.withRecommendations ?? false
+		const withRecommendations = variables.withRecommendations
 		void requested.push(withRecommendations)
 		return HttpResponse.json(listData(withRecommendations))
 	}),
