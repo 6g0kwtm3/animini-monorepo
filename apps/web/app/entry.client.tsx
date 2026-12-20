@@ -1,4 +1,5 @@
 import {
+	addEventProcessor,
 	createSentryClientInstrumentation,
 	graphqlClientIntegration,
 	init,
@@ -14,6 +15,43 @@ import { HydratedRouter } from "react-router/dom"
 
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
+
+// Replay events never pass through the beforeSend hook (which only applies to
+// error events), so the scrubbed paths there would leak the user slug — scrub the
+// replay payload in an event processor instead.
+type ReplayPayload = {
+	request?: { url?: string }
+	transaction?: string
+	urls?: string[]
+}
+addEventProcessor((event) => {
+	const replay = event as ReplayPayload & { type?: string }
+	if (replay.type !== "replay_event") {
+		return event
+	}
+	if (typeof replay.transaction === "string") {
+		replay.transaction = scrubPathname(replay.transaction)
+	}
+	const requestUrl = replay.request?.url
+	if (typeof requestUrl === "string" && URL.canParse(requestUrl)) {
+		const url = new URL(requestUrl)
+		url.pathname = scrubPathname(url.pathname)
+		if (replay.request != null) {
+			replay.request.url = url.toString()
+		}
+	}
+	if (Array.isArray(replay.urls)) {
+		replay.urls = replay.urls.map((url) => {
+			if (URL.canParse(url)) {
+				const parsed = new URL(url)
+				parsed.pathname = scrubPathname(parsed.pathname)
+				return parsed.toString()
+			}
+			return scrubPathname(url)
+		})
+	}
+	return event
+})
 
 init({
 	environment:

@@ -59,7 +59,15 @@ const AddToListMutationSuccess = anilist.mutation<
 				startedAt: { day: 1, month: 2, year: 3 },
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					staff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
@@ -112,7 +120,15 @@ const SyncMediaMutationSuccess = anilist.mutation<
 				},
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					staff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
