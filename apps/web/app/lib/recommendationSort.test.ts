@@ -37,7 +37,10 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
+					staff: [
+						{ id: 11, role: "Story" },
+						{ id: 22, role: "Story" },
+					],
 					favouriteAuthorIds: new Set([22]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -52,7 +55,10 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
+					staff: [
+						{ id: 11, role: "Story" },
+						{ id: 22, role: "Story" },
+					],
 					favouriteAuthorIds: new Set([33]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -67,7 +73,10 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "COMPLETED",
-					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
+					staff: [
+						{ id: 11, role: "Story" },
+						{ id: 22, role: "Story" },
+					],
 					favouriteAuthorIds: new Set([22]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),

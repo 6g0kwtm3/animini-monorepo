@@ -126,7 +126,7 @@ const handlers = [
 						},
 					],
 				},
-				},
+			},
 		})
 	),
 	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(

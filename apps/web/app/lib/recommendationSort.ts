@@ -75,7 +75,10 @@ export function isRecommended(
 
 	if (mode === "authors") {
 		for (const edge of input.staff ?? []) {
-			if (input.favouriteAuthorIds.has(edge.id) && isAuthorLikeRole(edge.role)) {
+			if (
+				input.favouriteAuthorIds.has(edge.id)
+				&& isAuthorLikeRole(edge.role)
+			) {
 				return true
 			}
 		}

@@ -17,8 +17,8 @@ import {
 	type ClientActionFunction,
 	type ClientLoaderFunctionArgs,
 } from "react-router"
-import { type routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
 import { type routeNavRecommendationsQuery } from "~/gql/routeNavRecommendationsQuery.graphql"
+import { type routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
 import { client_get_client } from "~/lib/client"
 import { AddToList } from "~/lib/entry/AddToList"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
@@ -99,7 +99,8 @@ const NavUserListEntriesQuery = graphql`
  */
 const NavUserListRecommendationsQuery = graphql`
 	query routeNavRecommendationsQuery($userName: String!, $type: MediaType!)
-	@raw_response_type {
+	@raw_response_type
+	@throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type) {
 			lists {
 				entries {
@@ -142,8 +143,8 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 	const searchParams = new URL(args.request.url).searchParams
 	const sortValue = searchParams.get("sort")
 	const isRecommendationSort =
-		sortValue === MediaListSort.RecommendedAuthors ||
-		sortValue === MediaListSort.RecommendedSequels
+		sortValue === MediaListSort.RecommendedAuthors
+		|| sortValue === MediaListSort.RecommendedSequels
 
 	const type = ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
 		params.typelist
@@ -157,12 +158,10 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 	})
 
 	const recommendations = isRecommendationSort
-		? args.context.get(
-				loadQuery
-			)<routeNavRecommendationsQuery>(NavUserListRecommendationsQuery, {
-				userName: params.userName,
-				type,
-			})
+		? args.context.get(loadQuery)<routeNavRecommendationsQuery>(
+				NavUserListRecommendationsQuery,
+				{ userName: params.userName, type }
+			)
 		: undefined
 
 	return { selectedList, recommendations, params }
@@ -318,11 +317,11 @@ function RecommendationsBody({
 	data,
 	mode,
 }: {
-	params: Route.ComponentProps["params"]
-	loaderData: Route.ComponentProps["loaderData"]
-	recommendations: NodeAndQueryFragment<routeNavRecommendationsQuery>
 	data: ListData
+	loaderData: Route.ComponentProps["loaderData"]
 	mode: RecommendationMode
+	params: Route.ComponentProps["params"]
+	recommendations: NodeAndQueryFragment<routeNavRecommendationsQuery>
 }) {
 	const recData = usePreloadedQuery(recommendations)
 	return (
@@ -343,11 +342,11 @@ function ListBody({
 	mode,
 	recData,
 }: {
-	params: Route.ComponentProps["params"]
-	loaderData: Route.ComponentProps["loaderData"]
 	data: ListData
-	mode: RecommendationMode | null
-	recData: RecommendationData | null
+	loaderData: Route.ComponentProps["loaderData"]
+	mode: null | RecommendationMode
+	params: Route.ComponentProps["params"]
+	recData: null | RecommendationData
 }) {
 	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
 		const allEntries = new Map(
@@ -550,12 +549,7 @@ function ListBody({
 				}
 			},
 		}
-	}, [
-		data?.MediaListCollection.lists,
-		params.selected,
-		mode,
-		recData,
-	])
+	}, [data?.MediaListCollection.lists, params.selected, mode, recData])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
@@ -625,8 +619,8 @@ function ListBody({
 																.keys()
 																.filter((mediaId) => {
 																	if (
-																		allEntries.get(mediaId)?.status !==
-																		"COMPLETED"
+																		allEntries.get(mediaId)?.status
+																		!== "COMPLETED"
 																	) {
 																		return true
 																	}
@@ -640,30 +634,32 @@ function ListBody({
 																		.map((mediaId) => allEntries.get(mediaId))
 																		.filter((entry) => entry != null)}
 																	mediaListCollection={
-																		data.MediaListCollection.SyncMedia_mediaListCollection
+																		data.MediaListCollection
+																			.SyncMedia_mediaListCollection
 																	}
 																></SyncMedia>
 															) : null
 														})()}
-														<ProgressIncrement
-															entry={entry.ProgressIncrement_entry}
-															query={data.ProgressIncrement_query}
-														/>
-													</div>
-												) : (
-													<AddToList
-														media={media.AddToList_media}
-														originalEntry={originalEntry}
-														mediaListCollection={
-															data.MediaListCollection.AddToList_mediaListCollection
-														}
-													></AddToList>
-												)}
-											</Skeleton>
-										</MediaListItem>
-									</div>
-								)
-							}
+													<ProgressIncrement
+														entry={entry.ProgressIncrement_entry}
+														query={data.ProgressIncrement_query}
+													/>
+												</div>
+											) : (
+												<AddToList
+													media={media.AddToList_media}
+													originalEntry={originalEntry}
+													mediaListCollection={
+														data.MediaListCollection
+															.AddToList_mediaListCollection
+													}
+												></AddToList>
+											)}
+										</Skeleton>
+									</MediaListItem>
+								</div>
+							)
+						}
 						case "Relation": {
 							const { id, originalEntry, node } = item
 							const entry = allEntries.get(id)
@@ -699,7 +695,8 @@ function ListBody({
 													media={node.AddToList_media}
 													originalEntry={originalEntry}
 													mediaListCollection={
-														data.MediaListCollection.AddToList_mediaListCollection
+														data.MediaListCollection
+															.AddToList_mediaListCollection
 													}
 												></AddToList>
 											)}
