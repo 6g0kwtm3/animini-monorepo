@@ -48,17 +48,20 @@ init({
 		return event
 	},
 	beforeSendSpan(span) {
-		if (typeof span.attributes["url.path"] === "string") {
-			span.attributes["url.path"] = scrubPathname(span.attributes["url.path"])
-		}
-
-		if (
-			typeof span.attributes["url.full"] === "string"
-			&& URL.canParse(span.attributes["url.full"])
-		) {
-			const url = new URL(span.attributes["url.full"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["url.full"] = url.toString()
+		for (const [key, value] of Object.entries(span.attributes)) {
+			if (typeof value !== "string") {
+				continue
+			}
+			if (URL.canParse(value)) {
+				const url = new URL(value)
+				const pathname = scrubPathname(url.pathname)
+				if (pathname !== url.pathname) {
+					url.pathname = pathname
+					span.attributes[key] = url.toString()
+				}
+			} else if (value.startsWith("/")) {
+				span.attributes[key] = scrubPathname(value)
+			}
 		}
 
 		return span
