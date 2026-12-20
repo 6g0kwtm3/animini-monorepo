@@ -27,5 +27,6 @@
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
 		// react
 		"jsx": "react-jsx"
-	}
+	},
+	"contentMappers": [{ "package": "motherload" }]
 }

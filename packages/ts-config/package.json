@@ -9,5 +9,8 @@
 		"./tsconfig.json": "./src/tsconfig.json",
 		"./tsconfig.dts.json": "./src/tsconfig.dts.json",
 		"./tsconfig.isolated.json": "./src/tsconfig.isolated.json"
+	},
+	"dependencies": {
+		"motherload": "catalog:"
 	}
 }
