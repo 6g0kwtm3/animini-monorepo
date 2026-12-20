@@ -323,7 +323,7 @@ function AwaitList(props: Route.ComponentProps) {
 			.toArray()
 
 		const matched = entries.filter(([, { media, relations }]) =>
-			matchesGroup([media, ...relations.values()], terms)
+			matchesGroup([media, ...relations.values()].map(toMatchable), terms)
 		)
 
 		const output = matched.flatMap(
@@ -603,9 +603,67 @@ export function ErrorBoundary(): ReactNode {
 		</ExtraOutlets>
 	)
 }
-type MatchableMediaNode = MatchableMedia & {
+interface MatchableMediaNode extends MatchableMedia {
 	AddToList_media: AddToList_media$key
 	MediaListItem_media: MediaListItem_media$key
+	staff?: null | {
+		edges?:
+			| null
+			| readonly (
+					| null
+					| undefined
+					| { node?: null | { name?: MatchableStaffName | null } }
+			  )[]
+	}
+	title?: null | {
+		english?: null | string
+		native?: null | string
+		romaji?: null | string
+		userPreferred?: null | string
+	}
+}
+
+interface MatchableStaffName {
+	userPreferred?: null | string
+	full?: null | string
+	native?: null | string
+}
+
+/**
+ * Narrows a raw list-query node to what the matcher reads, so the query is not
+ * carrying fields this file never touches.
+ */
+function toMatchable(node: MatchableMediaNode): MatchableMedia {
+	const { synonyms, tags, staff, title } = node
+
+	return {
+		synonyms,
+		title:
+			title == null
+				? null
+				: {
+						userPreferred: title.userPreferred,
+						native: title.native,
+						english: title.english,
+						romaji: title.romaji,
+					},
+		tags: tags?.flatMap((tag) => (tag == null ? [] : [{ name: tag.name }])),
+		staff: staff?.edges?.flatMap((edge) => {
+			const name = edge?.node?.name
+			if (name == null) {
+				return []
+			}
+			return [
+				{
+					name: {
+						userPreferred: name.userPreferred,
+						full: name.full,
+						native: name.native,
+					},
+				},
+			]
+		}),
+	}
 }
 
 interface MediaListMapEntry {

@@ -54,6 +54,7 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 			fieldNames[nameNode.value] = { loc: nameNode.loc }
 		},
 		InlineFragment(node) {
+			// TODO: Ignore inline fragments that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
 				return false
 			}
@@ -62,10 +63,7 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 				(directive) => directive.name.value === "alias"
 			)
 			if (aliasDirective == null) {
-				// Ignore no-alias inline fragments entirely (same as no-alias
-				// fragment spreads): their fields land on the parent node and are
-				// consumed there, not via a recorded alias.
-				return false
+				return
 			}
 			const asArgument = aliasDirective.arguments?.find(
 				(argument) => argument.name.value === "as"
