@@ -206,10 +206,28 @@ const handlersFor = (requested: boolean[]) => [
 				},
 			})
 	),
+	anilist.query("routeNavQuery", () =>
+		HttpResponse.json({
+			data: {
+				Viewer: { id: numberToString(Viewer.id), unreadNotificationCount: 0 },
+			},
+		})
+	),
 	SuccessHandler,
 ]
 
 const mangaList = `/user/${CANARY_NAME}/mangalist`
+
+/** Opens the sort sheet from the app bar and waits for its options. */
+const openSortSheet = async (page: Page) => {
+	await page.getByRole("link", { name: "Sort" }).first().click()
+	await expect(page.getByText("Default order")).toBeVisible()
+}
+
+const pickSort = async (page: Page, label: string) => {
+	await openSortSheet(page)
+	await page.getByText(label).click()
+}
 
 /** Titles of the rendered list rows, in the order the user sees them. */
 const visibleTitles = async (page: Page) => {
@@ -244,8 +262,10 @@ test("favourite-authors sort puts entries whose authors recur first", async ({
 	await login(Viewer)
 	await using page = await newPage()
 
-	await goto(page, `${mangaList}?sort=MediaSort.RecommendedAuthors`)
+	await goto(page, mangaList)
+	await pickSort(page, "Favourite authors")
 
+	await expect(page).toHaveURL(/sort=MediaSort\.RecommendedAuthors/)
 	// Entries by the author credited on three *other* list entries lead, in
 	// default order. The entry where that person only does voice work does not
 	// move, the completed one stays out of the band, and the author who appears
@@ -273,8 +293,10 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 	await login(Viewer)
 	await using page = await newPage()
 
-	await goto(page, `${mangaList}?sort=MediaSort.RecommendedSequels`)
+	await goto(page, mangaList)
+	await pickSort(page, "Sequels")
 
+	await expect(page).toHaveURL(/sort=MediaSort\.RecommendedSequels/)
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
@@ -305,7 +327,7 @@ test("asks for recommendation data only when a recommendation sort is selected",
 		true
 	)
 
-	await goto(page, `${mangaList}?sort=MediaSort.RecommendedAuthors`)
+	await pickSort(page, "Favourite authors")
 
 	await expect
 		.poll(() => requested.some((withRecommendations) => withRecommendations))

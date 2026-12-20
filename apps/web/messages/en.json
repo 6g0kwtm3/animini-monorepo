@@ -6,6 +6,8 @@
 	"show_more_options": "Show more options",
 	"increment_progress": "Increment progress",
 	"filter": "Filter",
+	"sort": "Sort",
+	"default_order": "Default order",
 	"more": "More",
 	"login": "Login",
 	"token": "Token",
