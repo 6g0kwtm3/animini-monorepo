@@ -17,16 +17,26 @@
 import { MediaListSort } from "./MediaListSort"
 
 /**
- * AniList production roles that count as authorship, matched exactly after
- * normalization (so "Story & Art" is not "Story").
+ * AniList production roles that count as authorship. Compared exactly after
+ * normalization, which drops volume qualifiers such as " (vol. 5; ch. 2)" but
+ * keeps distinct roles apart ("Art Director" is not "Art").
  */
-const CREDITED_ROLES = new Set(["art", "original creator", "story"])
+const CREDITED_ROLES = new Set([
+	"art",
+	"original creator",
+	"story",
+	"story & art",
+])
 
 function normalizeRole(role: null | string | undefined): string {
 	if (role == null) {
 		return ""
 	}
-	return role.trim().toLowerCase().replace(/\s+/g, " ")
+	return role
+		.trim()
+		.toLowerCase()
+		.replace(/\s+/g, " ")
+		.replace(/\s*\([^()]*\)$/, "")
 }
 
 /**
@@ -85,24 +95,35 @@ export interface AuthorAffinityInput {
 	staff: Iterable<StaffEdge> | null | undefined
 }
 
+export interface CreditedStaffSource {
+	staff: Iterable<StaffEdge> | null | undefined
+}
+
 /**
  * Author-affinity score per item: the sum, over the item's credited staff, of
- * how many items in the list credit that person.
+ * how many *other* entries in the collection credit that person. The entry
+ * itself does not count, so a work nobody else on the list shares scores 0.
+ *
+ * Counts come from `collection` (the whole list, every status) while the score
+ * is returned for `items`, so the band of a filtered view still reflects the
+ * rest of the collection.
  */
 export function authorAffinityScores(
-	items: readonly AuthorAffinityInput[]
+	items: readonly CreditedStaffSource[],
+	collection: readonly CreditedStaffSource[] = items
 ): number[] {
-	const credited = items.map((item) => creditedStaffIds(item.staff))
-
 	const entriesPerStaff = new Map<number, number>()
-	for (const ids of credited) {
-		for (const id of ids) {
+	for (const entry of collection) {
+		for (const id of creditedStaffIds(entry.staff)) {
 			void entriesPerStaff.set(id, (entriesPerStaff.get(id) ?? 0) + 1)
 		}
 	}
 
-	return credited.map((ids) =>
-		ids.reduce((total, id) => total + (entriesPerStaff.get(id) ?? 0), 0)
+	return items.map((item) =>
+		creditedStaffIds(item.staff).reduce(
+			(total, id) => total + ((entriesPerStaff.get(id) ?? 1) - 1),
+			0
+		)
 	)
 }
 
@@ -111,9 +132,10 @@ export function authorAffinityScores(
  * authored overlap keep the default order at the end.
  */
 export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
-	items: readonly T[]
+	items: readonly T[],
+	collection: readonly CreditedStaffSource[] = items
 ): T[] {
-	const scores = authorAffinityScores(items)
+	const scores = authorAffinityScores(items, collection)
 
 	const recommended = items
 		.flatMap((item, index) => {

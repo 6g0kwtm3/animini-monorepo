@@ -21,11 +21,19 @@ void describe("isCreditedRole", () => {
 		expect(isCreditedRole("  original   creator ")).toBe(true)
 	})
 
+	it("accepts Story & Art, including volume-qualified variants", () => {
+		expect(isCreditedRole("Story & Art")).toBe(true)
+		expect(isCreditedRole("Story & Art (vol. 5; ch. 2)")).toBe(true)
+		expect(isCreditedRole("Story & Art (vols 1-2)")).toBe(true)
+		expect(isCreditedRole("Story  ")).toBe(true)
+	})
+
 	it("is an exact role match, not a token match", () => {
-		expect(isCreditedRole("Story & Art")).toBe(false)
 		expect(isCreditedRole("Original Story")).toBe(false)
 		expect(isCreditedRole("Assistant Art")).toBe(false)
 		expect(isCreditedRole("Art Director")).toBe(false)
+		expect(isCreditedRole("Cover Illustration")).toBe(false)
+		expect(isCreditedRole("Translator (English)")).toBe(false)
 	})
 
 	it("fails closed on other and missing roles", () => {
@@ -58,40 +66,67 @@ void describe("creditedStaffIds", () => {
 })
 
 void describe("authorAffinityScores", () => {
-	it("scores an entry by how many list entries credit its staff", () => {
+	it("scores an entry by how many OTHER entries credit its staff", () => {
 		const scores = authorAffinityScores([
-			{ status: "CURRENT", staff: [{ id: 1, role: "Story" }] },
-			{ status: "CURRENT", staff: [{ id: 1, role: "Art" }] },
-			{ status: "CURRENT", staff: [{ id: 2, role: "Story" }] },
-			{ status: "CURRENT", staff: [{ id: 3, role: "Voice Actor" }] },
+			{ staff: [{ id: 1, role: "Story" }] },
+			{ staff: [{ id: 1, role: "Art" }] },
+			{ staff: [{ id: 2, role: "Story" }] },
+			{ staff: [{ id: 3, role: "Voice Actor" }] },
 		])
 
-		// staff 1 is on two entries, staff 2 and 3 on one each — and the voice
-		// actor does not count at all.
-		expect(scores).toEqual([2, 2, 1, 0])
+		// Staff 1 is on two entries, so both score 1 (the other one). Staff 2 and
+		// the voice actor are on nothing else — and the voice actor never counts.
+		expect(scores).toEqual([1, 1, 0, 0])
+	})
+
+	it("does not credit an entry for its own staff", () => {
+		expect(
+			authorAffinityScores([
+				{
+					staff: [
+						{ id: 1, role: "Story" },
+						{ id: 2, role: "Art" },
+					],
+				},
+			])
+		).toEqual([0])
 	})
 
 	it("adds up every credited staff member on an entry", () => {
 		const scores = authorAffinityScores([
 			{
-				status: "CURRENT",
 				staff: [
 					{ id: 1, role: "Story" },
 					{ id: 2, role: "Art" },
 				],
 			},
-			{ status: "CURRENT", staff: [{ id: 1, role: "Story" }] },
+			{ staff: [{ id: 1, role: "Story" }] },
 		])
 
-		// First entry: staff 1 twice over + staff 2 once = 3. Second: staff 1 twice = 2.
-		expect(scores).toEqual([3, 2])
+		// First entry: staff 1 on one other entry + staff 2 on none = 1. Second:
+		// staff 1 on one other entry = 1.
+		expect(scores).toEqual([1, 1])
+	})
+
+	it("counts the whole collection, not just the scored items", () => {
+		const entry = { staff: [{ id: 2, role: "Story" }] }
+		const scores = authorAffinityScores(
+			[entry],
+			[
+				entry,
+				{ staff: [{ id: 2, role: "Story" }] },
+				{ staff: [{ id: 2, role: "Art" }] },
+			]
+		)
+
+		expect(scores).toEqual([2])
 	})
 
 	it("gives no score to entries without credited staff", () => {
 		expect(
 			authorAffinityScores([
-				{ status: "CURRENT", staff: undefined },
-				{ status: "CURRENT", staff: [{ id: 1, role: "Producer" }] },
+				{ staff: undefined },
+				{ staff: [{ id: 1, role: "Producer" }] },
 			])
 		).toEqual([0, 0])
 	})

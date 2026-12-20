@@ -401,11 +401,17 @@ function ListBody({
 			}
 		})
 
+		const collectionStaff = [...allEntries.values()].map((entry) => ({
+			staff: staffOf(entry),
+		}))
+
 		const finalOutput =
 			mode == null
 				? output
 				: mode === "authors"
-					? sortByAuthorAffinity(groupEntryData).flatMap(({ group }) => group)
+					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
+							({ group }) => group
+						)
 					: sortRecommendedFirst(groupEntryData, (data) =>
 							isRecommendedSequel({ ...data, completedParentIds })
 						).flatMap(({ group }) => group)

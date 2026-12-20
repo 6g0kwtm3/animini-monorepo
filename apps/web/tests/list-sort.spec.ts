@@ -246,19 +246,20 @@ test("favourite-authors sort puts entries whose authors recur first", async ({
 
 	await goto(page, `${mangaList}?sort=MediaSort.RecommendedAuthors`)
 
-	// Entries by the author credited on four list entries lead, in default
-	// order; the entry where that person only does voice work does not move,
-	// and neither does the completed one.
+	// Entries by the author credited on three *other* list entries lead, in
+	// default order. The entry where that person only does voice work does not
+	// move, the completed one stays out of the band, and the author who appears
+	// on nothing else scores nothing.
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
 			"Sequel work",
 			"Shared author work",
-			"Solo author work",
 			"Prequel done",
 			"Unrelated work",
 			"Voice acted work",
 			"Shared author finished",
+			"Solo author work",
 		])
 })
 
