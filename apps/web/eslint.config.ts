@@ -5,7 +5,7 @@ import relay from "@animedes/eslint-plugin-relay"
 import { configs as arktype } from "@ark/aot/eslint"
 import * as graphql from "@graphql-eslint/eslint-plugin"
 
-import graphQLConfig from "../../graphql.config.js"
+import graphQLConfig from "./graphql.config.js"
 
 export default [
 	{

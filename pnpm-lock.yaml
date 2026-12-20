@@ -822,6 +822,9 @@ importers:
       flubber:
         specifier: 'catalog:'
         version: 0.4.2(patch_hash=594c8ac28497851224e3173a41c2b68cb64a5d10289e1b58a3ae890c5a95cf26)
+      graphql-config:
+        specifier: 'catalog:'
+        version: 6.0.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(crossws@0.4.17)(graphql@17.1.0)
       msw:
         specifier: 'catalog:'
         version: 3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4)

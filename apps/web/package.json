@@ -85,6 +85,7 @@
 		"@types/flubber": "catalog:",
 		"eslint": "catalog:",
 		"flubber": "catalog:",
+		"graphql-config": "catalog:",
 		"msw": "catalog:",
 		"nodemon": "catalog:",
 		"oxc-transform-react": "catalog:",
