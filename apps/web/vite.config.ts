@@ -3,6 +3,7 @@ import { paraglideVitePlugin as paraglide } from "@inlang/paraglide-js"
 import { reactRouter } from "@react-router/dev/vite"
 import { sentryReactRouter as sentry } from "@sentry/react-router/vite"
 import tailwindcss from "@tailwindcss/vite"
+import motherload from "motherload/vite"
 import { transform, type ReactCompilerOptions } from "oxc-transform-react"
 import path from "path"
 import webpackStatsPlugin from "rollup-plugin-webpack-stats"
@@ -35,6 +36,7 @@ export default defineConfig((config) => {
 	}
 	return {
 		plugins: [
+			motherload(),
 			fixRelayImportTypeSyntax(),
 			webpackStatsPlugin(),
 			inspect(),

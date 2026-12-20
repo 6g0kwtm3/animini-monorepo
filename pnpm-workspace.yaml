@@ -122,6 +122,7 @@ catalog:
   isbot: 5.2.6
   knip: 6.56.2
   marked: 0.3.19
+  motherload: 1.0.0
   motion: 14.14.0
   msw: 3.0.11
   nodemon: 3.1.14
@@ -141,7 +142,7 @@ catalog:
   tailwind-variants: npm:@patryk_walach/tailwind-variants@0.2.1
   tailwindcss: 4.3.5
   temporal-polyfill-lite: 1.0.3
-  tsrs: 7.1.0-beta.tsrs4
+  tsrs: 7.1.0
   tsx: 4.23.16
   turbo: 2.11.16
   typescript: npm:@typescript/typescript6@6.0.2

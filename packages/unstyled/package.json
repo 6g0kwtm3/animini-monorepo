@@ -12,7 +12,7 @@
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
 		"bench": "vitest bench --run",
-		"check": "tsrs --noEmit --fast"
+		"check": "tsrs --noEmit --fast --runExternalCode"
 	},
 	"dependencies": {
 		"@animedes/hash": "workspace:"

@@ -44,7 +44,7 @@
 	},
 	"scripts": {
 		"lint": "eslint --max-warnings 0 --cache . --fix",
-		"check": "tsrs --noEmit --fast"
+		"check": "tsrs --noEmit --fast --runExternalCode"
 	},
 	"peerDependencies": {
 		"@ariakit/react": "catalog:",
