@@ -128,57 +128,71 @@ export function authorAffinityScores(
 }
 
 /**
- * Highest score first, stable on ties; completed entries and entries with no
- * authored overlap keep the default order at the end.
+ * Highest score first, stable on ties; completed entries and entries that
+ * score nothing keep the default order at the end.
  */
-export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
+function sortByScore<T extends { status: null | string | undefined }>(
 	items: readonly T[],
-	collection: readonly CreditedStaffSource[] = items
+	scoreOf: (item: T, index: number) => number
 ): T[] {
-	const scores = authorAffinityScores(items, collection)
-
-	const recommended = items
+	const band = items
 		.flatMap((item, index) => {
-			const score = scores[index] ?? 0
+			const score = scoreOf(item, index)
 			return item.status != null && item.status !== "COMPLETED" && score > 0
 				? [{ item, score, index }]
 				: []
 		})
 		.sort((a, b) => b.score - a.score || a.index - b.index)
 
-	const recommendedIndexes = new Set(recommended.map(({ index }) => index))
+	const bandIndexes = new Set(band.map(({ index }) => index))
 
 	return [
-		...recommended.map(({ item }) => item),
-		...items.filter((_, index) => !recommendedIndexes.has(index)),
+		...band.map(({ item }) => item),
+		...items.filter((_, index) => !bandIndexes.has(index)),
 	]
 }
 
-export interface SequelInput {
+export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
+	items: readonly T[],
+	collection: readonly CreditedStaffSource[] = items
+): T[] {
+	const scores = authorAffinityScores(items, collection)
+
+	return sortByScore(items, (_, index) => scores[index] ?? 0)
+}
+
+export interface RelatedEntryInput {
 	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
 	status: null | string | undefined
-	/** Media ids of the PREQUEL-relation parents on the entry's media. */
-	sequelParentIds: Iterable<number> | undefined
-	/** Media ids of COMPLETED entries in the list (sequel parent check). */
-	completedParentIds: ReadonlySet<number>
+	/** Media ids this entry's media relates to. */
+	relatedIds: Iterable<number> | undefined
+	/** Media ids of every entry in the list (all statuses). */
+	collectionIds: ReadonlySet<number>
 }
 
 /**
- * Binary sequel signal: the entry is not completed and one of its prequels is a
- * completed entry of the list. Missing status or relations fail closed.
+ * How many of the entry's related media are already on the list — a sequel in
+ * a series you own most of scores highest. An entry never counts itself.
  */
-export function isRecommendedSequel(input: SequelInput): boolean {
-	if (input.status == null || input.status === "COMPLETED") {
-		return false
-	}
-	for (const parentId of input.sequelParentIds ?? []) {
-		if (input.completedParentIds.has(parentId)) {
-			return true
+export function relatedEntryScore(input: RelatedEntryInput): number {
+	let count = 0
+	for (const id of input.relatedIds ?? []) {
+		if (input.collectionIds.has(id)) {
+			count += 1
 		}
 	}
-	return false
+	return count
 }
 
+/**
+ * Sequels mode: entries whose media connect to the most other list entries
+ * lead, in default order on ties; completed entries stay in the default band.
+ */
+export function sortByRelatedEntries<T extends RelatedEntryInput>(
+	items: readonly T[]
+): T[] {
+	return sortByScore(items, relatedEntryScore)
+}
 /**
  * Stable two-band split: recommended items first, default order preserved
  * within each band.

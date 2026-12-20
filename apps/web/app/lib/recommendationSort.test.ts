@@ -5,8 +5,9 @@ import {
 	authorAffinityScores,
 	creditedStaffIds,
 	isCreditedRole,
-	isRecommendedSequel,
 	recommendationMode,
+	relatedEntryScore,
+	sortByRelatedEntries,
 	sortByAuthorAffinity,
 	sortRecommendedFirst,
 } from "./recommendationSort"
@@ -194,49 +195,70 @@ void describe("sortByAuthorAffinity", () => {
 	})
 })
 
-void describe("isRecommendedSequel", () => {
-	it("recommends an entry whose prequel is completed on the list", () => {
+void describe("relatedEntryScore", () => {
+	it("counts related media that are on the list", () => {
 		expect(
-			isRecommendedSequel({
+			relatedEntryScore({
 				status: "PLANNING",
-				sequelParentIds: [10],
-				completedParentIds: new Set([10]),
+				relatedIds: [10, 20, 30],
+				collectionIds: new Set([10, 30]),
 			})
-		).toBe(true)
+		).toBe(2)
 	})
 
-	it("does not recommend when the prequel is not completed or not listed", () => {
+	it("scores nothing for media outside the list or missing relations", () => {
 		expect(
-			isRecommendedSequel({
+			relatedEntryScore({
 				status: "PLANNING",
-				sequelParentIds: [10],
-				completedParentIds: new Set([11]),
+				relatedIds: [10, 20],
+				collectionIds: new Set([30]),
 			})
-		).toBe(false)
+		).toBe(0)
 		expect(
-			isRecommendedSequel({
+			relatedEntryScore({
 				status: "PLANNING",
-				sequelParentIds: undefined,
-				completedParentIds: new Set([10]),
+				relatedIds: undefined,
+				collectionIds: new Set([10]),
 			})
-		).toBe(false)
+		).toBe(0)
+	})
+})
+
+void describe("sortByRelatedEntries", () => {
+	const related = (
+		id: string,
+		status: "COMPLETED" | "CURRENT" | "PLANNING",
+		relatedIds: number[]
+	) => ({ id, status, relatedIds, collectionIds: new Set([1, 2, 3, 4]) })
+
+	it("puts the entry with the most related list entries first", () => {
+		const sorted = sortByRelatedEntries([
+			related("one", "PLANNING", [1]),
+			related("none", "PLANNING", [9]),
+			related("three", "CURRENT", [1, 2, 3]),
+			related("two", "PLANNING", [1, 2]),
+		])
+
+		expect(sorted.map((item) => item.id)).toEqual([
+			"three",
+			"two",
+			"one",
+			"none",
+		])
 	})
 
-	it("excludes completed entries and entries with a missing status", () => {
-		expect(
-			isRecommendedSequel({
-				status: "COMPLETED",
-				sequelParentIds: [10],
-				completedParentIds: new Set([10]),
-			})
-		).toBe(false)
-		expect(
-			isRecommendedSequel({
-				status: undefined,
-				sequelParentIds: [10],
-				completedParentIds: new Set([10]),
-			})
-		).toBe(false)
+	it("keeps the default order on ties and leaves completed entries behind", () => {
+		const sorted = sortByRelatedEntries([
+			related("completed", "COMPLETED", [1, 2, 3]),
+			related("first", "PLANNING", [1, 2]),
+			related("second", "CURRENT", [2, 3]),
+		])
+
+		expect(sorted.map((item) => item.id)).toEqual([
+			"first",
+			"second",
+			"completed",
+		])
 	})
 })
 

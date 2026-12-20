@@ -26,10 +26,9 @@ import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import {
-	isRecommendedSequel,
 	recommendationMode,
 	sortByAuthorAffinity,
-	sortRecommendedFirst,
+	sortByRelatedEntries,
 	type RecommendationMode,
 	type StaffEdge,
 } from "~/lib/recommendationSort"
@@ -341,12 +340,6 @@ function ListBody({
 			})
 			.toArray()
 
-		const completedParentIds = new Set(
-			[...allEntries.entries()]
-				.filter(([, entry]) => entry.status === "COMPLETED")
-				.map(([id]) => id)
-		)
-
 		// Compilation rows carry the merged media id, which may not be a list
 		// entry itself; the recommendation signal then comes from one of its
 		// parts.
@@ -389,21 +382,24 @@ function ListBody({
 			const item = group[0]
 			const entry =
 				item?.type === "MediaListItem" ? entryForRow(item) : undefined
+			const mediaId = entry?.media.id != null ? Number(entry.media.id) : null
 			return {
 				group,
 				status: entry?.status,
 				staff: staffOf(entry),
-				sequelParentIds: (entry?.media.relations?.edges ?? [])
-					.filter((edge) => edge?.relationType === "PREQUEL")
-					.flatMap((edge) =>
-						edge?.node?.id != null ? [Number(edge.node.id)] : []
-					),
+				relatedIds: (entry?.media.relations?.edges ?? []).flatMap((edge) =>
+					edge?.node?.id != null && Number(edge.node.id) !== mediaId
+						? [Number(edge.node.id)]
+						: []
+				),
 			}
 		})
 
 		const collectionStaff = [...allEntries.values()].map((entry) => ({
 			staff: staffOf(entry),
 		}))
+
+		const collectionIds = new Set(allEntries.keys())
 
 		const finalOutput =
 			mode == null
@@ -412,8 +408,11 @@ function ListBody({
 					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
 							({ group }) => group
 						)
-					: sortRecommendedFirst(groupEntryData, (data) =>
-							isRecommendedSequel({ ...data, completedParentIds })
+					: sortByRelatedEntries(
+							groupEntryData.map((data) => ({
+								...data,
+								collectionIds,
+							}))
 						).flatMap(({ group }) => group)
 
 		return {
