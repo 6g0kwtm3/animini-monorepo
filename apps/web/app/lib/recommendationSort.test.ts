@@ -6,7 +6,7 @@ import {
 	creditedStaffIds,
 	isCreditedRole,
 	recommendationMode,
-	relatedEntryScore,
+	relatedClusterSizes,
 	sortByRelatedEntries,
 	sortByAuthorAffinity,
 	sortRecommendedFirst,
@@ -195,68 +195,69 @@ void describe("sortByAuthorAffinity", () => {
 	})
 })
 
-void describe("relatedEntryScore", () => {
-	it("counts related media that are on the list", () => {
-		expect(
-			relatedEntryScore({
-				status: "PLANNING",
-				relatedIds: [10, 20, 30],
-				collectionIds: new Set([10, 30]),
-			})
-		).toBe(2)
+void describe("relatedClusterSizes", () => {
+	it("connects relations transitively through list entries", () => {
+		// 1 - 2 - 4 form one chain, 3 hangs off 2, and 9 is not on the list.
+		const sizes = relatedClusterSizes([
+			{ mediaId: 1, status: "COMPLETED", relatedIds: [2, 9] },
+			{ mediaId: 2, status: "CURRENT", relatedIds: [1, 3, 4] },
+			{ mediaId: 3, status: "PLANNING", relatedIds: undefined },
+			{ mediaId: 4, status: "PLANNING", relatedIds: [2] },
+		])
+
+		expect(sizes.get(1)).toBe(4)
+		expect(sizes.get(3)).toBe(4)
+		expect(sizes.get(4)).toBe(4)
 	})
 
-	it("scores nothing for media outside the list or missing relations", () => {
-		expect(
-			relatedEntryScore({
-				status: "PLANNING",
-				relatedIds: [10, 20],
-				collectionIds: new Set([30]),
-			})
-		).toBe(0)
-		expect(
-			relatedEntryScore({
-				status: "PLANNING",
-				relatedIds: undefined,
-				collectionIds: new Set([10]),
-			})
-		).toBe(0)
+	it("keeps unrelated entries on their own", () => {
+		const sizes = relatedClusterSizes([
+			{ mediaId: 1, status: "CURRENT", relatedIds: [50, 51] },
+			{ mediaId: 2, status: "CURRENT", relatedIds: undefined },
+		])
+
+		expect(sizes.get(1)).toBe(1)
+		expect(sizes.get(2)).toBe(1)
 	})
 })
 
 void describe("sortByRelatedEntries", () => {
-	const related = (
+	const entry = (
 		id: string,
+		mediaId: number,
 		status: "COMPLETED" | "CURRENT" | "PLANNING",
 		relatedIds: number[]
-	) => ({ id, status, relatedIds, collectionIds: new Set([1, 2, 3, 4]) })
+	) => ({ id, mediaId, status, relatedIds })
 
-	it("puts the entry with the most related list entries first", () => {
-		const sorted = sortByRelatedEntries([
-			related("one", "PLANNING", [1]),
-			related("none", "PLANNING", [9]),
-			related("three", "CURRENT", [1, 2, 3]),
-			related("two", "PLANNING", [1, 2]),
-		])
+	it("puts entries from the best-covered franchise first", () => {
+		const chain = [
+			entry("one", 1, "PLANNING", [2]),
+			entry("one again", 2, "CURRENT", [1]),
+			entry("lonely", 8, "PLANNING", [99]),
+		]
+		const sorted = sortByRelatedEntries(chain)
 
 		expect(sorted.map((item) => item.id)).toEqual([
-			"three",
-			"two",
 			"one",
-			"none",
+			"one again",
+			"lonely",
 		])
 	})
 
 	it("keeps the default order on ties and leaves completed entries behind", () => {
 		const sorted = sortByRelatedEntries([
-			related("completed", "COMPLETED", [1, 2, 3]),
-			related("first", "PLANNING", [1, 2]),
-			related("second", "CURRENT", [2, 3]),
+			entry("completed", 3, "COMPLETED", [4]),
+			entry("first", 1, "PLANNING", [2]),
+			entry("second", 2, "CURRENT", [1]),
+			entry("fourth", 4, "CURRENT", [3]),
 		])
 
+		// 1-2 is one pair and 3-4 another; equal scores, so default order minus
+		// the completed entry leads the band.
 		expect(sorted.map((item) => item.id)).toEqual([
 			"first",
 			"second",
+			"fourth",
 			"completed",
 		])
 	})

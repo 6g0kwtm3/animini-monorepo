@@ -164,35 +164,79 @@ export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
 export interface RelatedEntryInput {
 	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
 	status: null | string | undefined
+	/** Media id of the entry's media. */
+	mediaId: number
 	/** Media ids this entry's media relates to. */
 	relatedIds: Iterable<number> | undefined
-	/** Media ids of every entry in the list (all statuses). */
-	collectionIds: ReadonlySet<number>
 }
 
 /**
- * How many of the entry's related media are already on the list — a sequel in
- * a series you own most of scores highest. An entry never counts itself.
+ * Connected clusters of list entries through their relations, transitively:
+ * a sequel three steps from the entry still counts when every link in between
+ * is on the list. Only list entries take part, so a chain you do not own
+ * breaks the cluster. Returns the cluster size per media id, itself included.
  */
-export function relatedEntryScore(input: RelatedEntryInput): number {
-	let count = 0
-	for (const id of input.relatedIds ?? []) {
-		if (input.collectionIds.has(id)) {
-			count += 1
+export function relatedClusterSizes(
+	entries: readonly RelatedEntryInput[]
+): Map<number, number> {
+	const ids = new Set(entries.map((entry) => entry.mediaId))
+	const parent = new Map([...ids].map((id) => [id, id] as const))
+
+	const find = (id: number): number => {
+		let root = id
+		while (parent.get(root) !== root) {
+			const next = parent.get(root)
+			if (next == null) {
+				break
+			}
+			root = next
+		}
+		return root
+	}
+
+	const union = (a: number, b: number) => {
+		const rootA = find(a)
+		const rootB = find(b)
+		if (rootA !== rootB) {
+			void parent.set(rootA, rootB)
 		}
 	}
-	return count
+
+	for (const entry of entries) {
+		for (const relatedId of entry.relatedIds ?? []) {
+			if (relatedId !== entry.mediaId && ids.has(relatedId)) {
+				union(entry.mediaId, relatedId)
+			}
+		}
+	}
+
+	const sizes = new Map<number, number>()
+	for (const id of ids) {
+		const root = find(id)
+		void sizes.set(root, (sizes.get(root) ?? 0) + 1)
+	}
+
+	const perMedia = new Map<number, number>()
+	for (const id of ids) {
+		void perMedia.set(id, sizes.get(find(id)) ?? 1)
+	}
+	return perMedia
 }
 
 /**
- * Sequels mode: entries whose media connect to the most other list entries
- * lead, in default order on ties; completed entries stay in the default band.
+ * Sequels mode: entries whose franchises are best represented on the list lead
+ * — the cluster they belong to, minus themselves, in default order on ties.
+ * Completed entries stay in the default band.
  */
 export function sortByRelatedEntries<T extends RelatedEntryInput>(
-	items: readonly T[]
+	items: readonly T[],
+	collection: readonly RelatedEntryInput[] = items
 ): T[] {
-	return sortByScore(items, relatedEntryScore)
+	const sizes = relatedClusterSizes(collection)
+
+	return sortByScore(items, (item) => (sizes.get(item.mediaId) ?? 1) - 1)
 }
+
 /**
  * Stable two-band split: recommended items first, default order preserved
  * within each band.

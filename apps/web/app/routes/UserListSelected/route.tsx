@@ -369,6 +369,17 @@ function ListBody({
 			}
 		}
 
+		const relationTargetIds = (
+			entry: ReturnType<typeof entryForRow>
+		): number[] => {
+			const mediaId = Number(entry?.media.id ?? 0)
+			return (entry?.media.relations?.edges ?? []).flatMap((edge) =>
+				edge?.node?.id != null && Number(edge.node.id) !== mediaId
+					? [Number(edge.node.id)]
+					: []
+			)
+		}
+
 		const staffOf = (
 			entry: ReturnType<typeof entryForRow>
 		): readonly StaffEdge[] =>
@@ -382,16 +393,12 @@ function ListBody({
 			const item = group[0]
 			const entry =
 				item?.type === "MediaListItem" ? entryForRow(item) : undefined
-			const mediaId = entry?.media.id != null ? Number(entry.media.id) : null
 			return {
 				group,
+				mediaId: Number(entry?.media.id ?? 0),
 				status: entry?.status,
 				staff: staffOf(entry),
-				relatedIds: (entry?.media.relations?.edges ?? []).flatMap((edge) =>
-					edge?.node?.id != null && Number(edge.node.id) !== mediaId
-						? [Number(edge.node.id)]
-						: []
-				),
+				relatedIds: relationTargetIds(entry),
 			}
 		})
 
@@ -399,7 +406,11 @@ function ListBody({
 			staff: staffOf(entry),
 		}))
 
-		const collectionIds = new Set(allEntries.keys())
+		const collectionRelated = [...allEntries].map(([mediaId, entry]) => ({
+			mediaId,
+			status: entry.status,
+			relatedIds: relationTargetIds(entry),
+		}))
 
 		const finalOutput =
 			mode == null
@@ -408,9 +419,9 @@ function ListBody({
 					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
 							({ group }) => group
 						)
-					: sortByRelatedEntries(
-							groupEntryData.map((data) => ({ ...data, collectionIds }))
-						).flatMap(({ group }) => group)
+					: sortByRelatedEntries(groupEntryData, collectionRelated).flatMap(
+							({ group }) => group
+						)
 
 		return {
 			allEntries,

@@ -182,19 +182,19 @@ const listData = () => ({
 								relations: {
 									edges: [
 										{
-											id: 8010,
+											id: 8060,
 											relationType: "PREQUEL",
 											node: {
-												id: "10",
-												title: { userPreferred: "Prequel done" },
+												id: "60",
+												title: { userPreferred: "Shared author finished" },
 											},
 										},
 										{
-											id: 8040,
+											id: 8070,
 											relationType: "PREQUEL",
 											node: {
-												id: "40",
-												title: { userPreferred: "Shared author work" },
+												id: "70",
+												title: { userPreferred: "Solo author work" },
 											},
 										},
 									],
@@ -328,6 +328,7 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
+			"Solo author work",
 			"Series work",
 			"Sequel work",
 			"Prequel done",
@@ -335,7 +336,6 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 			"Shared author work",
 			"Voice acted work",
 			"Shared author finished",
-			"Solo author work",
 		])
 })
 
