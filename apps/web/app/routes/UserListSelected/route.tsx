@@ -409,10 +409,7 @@ function ListBody({
 							({ group }) => group
 						)
 					: sortByRelatedEntries(
-							groupEntryData.map((data) => ({
-								...data,
-								collectionIds,
-							}))
+							groupEntryData.map((data) => ({ ...data, collectionIds }))
 						).flatMap(({ group }) => group)
 
 		return {
