@@ -37,7 +37,7 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [11, 22],
+					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
 					favouriteAuthorIds: new Set([22]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -52,7 +52,7 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [11, 22],
+					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
 					favouriteAuthorIds: new Set([33]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -67,7 +67,22 @@ void describe("author band", () => {
 			isRecommended(
 				{
 					status: "COMPLETED",
-					staffIds: [11, 22],
+					staff: [{ id: 11, role: "Story" }, { id: 22, role: "Story" }],
+					favouriteAuthorIds: new Set([22]),
+					sequelParentIds: [],
+					completedParentIds: new Set(),
+				},
+				"authors"
+			)
+		).toBe(false)
+	})
+
+	it("fails closed when status is missing, even with a favourite-author match", () => {
+		expect(
+			isRecommended(
+				{
+					status: undefined,
+					staff: [{ id: 22, role: "Story" }],
 					favouriteAuthorIds: new Set([22]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -81,8 +96,41 @@ void describe("author band", () => {
 		expect(
 			isRecommended(
 				{
-					status: undefined,
-					staffIds: undefined,
+					status: "CURRENT",
+					staff: undefined,
+					favouriteAuthorIds: new Set([22]),
+					sequelParentIds: [],
+					completedParentIds: new Set(),
+				},
+				"authors"
+			)
+		).toBe(false)
+	})
+
+	it("does not recommend a favourite staff member whose role is not author-like on the entry", () => {
+		expect(
+			isRecommended(
+				{
+					status: "CURRENT",
+					staff: [
+						{ id: 11, role: "Story" },
+						{ id: 22, role: "Voice Actor" },
+					],
+					favouriteAuthorIds: new Set([22]),
+					sequelParentIds: [],
+					completedParentIds: new Set(),
+				},
+				"authors"
+			)
+		).toBe(false)
+	})
+
+	it("does not recommend a favourite staff member with a missing role on the entry", () => {
+		expect(
+			isRecommended(
+				{
+					status: "CURRENT",
+					staff: [{ id: 22, role: null }],
 					favouriteAuthorIds: new Set([22]),
 					sequelParentIds: [],
 					completedParentIds: new Set(),
@@ -99,7 +147,7 @@ void describe("sequel band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [],
+					staff: [],
 					favouriteAuthorIds: new Set(),
 					sequelParentIds: [100],
 					completedParentIds: new Set([100]),
@@ -114,7 +162,7 @@ void describe("sequel band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [],
+					staff: [],
 					favouriteAuthorIds: new Set(),
 					sequelParentIds: [100, 200],
 					completedParentIds: new Set([200]),
@@ -129,7 +177,7 @@ void describe("sequel band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [],
+					staff: [],
 					favouriteAuthorIds: new Set(),
 					sequelParentIds: [100, 200],
 					completedParentIds: new Set([300]),
@@ -144,7 +192,7 @@ void describe("sequel band", () => {
 			isRecommended(
 				{
 					status: "COMPLETED",
-					staffIds: [],
+					staff: [],
 					favouriteAuthorIds: new Set(),
 					sequelParentIds: [100],
 					completedParentIds: new Set([100]),
@@ -159,7 +207,7 @@ void describe("sequel band", () => {
 			isRecommended(
 				{
 					status: "CURRENT",
-					staffIds: [],
+					staff: [],
 					favouriteAuthorIds: new Set(),
 					sequelParentIds: undefined,
 					completedParentIds: new Set([100]),

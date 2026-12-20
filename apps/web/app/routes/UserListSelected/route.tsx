@@ -18,6 +18,7 @@ import {
 	type ClientLoaderFunctionArgs,
 } from "react-router"
 import { type routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
+import { type routeNavRecommendationsQuery } from "~/gql/routeNavRecommendationsQuery.graphql"
 import { client_get_client } from "~/lib/client"
 import { AddToList } from "~/lib/entry/AddToList"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
@@ -25,9 +26,12 @@ import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { MediaListSort } from "~/lib/MediaListSort"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import {
-	isAuthorLikeRole,
+	loadQuery,
+	usePreloadedQuery,
+	type NodeAndQueryFragment,
+} from "~/lib/Network"
+import {
 	isRecommended,
 	sortRecommendedFirst,
 	type RecommendationMode,
@@ -70,13 +74,6 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
-						staff(page: 1, perPage: 25) {
-							edges {
-								node {
-									id
-								}
-							}
-						}
 						...MediaListItem_media @alias
 						...AddToList_media @alias
 					}
@@ -90,11 +87,42 @@ const NavUserListEntriesQuery = graphql`
 			...SyncMedia_mediaListCollection @alias
 			...AddToList_mediaListCollection @alias
 		}
+		...ProgressIncrement_query @alias
+	}
+`
+
+/**
+ * Optional recommendation data, requested only when a recommendation sort is
+ * selected. Kept out of the required list query so a field error here disables
+ * recommendations without failing the list render, and so list loads without
+ * a recommendation sort never pay the staff/favourites fetch cost.
+ */
+const NavUserListRecommendationsQuery = graphql`
+	query routeNavRecommendationsQuery($userName: String!, $type: MediaType!)
+	@raw_response_type {
+		MediaListCollection(userName: $userName, type: $type) {
+			lists {
+				entries {
+					id
+					status
+					media {
+						id
+						staff(page: 1, perPage: 25) {
+							edges {
+								role
+								node {
+									id
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 		User(name: $userName) {
 			favourites {
 				staff(page: 1, perPage: 25) {
 					edges {
-						role
 						node {
 							id
 						}
@@ -102,9 +130,43 @@ const NavUserListEntriesQuery = graphql`
 				}
 			}
 		}
-		...ProgressIncrement_query @alias
 	}
 `
+
+/**
+ * Recommendation-only data is fetched only when a recommendation sort is
+ * selected, so a plain list load never pays for staff/favourites data.
+ */
+function fetchSelectedList(args: ClientLoaderFunctionArgs) {
+	const params = Params.assert(args.params)
+	const searchParams = new URL(args.request.url).searchParams
+	const sortValue = searchParams.get("sort")
+	const isRecommendationSort =
+		sortValue === MediaListSort.RecommendedAuthors ||
+		sortValue === MediaListSort.RecommendedSequels
+
+	const type = ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
+		params.typelist
+	]
+
+	const selectedList = args.context.get(
+		loadQuery
+	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
+		userName: params.userName,
+		type,
+	})
+
+	const recommendations = isRecommendationSort
+		? args.context.get(
+				loadQuery
+			)<routeNavRecommendationsQuery>(NavUserListRecommendationsQuery, {
+				userName: params.userName,
+				type,
+			})
+		: undefined
+
+	return { selectedList, recommendations, params }
+}
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 	const params = Params.assert(args.params)
@@ -166,21 +228,6 @@ export const clientAction = (async (args) => {
 	throw Response.json(`Unknown intent: "${intent}"`, { status: 400 })
 }) satisfies ClientActionFunction
 
-function fetchSelectedList(args: ClientLoaderFunctionArgs) {
-	const params = Params.assert(args.params)
-
-	const selectedList = args.context.get(
-		loadQuery
-	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
-		userName: params.userName,
-		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
-			params.typelist
-		],
-	})
-
-	return { selectedList, params }
-}
-
 function Title({ params }: Route.ComponentProps): ReactNode {
 	return (
 		<>
@@ -218,12 +265,90 @@ export default function Page(props: Route.ComponentProps): ReactNode {
 	)
 }
 
+type ListData = ReturnType<
+	typeof usePreloadedQuery<routeNavUserListEntriesQuery>
+>
+type RecommendationData = ReturnType<
+	typeof usePreloadedQuery<routeNavRecommendationsQuery>
+>
+
 function AwaitList(props: Route.ComponentProps) {
 	const [searchParams] = useSearchParams()
 	const sortValue = searchParams.get("sort")
 
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
+	// Recommendation-only data is loaded only when a recommendation sort is
+	// selected (see fetchSelectedList). When present, a dedicated sub-component
+	// reads it through usePreloadedQuery so hook order is stable.
+	const recommendations = props.loaderData.query.recommendations
+	const mode: null | RecommendationMode =
+		sortValue === MediaListSort.RecommendedAuthors
+			? "authors"
+			: sortValue === MediaListSort.RecommendedSequels
+				? "sequels"
+				: null
+
+	if (recommendations == null || mode == null) {
+		return (
+			<ListBody
+				params={props.params}
+				loaderData={props.loaderData}
+				data={data}
+				mode={null}
+				recData={null}
+			/>
+		)
+	}
+	return (
+		<RecommendationsBody
+			params={props.params}
+			loaderData={props.loaderData}
+			recommendations={recommendations}
+			data={data}
+			mode={mode}
+		/>
+	)
+}
+
+function RecommendationsBody({
+	params,
+	loaderData,
+	recommendations,
+	data,
+	mode,
+}: {
+	params: Route.ComponentProps["params"]
+	loaderData: Route.ComponentProps["loaderData"]
+	recommendations: NodeAndQueryFragment<routeNavRecommendationsQuery>
+	data: ListData
+	mode: RecommendationMode
+}) {
+	const recData = usePreloadedQuery(recommendations)
+	return (
+		<ListBody
+			params={params}
+			loaderData={loaderData}
+			data={data}
+			mode={mode}
+			recData={recData}
+		/>
+	)
+}
+
+function ListBody({
+	params,
+	loaderData,
+	data,
+	mode,
+	recData,
+}: {
+	params: Route.ComponentProps["params"]
+	loaderData: Route.ComponentProps["loaderData"]
+	data: ListData
+	mode: RecommendationMode | null
+	recData: RecommendationData | null
+}) {
 	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
 		const allEntries = new Map(
 			data?.MediaListCollection.lists?.flatMap(
@@ -237,9 +362,9 @@ function AwaitList(props: Route.ComponentProps) {
 		const mediaList = new Map<number, MediaListMapEntry>()
 
 		const selectedList =
-			props.params.selected !== undefined
+			params.selected !== undefined
 				? data?.MediaListCollection.lists?.filter(
-						(list) => list?.name === props.params.selected
+						(list) => list?.name === params.selected
 					)
 				: data?.MediaListCollection.lists
 
@@ -313,45 +438,46 @@ function AwaitList(props: Route.ComponentProps) {
 			})
 			.toArray()
 
-		const mode: null | RecommendationMode =
-			sortValue === MediaListSort.RecommendedAuthors
-				? "authors"
-				: sortValue === MediaListSort.RecommendedSequels
-					? "sequels"
-					: null
-
+		// Favourites are collected unfiltered: every favourite staff id is a
+		// candidate, not just those whose production role looks author-like.
 		const favouriteAuthorIds = new Set(
-			data?.User?.favourites?.staff?.edges?.flatMap((edge) =>
-				edge?.node?.id != null && isAuthorLikeRole(edge?.role)
-					? [Number(edge.node.id)]
-					: []
+			recData?.User?.favourites?.staff?.edges?.flatMap((edge) =>
+				edge?.node?.id != null ? [Number(edge.node.id)] : []
 			) ?? []
 		)
 
 		const completedParentIds = new Set(
 			[...allEntries.entries()]
-				.filter(([, entry]) => entry?.status === "COMPLETED")
+				.filter(([, entry]) => entry.status === "COMPLETED")
 				.map(([id]) => id)
 		)
 
+		// Per-entry recommendation signal, from the conditional recommendations query.
 		const signalsByMediaId = new Map<
 			number,
 			{
 				sequelParentIds: number[]
-				staffIds: Set<number>
+				staff: { id: number; role: null | string | undefined }[]
 				status: null | string | undefined
 			}
 		>()
-		for (const [mediaId, entry] of allEntries) {
+		for (const entry of recData?.MediaListCollection?.lists?.flatMap(
+			(list) => list?.entries
+		) ?? []) {
+			if (entry?.media?.id == null) {
+				continue
+			}
+			const mediaId = Number(entry.media.id)
 			void signalsByMediaId.set(mediaId, {
-				status: entry?.status,
-				staffIds: new Set(
-					entry?.media?.staff?.edges?.flatMap((edge) =>
-						edge?.node?.id != null ? [Number(edge.node.id)] : []
-					) ?? []
-				),
-				sequelParentIds: (entry?.media?.relations?.edges ?? [])
-					.filter((edge) => edge?.relationType === "SEQUEL")
+				status: entry.status,
+				staff:
+					entry.media.staff?.edges?.flatMap((edge) =>
+						edge?.node?.id != null
+							? [{ id: Number(edge.node.id), role: edge.role }]
+							: []
+					) ?? [],
+				sequelParentIds: (allEntries.get(mediaId)?.media.relations?.edges ?? [])
+					.filter((edge) => edge?.relationType === "PREQUEL")
 					.flatMap((edge) =>
 						edge?.node?.id != null ? [Number(edge.node.id)] : []
 					),
@@ -396,7 +522,7 @@ function AwaitList(props: Route.ComponentProps) {
 						return isRecommended(
 							{
 								status: signal?.status,
-								staffIds: signal?.staffIds,
+								staff: signal?.staff,
 								favouriteAuthorIds,
 								sequelParentIds: signal?.sequelParentIds,
 								completedParentIds,
@@ -426,14 +552,14 @@ function AwaitList(props: Route.ComponentProps) {
 		}
 	}, [
 		data?.MediaListCollection.lists,
-		data?.User,
-		props.params.selected,
-		sortValue,
+		params.selected,
+		mode,
+		recData,
 	])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
-	)[props.loaderData.params.typelist]
+	)[loaderData.params.typelist]
 
 	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
 
@@ -499,8 +625,8 @@ function AwaitList(props: Route.ComponentProps) {
 																.keys()
 																.filter((mediaId) => {
 																	if (
-																		allEntries.get(mediaId)?.status
-																		!== "COMPLETED"
+																		allEntries.get(mediaId)?.status !==
+																		"COMPLETED"
 																	) {
 																		return true
 																	}
@@ -514,32 +640,30 @@ function AwaitList(props: Route.ComponentProps) {
 																		.map((mediaId) => allEntries.get(mediaId))
 																		.filter((entry) => entry != null)}
 																	mediaListCollection={
-																		data.MediaListCollection
-																			.SyncMedia_mediaListCollection
+																		data.MediaListCollection.SyncMedia_mediaListCollection
 																	}
 																></SyncMedia>
 															) : null
 														})()}
-													<ProgressIncrement
-														entry={entry.ProgressIncrement_entry}
-														query={data.ProgressIncrement_query}
-													/>
-												</div>
-											) : (
-												<AddToList
-													media={media.AddToList_media}
-													originalEntry={originalEntry}
-													mediaListCollection={
-														data.MediaListCollection
-															.AddToList_mediaListCollection
-													}
-												></AddToList>
-											)}
-										</Skeleton>
-									</MediaListItem>
-								</div>
-							)
-						}
+														<ProgressIncrement
+															entry={entry.ProgressIncrement_entry}
+															query={data.ProgressIncrement_query}
+														/>
+													</div>
+												) : (
+													<AddToList
+														media={media.AddToList_media}
+														originalEntry={originalEntry}
+														mediaListCollection={
+															data.MediaListCollection.AddToList_mediaListCollection
+														}
+													></AddToList>
+												)}
+											</Skeleton>
+										</MediaListItem>
+									</div>
+								)
+							}
 						case "Relation": {
 							const { id, originalEntry, node } = item
 							const entry = allEntries.get(id)
@@ -575,8 +699,7 @@ function AwaitList(props: Route.ComponentProps) {
 													media={node.AddToList_media}
 													originalEntry={originalEntry}
 													mediaListCollection={
-														data.MediaListCollection
-															.AddToList_mediaListCollection
+														data.MediaListCollection.AddToList_mediaListCollection
 													}
 												></AddToList>
 											)}

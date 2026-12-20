@@ -48,7 +48,6 @@ const media = (
 	status: "FINISHED" as const,
 	nextAiringEpisode: null,
 	duration: 20,
-	staff: { edges: [] },
 	relations,
 	episodes: null,
 	coverImage: { color: null, large: null, medium: null },
@@ -127,8 +126,7 @@ const handlers = [
 						},
 					],
 				},
-				User: null,
-			},
+				},
 		})
 	),
 	anilist.query<routeNavUserQuery$rawResponse, routeNavUserQuery$variables>(

@@ -2,8 +2,8 @@
  * Recommendation-based sort orders for the media list.
  *
  * Two modes (per ANIMEDES-193 spec):
- * - "authors": entry is recommended when the user's favourited staff include an
- *   author-like member on the entry's media and the entry is not COMPLETED.
+ * - "authors": entry is recommended when the user's favourited staff include
+ *   an author-like member on the entry's media and the entry is not COMPLETED.
  * - "sequels": entry is recommended when it is a SEQUEL of an entry that is
  *   COMPLETED and the entry itself is not COMPLETED.
  *
@@ -15,7 +15,7 @@
  * normalized edge role (lowercase, trimmed, internal whitespace collapsed).
  * Kept deliberately small so the fix is a one-line constant.
  */
-export const AUTHOR_ROLE_TOKENS = [
+const AUTHOR_ROLE_TOKENS = [
 	"story",
 	"writer",
 	"author",
@@ -26,7 +26,7 @@ export const AUTHOR_ROLE_TOKENS = [
 	"script",
 ] as const
 
-export function normalizeRole(role: null | string | undefined): string {
+function normalizeRole(role: null | string | undefined): string {
 	if (role == null) {
 		return ""
 	}
@@ -47,13 +47,13 @@ export function isAuthorLikeRole(role: null | string | undefined): boolean {
 export type RecommendationMode = "authors" | "sequels"
 
 export interface RecommendationInput {
-	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not COMPLETED. */
+	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
 	status: null | string | undefined
-	/** Staff ids on the entry's media. */
-	staffIds: Iterable<number> | undefined
-	/** Favourited author-like staff ids (already filtered by isAuthorLikeRole). */
+	/** Staff edges on the entry's media, with their production role per edge. */
+	staff: Iterable<{ id: number; role: null | string | undefined }> | undefined
+	/** ALL staff ids the user favourited (unfiltered by role). */
 	favouriteAuthorIds: ReadonlySet<number>
-	/** Media ids of SEQUEL-relation parents on the entry's media. */
+	/** Media ids of the PREQUEL-relation parents on the entry's media. */
 	sequelParentIds: Iterable<number> | undefined
 	/** Media ids of COMPLETED entries in the list (sequel parent check). */
 	completedParentIds: ReadonlySet<number>
@@ -61,19 +61,21 @@ export interface RecommendationInput {
 
 /**
  * Binary recommendation signal for a single displayed entry. Fail closed:
- * anything missing means "not recommended".
+ * anything missing means "not recommended" — completed or missing status
+ * never recommends, missing staff never recommends the author band, and
+ * missing relations never recommend the sequel band.
  */
 export function isRecommended(
 	input: RecommendationInput,
 	mode: RecommendationMode
 ): boolean {
-	if (input.status === "COMPLETED") {
+	if (input.status == null || input.status === "COMPLETED") {
 		return false
 	}
 
 	if (mode === "authors") {
-		for (const id of input.staffIds ?? []) {
-			if (input.favouriteAuthorIds.has(id)) {
+		for (const edge of input.staff ?? []) {
+			if (input.favouriteAuthorIds.has(edge.id) && isAuthorLikeRole(edge.role)) {
 				return true
 			}
 		}
