@@ -88,8 +88,8 @@
 		"graphql-config": "catalog:",
 		"msw": "catalog:",
 		"nodemon": "catalog:",
-		"rollup-plugin-webpack-stats": "catalog:",
 		"oxc-transform-react": "catalog:",
+		"rollup-plugin-webpack-stats": "catalog:",
 		"temporal-polyfill-lite": "catalog:",
 		"tsx": "catalog:",
 		"unplugin-macros": "catalog:",
@@ -97,6 +97,6 @@
 		"vitest": "catalog:"
 	},
 	"overrides": {
-		"react-router-dom": "npm:react-router-dom@7.18.7"
+		"react-router-dom": "npm:react-router-dom@7.18.8"
 	}
 }
