@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest"
 
-import { matches, matchesGroup, parseQuery } from "./query"
+import { matches, matchesGroup, parseQuery, type MatchableMedia } from "./query"
 
-const item = {
-	description: "An anime about time travel",
+const media = (overrides: Partial<MatchableMedia> = {}): MatchableMedia => ({
+	matchStaff: null,
+	synonyms: null,
+	tags: null,
+	title: null,
+	...overrides,
+})
+
+const title = (userPreferred: string): MatchableMedia["title"] => ({
+	userPreferred,
+	native: null,
+	english: null,
+	romaji: null,
+})
+
+const item = media({
 	title: {
 		userPreferred: "Cowboy Bebop",
 		native: "カウボーイビバップ",
@@ -12,16 +26,20 @@ const item = {
 	},
 	synonyms: ["Inuyashiki Bikkuritchi"],
 	tags: [{ name: "Space Western" }, { name: "Sci-Fi" }],
-	staff: [
-		{
-			name: {
-				userPreferred: "Shinichirō Watanabe",
-				full: "Shinichirō Watanabe",
-				native: "渡辺 慎一郎",
+	matchStaff: {
+		edges: [
+			{
+				node: {
+					name: {
+						userPreferred: "Shinichirō Watanabe",
+						full: "Shinichirō Watanabe",
+						native: "渡辺 慎一郎",
+					},
+				},
 			},
-		},
-	],
-}
+		],
+	},
+})
 
 void describe("parseQuery", () => {
 	it("returns no terms for an empty query", () => {
@@ -206,10 +224,14 @@ void describe("matches", () => {
 		expect(matches(item, parseQuery("渡辺"))).toBe(true)
 	})
 
-	it("does not match description (not part of the match set)", () => {
-		// the fixture carries description text containing this query — it must
-		// still not match, or the assertion would pass for the wrong reason
-		expect(matches(item, parseQuery("an anime about time travel"))).toBe(false)
+	it("does not match description (the fragment never selects it)", () => {
+		const withDescription = {
+			...item,
+			description: "An anime about time travel",
+		}
+		expect(
+			matches(withDescription, parseQuery("an anime about time travel"))
+		).toBe(false)
 	})
 
 	it("never matches reserved qualified terms (fail-closed)", () => {
@@ -220,29 +242,31 @@ void describe("matches", () => {
 		expect(matches(item, parseQuery("tag:"))).toBe(false)
 	})
 
-	it("accepts staff as a GraphQL connection (edges/nodes)", () => {
-		const withConnection = {
-			title: item.title,
-			staff: {
+	it("reads staff names from the matchStaff connection, skipping empty edges", () => {
+		const withStaff = media({
+			matchStaff: {
 				edges: [
-					{ node: { name: { full: "Shinichirō Watanabe" } } },
+					{
+						node: {
+							name: {
+								userPreferred: "Shinichirō Watanabe",
+								full: "Shinichirō Watanabe",
+								native: null,
+							},
+						},
+					},
 					{ node: null },
 					null,
 				],
 			},
-		}
-		expect(matches(withConnection, parseQuery("watanabe"))).toBe(true)
-		expect(matches(withConnection, parseQuery("shinichirō"))).toBe(true)
-
-		const withNodes = {
-			title: item.title,
-			staff: { nodes: [{ name: { full: "Shinichirō Watanabe" } }] },
-		}
-		expect(matches(withNodes, parseQuery("watanabe"))).toBe(true)
+		})
+		expect(matches(withStaff, parseQuery("watanabe"))).toBe(true)
+		expect(matches(withStaff, parseQuery("shinichirō"))).toBe(true)
+		expect(matches(withStaff, parseQuery("spike"))).toBe(false)
 	})
 
 	it("matches an item with no fields only negated terms", () => {
-		const empty = { title: null, synonyms: null, tags: null, staff: null }
+		const empty = media()
 		expect(matches(empty, parseQuery("foo"))).toBe(false)
 		expect(matches(empty, parseQuery("-foo"))).toBe(true)
 		expect(matches(empty, parseQuery(""))).toBe(true)
@@ -250,7 +274,7 @@ void describe("matches", () => {
 })
 
 void describe("matchesGroup", () => {
-	const other = { title: { userPreferred: "Dragon Ball" } }
+	const other = media({ title: title("Dragon Ball") })
 
 	it("matches when any member satisfies every positive term", () => {
 		expect(matchesGroup([item, other], parseQuery("bebop"))).toBe(true)
@@ -271,10 +295,7 @@ void describe("matchesGroup", () => {
 		)
 		expect(
 			matchesGroup(
-				[
-					{ title: { userPreferred: "space" } },
-					{ title: { userPreferred: "western" } },
-				],
+				[media({ title: title("space") }), media({ title: title("western") })],
 				parseQuery('"space western"')
 			)
 		).toBe(false)

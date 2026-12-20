@@ -15,11 +15,13 @@
  *
  * Matching is case-insensitive plain substring over title
  * (userPreferred/native/english/romaji), synonyms, tags[].name and
- * staff[].name.{userPreferred,full,native}. All positive terms must match
+ * matchStaff.edges[].node.name.{userPreferred,full,native}. All positive terms must match
  * (AND); negative terms must not. Quoted phrases require the literal
  * phrase within a single field value. Description is deliberately not
  * matched even when present.
  */
+
+import type { MediaListSearch_media$data } from "~/gql/MediaListSearch_media.graphql"
 
 type ReservedKey = "staff" | "tag" | "title"
 
@@ -32,35 +34,7 @@ export interface ParsedTerm {
 	key?: ReservedKey
 }
 
-interface StaffName {
-	full?: null | string
-	native?: null | string
-	userPreferred?: null | string
-}
-
-interface StaffEntry {
-	name?: null | StaffName
-}
-
-interface StaffConnection {
-	edges?: null | readonly (null | undefined | { node?: null | StaffEntry })[]
-	nodes?: null | readonly (null | StaffEntry | undefined)[]
-}
-
-export interface MatchableMedia {
-	/** Deliberately excluded from the match set — see module doc. */
-	description?: null | string
-	title?: null | {
-		english?: null | string
-		native?: null | string
-		romaji?: null | string
-		userPreferred?: null | string
-	}
-	synonyms?: null | readonly (null | string | undefined)[]
-	tags?: null | readonly (null | undefined | { name?: null | string })[]
-	/** Accepts a plain array of staff entries or a GraphQL connection. */
-	staff?: null | readonly (null | StaffEntry | undefined)[] | StaffConnection
-}
+export type MatchableMedia = Omit<MediaListSearch_media$data, " $fragmentType">
 
 const RESERVED_KEY_PATTERN = /^(title|tag|staff):/
 const WHITESPACE_PATTERN = /\s/
@@ -141,31 +115,6 @@ export function parseQuery(input: string): ParsedTerm[] {
 	return terms
 }
 
-function isStaffConnection(
-	staff: NonNullable<MatchableMedia["staff"]>
-): staff is StaffConnection {
-	return !Array.isArray(staff)
-}
-
-function staffEntries(
-	staff: NonNullable<MatchableMedia["staff"]>
-): StaffEntry[] {
-	const entries: StaffEntry[] = []
-	if (isStaffConnection(staff)) {
-		for (const edge of staff.edges ?? []) {
-			if (edge?.node != null) void entries.push(edge.node)
-		}
-		for (const member of staff.nodes ?? []) {
-			if (member != null) void entries.push(member)
-		}
-		return entries
-	}
-	for (const member of staff) {
-		if (member != null) void entries.push(member)
-	}
-	return entries
-}
-
 function collectFields(item: MatchableMedia): string[] {
 	const fields: string[] = []
 
@@ -191,8 +140,8 @@ function collectFields(item: MatchableMedia): string[] {
 			void fields.push(tag.name)
 	}
 
-	for (const member of item.staff != null ? staffEntries(item.staff) : []) {
-		const name = member.name
+	for (const edge of item.matchStaff?.edges ?? []) {
+		const name = edge?.node?.name
 		if (name == null) continue
 		for (const value of [name.userPreferred, name.full, name.native]) {
 			if (typeof value === "string" && value.length !== 0)

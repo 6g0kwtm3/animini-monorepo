@@ -732,6 +732,7 @@ function toMatchable(node: MatchableMediaNode): MatchableMedia {
 
 	return {
 		synonyms,
+		tags,
 		title:
 			title == null
 				? null
@@ -741,22 +742,29 @@ function toMatchable(node: MatchableMediaNode): MatchableMedia {
 						english: title.english,
 						romaji: title.romaji,
 					},
-		tags: tags?.flatMap((tag) => (tag == null ? [] : [{ name: tag.name }])),
-		staff: matchStaff?.edges?.flatMap((edge) => {
-			const name = edge?.node?.name
-			if (name == null) {
-				return []
-			}
-			return [
-				{
-					name: {
-						userPreferred: name.userPreferred,
-						full: name.full,
-						native: name.native,
+		matchStaff:
+			matchStaff == null
+				? null
+				: {
+						edges:
+							matchStaff.edges?.flatMap((edge) => {
+								const name = edge?.node?.name
+								if (name == null) {
+									return []
+								}
+								return [
+									{
+										node: {
+											name: {
+												userPreferred: name.userPreferred,
+												full: name.full,
+												native: name.native,
+											},
+										},
+									},
+								]
+							}) ?? null,
 					},
-				},
-			]
-		}),
 	}
 }
 
