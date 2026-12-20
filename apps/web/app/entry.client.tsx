@@ -79,7 +79,7 @@ init({
 		replayIntegration({
 			beforeAddRecordingEvent(event) {
 				const data = event.data
-				if (data == null || typeof data !== "object" || !("href" in data)) {
+				if (!("href" in data)) {
 					return event
 				}
 				const href = data.href
