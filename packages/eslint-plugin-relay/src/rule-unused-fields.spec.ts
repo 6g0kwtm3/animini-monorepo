@@ -89,23 +89,48 @@ test("reports aliased fragment spread when raw name is used instead of alias", a
 	})
 })
 
-test("ignores a no-alias inline fragment and its fields", async () => {
+test("ignores fields declared by an @inline fragment definition", async () => {
 	await valid(`
 		graphql\`query q($id: Int!) {
 			Media(id: $id) {
 				id
-				... on Media {
-					title { userPreferred }
-					synonyms
-					tags { name }
-					staff(perPage: 10) @catch(to: NULL) {
-						edges { node { name { userPreferred full native } } }
-					}
-				}
+				...Component_matchFields
+			}
+		}
+
+		fragment Component_matchFields on Media @inline {
+			title { userPreferred }
+			synonyms
+			staff(perPage: 10) @catch(to: NULL) {
+				edges { node { name { userPreferred full native } } }
 			}
 		}\`;
 		console.log(data.Media);
 	`)
+})
+
+test("reports fields of a fragment definition without @inline that the file does not use", async () => {
+	await invalid({
+		code: `
+			graphql\`query q($id: Int!) {
+				Media(id: $id) {
+					id
+					...Component_fields
+				}
+			}
+
+			fragment Component_fields on Media {
+				status
+			}\`;
+			console.log(data.Media);
+		`,
+		errors: [
+			{
+				message:
+					"This queries for the field `status` but this file does not seem to use it directly.",
+			},
+		],
+	})
 })
 
 test("reports direct fields of the query that are not used in the file", async () => {

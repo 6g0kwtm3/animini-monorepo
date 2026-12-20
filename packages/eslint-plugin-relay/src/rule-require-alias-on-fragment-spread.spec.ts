@@ -65,6 +65,58 @@ test("allows fragment spread with eslint-disable comment", async () => {
 	`)
 })
 
+test("allows fragment spread of an @inline fragment definition without @alias", async () => {
+	await valid(graphql`
+		query Root {
+			page {
+				...Component_matchFields
+			}
+			...Component_other @alias
+		}
+
+		fragment Component_matchFields on Page @inline {
+			title {
+				user_preferred
+			}
+			synonyms
+		}
+	`)
+})
+
+test("reports fragment spread without @alias whose definition is not @inline", async () => {
+	const { result } = await invalid({
+		code: graphql`
+			query Root {
+				page {
+					...Component_matchFields
+				}
+			}
+
+			fragment Component_matchFields on Page {
+				title {
+					user_preferred
+				}
+			}
+		`,
+		errors: ["require-alias-on-fragment-spread"],
+	})
+	expect(result.output).toMatchInlineSnapshot(`
+		"
+					query Root {
+						page {
+							...Component_matchFields @alias
+						}
+					}
+
+					fragment Component_matchFields on Page {
+						title {
+							user_preferred
+						}
+					}
+				"
+	`)
+})
+
 test("reports error for fragment spread without @alias in fragment", async () => {
 	const { result } = await invalid({
 		code: graphql`

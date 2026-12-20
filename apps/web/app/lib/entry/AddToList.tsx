@@ -68,7 +68,20 @@ export function AddToList({
 							}
 						}
 					}
-					... on Media {
+					...AddToList_matchFields
+					...MediaListItem_media
+					...AddToList_media
+				}
+				...MediaListItem_entry
+				...AddToList_originalEntry
+				...SyncMedia_entry_plural
+				...SyncMedia_source
+				...ProgressIncrement_entry
+				...AddToList_assignable
+			}
+		}
+
+					fragment AddToList_matchFields on Media @inline @throwOnFieldError {
 						title {
 							userPreferred
 							native
@@ -93,17 +106,6 @@ export function AddToList({
 							}
 						}
 					}
-					...MediaListItem_media
-					...AddToList_media
-				}
-				...MediaListItem_entry
-				...AddToList_originalEntry
-				...SyncMedia_entry_plural
-				...SyncMedia_source
-				...ProgressIncrement_entry
-				...AddToList_assignable
-			}
-		}
 	`)
 
 	return (

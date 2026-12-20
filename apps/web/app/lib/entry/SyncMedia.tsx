@@ -96,7 +96,20 @@ export function SyncMedia(props: {
 							}
 						}
 					}
-					... on Media {
+					...SyncMedia_matchFields
+					...MediaListItem_media
+					...AddToList_media
+				}
+				...MediaListItem_entry
+				...AddToList_originalEntry
+				...SyncMedia_entry_plural
+				...SyncMedia_source
+				...ProgressIncrement_entry
+				...SyncMedia_assignable
+			}
+		}
+
+					fragment SyncMedia_matchFields on Media @inline @throwOnFieldError {
 						title {
 							userPreferred
 							native
@@ -121,17 +134,6 @@ export function SyncMedia(props: {
 							}
 						}
 					}
-					...MediaListItem_media
-					...AddToList_media
-				}
-				...MediaListItem_entry
-				...AddToList_originalEntry
-				...SyncMedia_entry_plural
-				...SyncMedia_source
-				...ProgressIncrement_entry
-				...SyncMedia_assignable
-			}
-		}
 	`)
 
 	const mediaListCollection = useFragment(

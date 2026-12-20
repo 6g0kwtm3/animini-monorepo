@@ -62,31 +62,7 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
-						... on Media {
-							title {
-								userPreferred
-								native
-								english
-								romaji
-							}
-							synonyms
-							tags {
-								name
-							}
-							# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
-							# searches matching later credits are intentionally not covered
-							staff(perPage: 10) @catch(to: NULL) {
-								edges {
-									node {
-										name {
-											userPreferred
-											full
-											native
-										}
-									}
-								}
-							}
-						}
+						...UserListSelected_matchFields
 						...MediaListItem_media @alias
 						...AddToList_media @alias
 					}
@@ -101,6 +77,32 @@ const NavUserListEntriesQuery = graphql`
 			...AddToList_mediaListCollection @alias
 		}
 		...ProgressIncrement_query @alias
+	}
+
+	fragment UserListSelected_matchFields on Media @inline @throwOnFieldError {
+		title {
+			userPreferred
+			native
+			english
+			romaji
+		}
+		synonyms
+		tags {
+			name
+		}
+		# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
+		# searches matching later credits are intentionally not covered
+		staff(perPage: 10) @catch(to: NULL) {
+			edges {
+				node {
+					name {
+						userPreferred
+						full
+						native
+					}
+				}
+			}
+		}
 	}
 `
 
