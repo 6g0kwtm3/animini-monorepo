@@ -1,26 +1,15 @@
 import { Icon } from "@animedes/components/Button"
 import { classes } from "@animedes/components/classes"
-import {
-	createContext,
-	use,
-	useMemo,
-	useState,
-	type ComponentProps,
-	type ReactNode,
-} from "react"
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsClose from "~icons/material-symbols/close"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
 
-interface ListSearchStore {
-	jumpSignal: number
-	jumpToFirstMatch: () => void
-	query: string
-	setQuery: (query: string) => void
-}
-
-const ListSearchContext = createContext<ListSearchStore | null>(null)
-ListSearchContext.displayName = "ListSearchContext"
+import {
+	ListSearchContext,
+	useListSearch,
+	type ListSearchStore,
+} from "./list-search"
 
 export function ListSearchProvider(props: { children: ReactNode }): ReactNode {
 	const [query, setQuery] = useState("")
@@ -39,14 +28,6 @@ export function ListSearchProvider(props: { children: ReactNode }): ReactNode {
 	)
 
 	return <ListSearchContext value={store}>{props.children}</ListSearchContext>
-}
-
-export function useListSearch(): ListSearchStore {
-	const store = use(ListSearchContext)
-	if (store == null) {
-		throw new Error("useListSearch must be used inside ListSearchProvider")
-	}
-	return store
 }
 
 export function ListSearchInput({
