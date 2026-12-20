@@ -10,6 +10,8 @@
  * Binary signal per item; the two bands keep default order (stable split).
  */
 
+import { MediaListSort } from "./MediaListSort"
+
 /**
  * Author-like role tokens, matched case-insensitively as substrings over the
  * normalized edge role (lowercase, trimmed, internal whitespace collapsed).
@@ -45,6 +47,24 @@ export function isAuthorLikeRole(role: null | string | undefined): boolean {
 }
 
 export type RecommendationMode = "authors" | "sequels"
+
+const MODE_BY_SORT: Readonly<Record<string, RecommendationMode>> = {
+	[MediaListSort.RecommendedAuthors]: "authors",
+	[MediaListSort.RecommendedSequels]: "sequels",
+}
+
+/**
+ * Mode of a `?sort=` value, or null for every other sort. The route uses this
+ * both to gate the recommendation selections and to pick the ranking.
+ */
+export function recommendationMode(
+	sortValue: null | string | undefined
+): null | RecommendationMode {
+	if (sortValue == null) {
+		return null
+	}
+	return MODE_BY_SORT[sortValue] ?? null
+}
 
 export interface RecommendationInput {
 	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 
+import { MediaListSort } from "./MediaListSort"
 import {
 	isAuthorLikeRole,
 	isRecommended,
+	recommendationMode,
 	sortRecommendedFirst,
 } from "./recommendationSort"
 
@@ -249,5 +251,20 @@ void describe("sortRecommendedFirst", () => {
 		const items = [1, 2, 3].map((id) => ({ id }))
 		const sorted = sortRecommendedFirst(items, () => false)
 		expect(sorted.map((i) => i.id)).toEqual([1, 2, 3])
+	})
+})
+
+void describe("recommendationMode", () => {
+	it("maps the two recommendation sort values to their modes", () => {
+		expect(recommendationMode(MediaListSort.RecommendedAuthors)).toBe("authors")
+		expect(recommendationMode(MediaListSort.RecommendedSequels)).toBe("sequels")
+	})
+
+	it("returns null for every other sort value, including missing ones", () => {
+		expect(recommendationMode(MediaListSort.TitleEnglish)).toBeNull()
+		expect(recommendationMode("MediaListSort.ScoreDesc")).toBeNull()
+		expect(recommendationMode("")).toBeNull()
+		expect(recommendationMode(null)).toBeNull()
+		expect(recommendationMode(undefined)).toBeNull()
 	})
 })
