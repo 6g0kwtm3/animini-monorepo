@@ -15,6 +15,24 @@ import { HydratedRouter } from "react-router/dom"
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
 
+function scrubSpanAttribute(attributes: Record<string, unknown>, key: string) {
+	const value = attributes[key]
+	if (typeof value !== "string") {
+		return
+	}
+
+	if (URL.canParse(value)) {
+		const url = new URL(value)
+		url.pathname = scrubPathname(url.pathname)
+		attributes[key] = url.toString()
+		return
+	}
+
+	if (value.startsWith("/")) {
+		attributes[key] = scrubPathname(value)
+	}
+}
+
 init({
 	environment:
 		import.meta.env.VITE_SENTRY_MODE === "production"
@@ -48,21 +66,9 @@ init({
 		return event
 	},
 	beforeSendSpan(span) {
-		for (const [key, value] of Object.entries(span.attributes)) {
-			if (typeof value !== "string") {
-				continue
-			}
-			if (URL.canParse(value)) {
-				const url = new URL(value)
-				const pathname = scrubPathname(url.pathname)
-				if (pathname !== url.pathname) {
-					url.pathname = pathname
-					span.attributes[key] = url.toString()
-				}
-			} else if (value.startsWith("/")) {
-				span.attributes[key] = scrubPathname(value)
-			}
-		}
+		scrubSpanAttribute(span.attributes, "url.path")
+		scrubSpanAttribute(span.attributes, "url.full")
+		scrubSpanAttribute(span.attributes, "code.file.path")
 
 		return span
 	},
