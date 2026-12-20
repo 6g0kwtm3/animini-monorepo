@@ -38,7 +38,6 @@ import type { routeUserSetStatusMutation } from "~/gql/routeUserSetStatusMutatio
 
 const { graphql } = ReactRelay
 
-/* eslint-disable eslint-plugin-relay/unused-fields -- match fields are consumed by the media-search matcher wiring (ANIMEDES-200), not by this route yet */
 const NavUserListEntriesQuery = graphql`
 	query routeNavUserListEntriesQuery($userName: String!, $type: MediaType!)
 	@raw_response_type
@@ -104,7 +103,6 @@ const NavUserListEntriesQuery = graphql`
 		...ProgressIncrement_query @alias
 	}
 `
-/* eslint-enable eslint-plugin-relay/unused-fields */
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 	const params = Params.assert(args.params)
