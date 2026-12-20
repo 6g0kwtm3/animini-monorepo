@@ -43,7 +43,10 @@ const media = (
 	relations: null | { edges: readonly ReturnType<typeof contains>[] }
 ) => ({
 	id,
-	title: { userPreferred: title },
+	title: { userPreferred: title, native: null, english: null, romaji: null },
+	synonyms: [],
+	tags: [],
+	staff: { edges: [] },
 	type: "MANGA" as const,
 	status: "FINISHED" as const,
 	nextAiringEpisode: null,
