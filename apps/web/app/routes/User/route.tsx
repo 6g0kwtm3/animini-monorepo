@@ -16,6 +16,7 @@ import {
 	useLocation,
 	useParams,
 } from "react-router"
+import { ListSearchProvider } from "~/lib/media-search/ListSearch"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsLogout from "~icons/material-symbols/logout"
@@ -83,67 +84,74 @@ export default function Index({ loaderData }: Route.ComponentProps): ReactNode {
 		?? data.user.isFollowing
 
 	return (
-		<LayoutBody
-			style={mergeStyles(
-				data.user.options?.profileTheme ?? undefined,
-				precompileStyles(design.utilities.paddingX({ [design.media.maxSm]: 0 }))
-			)}
-		>
-			<LayoutPane>
-				<Card
-					variant="elevated"
-					className="contrast-standard theme-light contrast-more:contrast-high dark:theme-dark p-0 max-sm:contents"
-				>
-					<Tabs selectedId={params.typelist}>
-						<div className="sticky top-0 z-50">
-							<AppBar variant="large" className="sm:bg-surface-container-low">
-								<AppBarTitle>
-									<Breadcrumb>
-										<BreadcrumbItem href=".">{data.user.name}</BreadcrumbItem>
-										<ExtraOutlet id="title" />
-									</Breadcrumb>
-								</AppBarTitle>
-								<div className="flex-1" />
-								{data.Viewer?.name && data.Viewer.name !== data.user.name ? (
-									<follow.Form method="post" action={`/follow/${data.user.id}`}>
-										<input
-											type="hidden"
-											name="isFollowing"
-											value={isFollow ? "" : "true"}
-											id=""
-										/>
-
-										<Icon
-											type="submit"
-											label={{
-												kind: "ariakit-tooltip",
-												value: isFollow
-													? m.unfollow_button()
-													: m.follow_button(),
-											}}
+		<ListSearchProvider>
+			<LayoutBody
+				style={mergeStyles(
+					data.user.options?.profileTheme ?? undefined,
+					precompileStyles(
+						design.utilities.paddingX({ [design.media.maxSm]: 0 })
+					)
+				)}
+			>
+				<LayoutPane>
+					<Card
+						variant="elevated"
+						className="contrast-standard theme-light contrast-more:contrast-high dark:theme-dark p-0 max-sm:contents"
+					>
+						<Tabs selectedId={params.typelist}>
+							<div className="sticky top-0 z-50">
+								<AppBar variant="large" className="sm:bg-surface-container-low">
+									<AppBarTitle>
+										<Breadcrumb>
+											<BreadcrumbItem href=".">{data.user.name}</BreadcrumbItem>
+											<ExtraOutlet id="title" />
+										</Breadcrumb>
+									</AppBarTitle>
+									<div className="flex-1" />
+									{data.Viewer?.name && data.Viewer.name !== data.user.name ? (
+										<follow.Form
+											method="post"
+											action={`/follow/${data.user.id}`}
 										>
-											{isFollow ? (
-												<MaterialSymbolsPersonRemoveOutline />
-											) : (
-												<MaterialSymbolsPersonAddOutline />
-											)}
-										</Icon>
-									</follow.Form>
-								) : null}
-								{data.Viewer?.name === data.user.name && <Logout />}
-								<ExtraOutlet id="actions" />
-							</AppBar>
-						</div>
+											<input
+												type="hidden"
+												name="isFollowing"
+												value={isFollow ? "" : "true"}
+												id=""
+											/>
 
-						<User user={data.user.User_user} />
-						<TabsPanel tabId={params.typelist ?? "undefined"}>
-							<Outlet />
-						</TabsPanel>
-					</Tabs>
-				</Card>
-			</LayoutPane>
-			<ExtraOutlet id="side" />
-		</LayoutBody>
+											<Icon
+												type="submit"
+												label={{
+													kind: "ariakit-tooltip",
+													value: isFollow
+														? m.unfollow_button()
+														: m.follow_button(),
+												}}
+											>
+												{isFollow ? (
+													<MaterialSymbolsPersonRemoveOutline />
+												) : (
+													<MaterialSymbolsPersonAddOutline />
+												)}
+											</Icon>
+										</follow.Form>
+									) : null}
+									{data.Viewer?.name === data.user.name && <Logout />}
+									<ExtraOutlet id="actions" />
+								</AppBar>
+							</div>
+
+							<User user={data.user.User_user} />
+							<TabsPanel tabId={params.typelist ?? "undefined"}>
+								<Outlet />
+							</TabsPanel>
+						</Tabs>
+					</Card>
+				</LayoutPane>
+				<ExtraOutlet id="side" />
+			</LayoutBody>
+		</ListSearchProvider>
 	)
 }
 function Logout(): ReactNode {

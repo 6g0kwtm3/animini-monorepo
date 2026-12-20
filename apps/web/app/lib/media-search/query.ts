@@ -42,6 +42,11 @@ interface StaffEntry {
 	name?: null | StaffName
 }
 
+interface StaffConnection {
+	edges?: null | readonly (null | undefined | { node?: null | StaffEntry })[]
+	nodes?: null | readonly (null | StaffEntry | undefined)[]
+}
+
 export interface MatchableMedia {
 	/** Deliberately excluded from the match set — see module doc. */
 	description?: null | string
@@ -54,13 +59,7 @@ export interface MatchableMedia {
 	synonyms?: null | readonly (null | string | undefined)[]
 	tags?: null | readonly (null | undefined | { name?: null | string })[]
 	/** Accepts a plain array of staff entries or a GraphQL connection. */
-	staff?:
-		| (null | StaffEntry | undefined)[]
-		| null
-		| {
-				edges?: (null | undefined | { node?: null | StaffEntry })[] | null
-				nodes?: (null | StaffEntry | undefined)[] | null
-		  }
+	staff?: null | readonly (null | StaffEntry | undefined)[] | StaffConnection
 }
 
 const RESERVED_KEY_PATTERN = /^(title|tag|staff):/
@@ -142,17 +141,26 @@ export function parseQuery(input: string): ParsedTerm[] {
 	return terms
 }
 
+function isStaffConnection(
+	staff: NonNullable<MatchableMedia["staff"]>
+): staff is StaffConnection {
+	return !Array.isArray(staff)
+}
+
 function staffEntries(
 	staff: NonNullable<MatchableMedia["staff"]>
 ): StaffEntry[] {
-	if (Array.isArray(staff)) {
-		return staff.filter((member) => member != null)
-	}
 	const entries: StaffEntry[] = []
-	for (const edge of staff.edges ?? []) {
-		if (edge?.node != null) void entries.push(edge.node)
+	if (isStaffConnection(staff)) {
+		for (const edge of staff.edges ?? []) {
+			if (edge?.node != null) void entries.push(edge.node)
+		}
+		for (const member of staff.nodes ?? []) {
+			if (member != null) void entries.push(member)
+		}
+		return entries
 	}
-	for (const member of staff.nodes ?? []) {
+	for (const member of staff) {
 		if (member != null) void entries.push(member)
 	}
 	return entries

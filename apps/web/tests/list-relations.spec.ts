@@ -30,7 +30,15 @@ const contains = (id: string, title: string) =>
 		relationType: "CONTAINS",
 		node: {
 			id,
-			title: { userPreferred: title },
+			title: {
+				userPreferred: title,
+				native: null,
+				english: null,
+				romaji: null,
+			},
+			synonyms: [],
+			tags: [],
+			staff: { edges: [] },
 			type: "MANGA",
 			status: "FINISHED",
 			coverImage: { color: null, large: null, medium: null },
