@@ -1,4 +1,5 @@
 import {
+	addEventProcessor,
 	createSentryClientInstrumentation,
 	graphqlClientIntegration,
 	init,
@@ -13,7 +14,41 @@ import { hydrateRoot } from "react-dom/client"
 import { HydratedRouter } from "react-router/dom"
 
 import { API_URL } from "./lib/Network/environment"
-import { scrubPathname } from "./lib/scrub"
+import { scrubPathname, scrubUrl } from "./lib/scrub"
+
+// Replay events carry the current URL in `url`, `transaction` and `urls`, and
+// they never reach `beforeSend` (which only sees error events); the
+// `beforeAddRecordingEvent` hook below only sees the recorded frames, so the
+// event itself has to be scrubbed here.
+addEventProcessor((event) => {
+	if (event.type !== "replay_event") {
+		return event
+	}
+	// `url` is not part of the Sentry Event type; the replay integration carries
+	// it on the wire, so narrow it in place.
+	if (
+		"url" in event
+		&& typeof event.url === "string"
+		&& URL.canParse(event.url)
+	) {
+		event.url = scrubUrl(event.url)
+	}
+	if (typeof event.transaction === "string") {
+		event.transaction = scrubPathname(event.transaction)
+	}
+	const requestUrl = event.request?.url
+	if (typeof requestUrl === "string" && URL.canParse(requestUrl)) {
+		event.request = { ...event.request, url: scrubUrl(requestUrl) }
+	}
+	if ("urls" in event && Array.isArray(event.urls)) {
+		event.urls = event.urls.map((url) =>
+			typeof url === "string" && URL.canParse(url)
+				? scrubUrl(url)
+				: scrubPathname(String(url))
+		)
+	}
+	return event
+})
 
 init({
 	environment:
@@ -76,7 +111,19 @@ init({
 		consoleLoggingIntegration(),
 		graphqlClientIntegration({ endpoints: [API_URL] }),
 		reactRouterTracingIntegration(),
-		replayIntegration(),
+		replayIntegration({
+			beforeAddRecordingEvent(event) {
+				const data = event.data
+				if (!("href" in data)) {
+					return event
+				}
+				const href = data.href
+				if (typeof href === "string") {
+					data.href = URL.canParse(href) ? scrubUrl(href) : scrubPathname(href)
+				}
+				return event
+			},
+		}),
 	],
 
 	tracesSampleRate: 1.0, //  Capture 100% of the transactions
