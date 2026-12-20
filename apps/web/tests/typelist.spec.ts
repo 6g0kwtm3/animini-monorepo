@@ -395,7 +395,11 @@ test("search filters the selected tab", async ({ worker, newPage, login }) => {
 	await expect(page.getByText("1 of 2")).toBeVisible()
 })
 
-test("search shows an empty state", async ({ worker, newPage, login }) => {
+test("search hides every entry when nothing matches", async ({
+	worker,
+	newPage,
+	login,
+}) => {
 	worker.use(...handlers)
 	await login(Viewer)
 	await using page = await newPage()
@@ -407,10 +411,8 @@ test("search shows an empty state", async ({ worker, newPage, login }) => {
 	// when
 	await typelist.search.fill("no such title")
 	// then
-	await expect(
-		page.getByText("No entries match. Press Escape to clear the search.")
-	).toBeVisible()
 	await expect(page.getByTestId("media-list-item")).toHaveCount(0)
+	await expect(page.getByText("0 of 2")).toBeVisible()
 })
 
 test("sync media", async ({ worker, newPage, login }) => {

@@ -68,31 +68,7 @@ export function AddToList({
 							}
 						}
 					}
-					... on Media {
-						title {
-							userPreferred
-							native
-							english
-							romaji
-						}
-						synonyms
-						tags {
-							name
-						}
-						# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
-						# searches matching later credits are intentionally not covered
-						matchStaff: staff(perPage: 10) @catch(to: NULL) {
-							edges {
-								node {
-									name {
-										userPreferred
-										full
-										native
-									}
-								}
-							}
-						}
-					}
+					...MediaListSearch_media @alias
 					...MediaListItem_media
 					...AddToList_media
 				}
