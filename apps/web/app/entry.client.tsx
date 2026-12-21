@@ -15,6 +15,24 @@ import { HydratedRouter } from "react-router/dom"
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
 
+function scrubSpanAttribute(attributes: Record<string, unknown>, key: string) {
+	const value = attributes[key]
+	if (typeof value !== "string") {
+		return
+	}
+
+	if (URL.canParse(value)) {
+		const url = new URL(value)
+		url.pathname = scrubPathname(url.pathname)
+		attributes[key] = url.toString()
+		return
+	}
+
+	if (value.startsWith("/")) {
+		attributes[key] = scrubPathname(value)
+	}
+}
+
 init({
 	environment:
 		import.meta.env.VITE_SENTRY_MODE === "production"
@@ -48,34 +66,10 @@ init({
 		return event
 	},
 	beforeSendSpan(span) {
-		if (typeof span.attributes["url.path"] === "string") {
-			span.attributes["url.path"] = scrubPathname(span.attributes["url.path"])
-		}
-
-		if (
-			typeof span.attributes["url.full"] === "string"
-			&& URL.canParse(span.attributes["url.full"])
-		) {
-			const url = new URL(span.attributes["url.full"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["url.full"] = url.toString()
-		}
-		if (
-			typeof span.attributes["browser.script.invoker"] === "string"
-			&& URL.canParse(span.attributes["browser.script.invoker"])
-		) {
-			const url = new URL(span.attributes["browser.script.invoker"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["browser.script.invoker"] = url.toString()
-		}
-		if (
-			typeof span.attributes["code.file.path"] === "string"
-			&& URL.canParse(span.attributes["code.file.path"])
-		) {
-			const url = new URL(span.attributes["code.file.path"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["code.file.path"] = url.toString()
-		}
+		scrubSpanAttribute(span.attributes, "url.path")
+		scrubSpanAttribute(span.attributes, "url.full")
+		scrubSpanAttribute(span.attributes, "browser.script.invoker")
+		scrubSpanAttribute(span.attributes, "code.file.path")
 
 		return span
 	},
