@@ -84,8 +84,23 @@ const media = (
 				})),
 			}
 		: null,
-	matchStaff: null,
-	staff: extra.staff ?? null,
+	matchStaff:
+		extra.staff == null
+			? null
+			: {
+					edges: extra.staff.edges.map((edge) => ({
+						node: { id: edge.node.id, name: null },
+					})),
+				},
+	staff:
+		extra.staff == null
+			? null
+			: {
+					edges: extra.staff.edges.map((edge) => ({
+						role: edge.role,
+						node: { id: edge.node.id, name: null },
+					})),
+				},
 })
 
 const entry = (

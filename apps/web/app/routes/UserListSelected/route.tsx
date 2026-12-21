@@ -65,10 +65,10 @@ const MediaListSearch_media = graphql`
 		tags {
 			name
 		}
-		# perPage: 2 caps staff matching to two credits; the arguments stay
-		# distinct from the recommendation staff selection or both write the
-		# same store key
-		matchStaff: staff(perPage: 2) @catch(to: NULL) {
+		# same arguments as the recommendation staff selection below, so both
+		# resolve to one store field; two credits cap the match set
+		matchStaff: staff(page: 1, perPage: 2, sort: [RELEVANCE, ID])
+			@catch(to: NULL) {
 			edges {
 				node {
 					name {
