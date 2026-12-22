@@ -90,13 +90,13 @@ void describe("requested sort fields", () => {
 })
 
 void describe("fuzzyDateKey", () => {
-	it("turns a FuzzyDate into one comparable number", () => {
-		expect(fuzzyDateKey({ day: 13, month: 4, year: 2021 })).toBe(20210413)
+	it("turns FuzzyDate parts into one comparable number", () => {
+		expect(fuzzyDateKey(2021, 4, 13)).toBe(20210413)
 	})
 
 	it("is null without a year", () => {
-		expect(fuzzyDateKey(null)).toBeNull()
-		expect(fuzzyDateKey({ day: 13, month: 4 })).toBeNull()
+		expect(fuzzyDateKey(null, 4, 13)).toBeNull()
+		expect(fuzzyDateKey(undefined, undefined, undefined)).toBeNull()
 	})
 })
 

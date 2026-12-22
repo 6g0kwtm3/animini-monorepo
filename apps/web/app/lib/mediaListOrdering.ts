@@ -46,11 +46,11 @@ export function parseMediaListSorts(
 }
 
 const ENTRY_FIELD_SORTS = new Set<string>([
-	MediaListSort.ScoreDesc,
-	MediaListSort.ProgressDesc,
-	MediaListSort.UpdatedTimeDesc,
-	MediaListSort.StartedOnDesc,
 	MediaListSort.FinishedOnDesc,
+	MediaListSort.ProgressDesc,
+	MediaListSort.ScoreDesc,
+	MediaListSort.StartedOnDesc,
+	MediaListSort.UpdatedTimeDesc,
 ])
 
 const MEDIA_FIELD_SORTS = new Set<string>([
@@ -84,20 +84,18 @@ export function needsMediaSortFields(
 }
 
 /**
- * AniList FuzzyDate as one comparable number (2021-04-13 ⇒ 20210413), or null
- * when the date is unknown.
+ * AniList FuzzyDate parts as one comparable number (2021-04-13 ⇒ 20210413), or
+ * null when the date is unknown.
  */
 export function fuzzyDateKey(
-	date: null | {
-		day?: null | number
-		month?: null | number
-		year?: null | number
-	}
+	year: null | number | undefined,
+	month: null | number | undefined,
+	day: null | number | undefined
 ): null | number {
-	if (date?.year == null) {
+	if (year == null) {
 		return null
 	}
-	return date.year * 10_000 + (date.month ?? 0) * 100 + (date.day ?? 0)
+	return year * 10_000 + (month ?? 0) * 100 + (day ?? 0)
 }
 
 /** What recommendation scores are counted from. */

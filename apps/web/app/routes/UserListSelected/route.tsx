@@ -82,7 +82,7 @@ const NavUserListEntriesQuery = graphql`
 						title {
 							userPreferred
 						}
-						averageScore @include(if: $withMediaSortFields)
+						weightedScore @include(if: $withMediaSortFields)
 						popularity @include(if: $withMediaSortFields)
 						startDate @include(if: $withMediaSortFields) {
 							day
@@ -97,13 +97,6 @@ const NavUserListEntriesQuery = graphql`
 									id
 									title {
 										userPreferred
-									}
-									averageScore @include(if: $withMediaSortFields)
-									popularity @include(if: $withMediaSortFields)
-									startDate @include(if: $withMediaSortFields) {
-										day
-										month
-										year
 									}
 									...MediaListItem_media @alias
 									...AddToList_media @alias
@@ -435,8 +428,8 @@ function ListBody({
 			const item = group[0]
 			const entry =
 				item?.type === "MediaListItem" ? entryForRow(item) : undefined
-			// Media-level sorts read the row's own media, so a compilation row
-			// orders by the compilation it displays.
+			// A compilation row displays the compilation, so its title comes from
+			// the merged media; every other sort field comes off the entry.
 			const media =
 				item?.type === "MediaListItem"
 					? mediaList.get(item.id)?.media
@@ -450,11 +443,23 @@ function ListBody({
 				progress: entry?.progress ?? null,
 				score: entry?.score ?? null,
 				updatedAt: entry?.updatedAt ?? null,
-				startedOn: fuzzyDateKey(entry?.startedAt ?? null),
-				finishedOn: fuzzyDateKey(entry?.completedAt ?? null),
-				releaseDate: fuzzyDateKey(media?.startDate ?? null),
-				averageScore: media?.averageScore ?? null,
-				popularity: media?.popularity ?? null,
+				startedOn: fuzzyDateKey(
+					entry?.startedAt?.year,
+					entry?.startedAt?.month,
+					entry?.startedAt?.day
+				),
+				finishedOn: fuzzyDateKey(
+					entry?.completedAt?.year,
+					entry?.completedAt?.month,
+					entry?.completedAt?.day
+				),
+				releaseDate: fuzzyDateKey(
+					entry?.media.startDate?.year,
+					entry?.media.startDate?.month,
+					entry?.media.startDate?.day
+				),
+				averageScore: entry?.media.weightedScore ?? null,
+				popularity: entry?.media.popularity ?? null,
 				staff: staffOf(entry),
 				relatedIds: relationTargetIds(entry),
 			}
@@ -697,15 +702,6 @@ interface RowMedia {
 	AddToList_media: AddToList_media$key
 	MediaListItem_media: MediaListItem_media$key
 	title?: null | { userPreferred?: null | string }
-	averageScore?: null | number
-	popularity?: null | number
-	startDate?: null | FuzzyDate
-}
-
-interface FuzzyDate {
-	day?: null | number
-	month?: null | number
-	year?: null | number
 }
 
 interface MediaListMapEntry {
