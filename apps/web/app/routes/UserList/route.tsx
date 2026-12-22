@@ -303,7 +303,7 @@ function SortSheet() {
 		const next = copySearchParams(searchParams)
 		next.delete("sort")
 		for (const sort of sorts) {
-			void next.append("sort", sort)
+			next.append("sort", sort)
 		}
 		next.set("sheet", "sort")
 		return next
