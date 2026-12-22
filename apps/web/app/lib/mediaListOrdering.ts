@@ -46,11 +46,11 @@ export function parseMediaListSorts(
 }
 
 const ENTRY_FIELD_SORTS = new Set<string>([
-	MediaListSort.ScoreDesc,
-	MediaListSort.ProgressDesc,
-	MediaListSort.UpdatedTimeDesc,
-	MediaListSort.StartedOnDesc,
 	MediaListSort.FinishedOnDesc,
+	MediaListSort.ProgressDesc,
+	MediaListSort.ScoreDesc,
+	MediaListSort.StartedOnDesc,
+	MediaListSort.UpdatedTimeDesc,
 ])
 
 const MEDIA_FIELD_SORTS = new Set<string>([

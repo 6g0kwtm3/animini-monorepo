@@ -699,7 +699,7 @@ interface RowMedia {
 	title?: null | { userPreferred?: null | string }
 	averageScore?: null | number
 	popularity?: null | number
-	startDate?: null | FuzzyDate
+	startDate?: FuzzyDate | null
 }
 
 interface FuzzyDate {
