@@ -339,6 +339,49 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 		])
 })
 
+test("stacks a second sort as the tie-breaker of the first", async ({
+	worker,
+	newPage,
+	login,
+	goto,
+}) => {
+	worker.use(...handlersFor([]))
+	await login(Viewer)
+	await using page = await newPage()
+
+	await goto(page, mangaList)
+	await openSortSheet(page)
+
+	// The sheet applies the sorts in the order they are picked, and numbers
+	// each one to say which decides first.
+	await page.getByText("Favourite authors").click()
+	await page.getByText("Last Added").click()
+
+	await expect(page).toHaveURL(
+		/sort=MediaSort\.RecommendedAuthors&sort=MediaSort\.IdDesc/
+	)
+	// Options keep their sheet order, so "Last Added" sits above "Favourite
+	// authors" while carrying the lower priority number.
+	await expect(page.getByTestId("sort-position")).toHaveText(["2", "1"])
+
+	await page.getByRole("link", { name: "Done", exact: true }).click()
+
+	// Both shared-author entries score alike, so the entry added last leads;
+	// everything the first sort leaves unscored falls in by entry id.
+	await expect
+		.poll(() => visibleTitles(page))
+		.toEqual([
+			"Shared author work",
+			"Sequel work",
+			"Series work",
+			"Solo author work",
+			"Shared author finished",
+			"Voice acted work",
+			"Unrelated work",
+			"Prequel done",
+		])
+})
+
 test("asks for recommendation data only when a recommendation sort is selected", async ({
 	worker,
 	newPage,

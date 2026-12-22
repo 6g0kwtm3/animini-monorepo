@@ -12,6 +12,7 @@ import {
 	ListItem,
 	ListItemContent,
 	ListItemContentTitle,
+	ListItemTrailingSupportingText,
 	Subheader,
 } from "@animedes/components/List"
 import { Sheet, SheetBody } from "@animedes/components/Sheet"
@@ -38,7 +39,8 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
-import { MediaListSort } from "~/lib/MediaListSort"
+import { parseMediaListSorts } from "~/lib/mediaListOrdering"
+import { MediaListSort, type MediaListSortValue } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
@@ -276,9 +278,10 @@ function Filter() {
 }
 
 /**
- * Sort sheet, opened from the app bar (`?sheet=sort`). Picking an option
- * submits `?sort=` without the sheet parameter, so the list reorders and the
- * sheet closes in one step.
+ * Sort sheet, opened from the app bar (`?sheet=sort`). Each option appends to
+ * the `?sort=` chain, so the list orders by the first sort picked and falls
+ * back to the next one on ties; the sheet stays open to add or drop one, and
+ * the position number shows which sort decides first.
  */
 function SortSheet() {
 	const { pathname } = useLocation()
@@ -291,10 +294,27 @@ function SortSheet() {
 	const options =
 		params.typelist === "animelist" ? ANIME_SORT_OPTIONS : MANGA_SORT_OPTIONS
 
-	const selected = searchParams.getAll("sort")
+	const selected = parseMediaListSorts(searchParams.getAll("sort"))
 
 	const cleared = copySearchParams(searchParams)
 	cleared.delete("sort")
+
+	const sorted = (sorts: readonly MediaListSortValue[]) => {
+		const next = copySearchParams(searchParams)
+		next.delete("sort")
+		for (const sort of sorts) {
+			void next.append("sort", sort)
+		}
+		next.set("sheet", "sort")
+		return next
+	}
+
+	const toggle = (value: MediaListSortValue) => {
+		const next = selected.includes(value)
+			? selected.filter((sort) => sort !== value)
+			: [...selected, value]
+		void navigate({ pathname, search: `?${sorted(next)}` })
+	}
 
 	const close = () => {
 		void navigate({ pathname, search: `?${searchParams}` })
@@ -308,36 +328,51 @@ function SortSheet() {
 						{m.sort()}
 					</Subheader>
 					<List lines="one" render={<div />}>
-						{Object.entries(options).map(([value, label], index) => (
-							<ListItem
-								key={value}
-								data-key={value}
-								first={index === 0}
-								last={false}
-								render={<Label />}
-							>
-								<Radio
-									defaultChecked={selected.includes(value)}
-									name="sort"
-									onChange={() => {
-										const next = copySearchParams(searchParams)
-										next.set("sort", value)
-										void navigate({ pathname, search: `?${next}` })
-									}}
-									value={value}
-								/>
-								<ListItemContent>
-									<ListItemContentTitle>{label}</ListItemContentTitle>
-								</ListItemContent>
-							</ListItem>
-						))}
+						{Object.entries(options).map(([value, label], index) => {
+							const position = selected.indexOf(value as MediaListSortValue)
+							return (
+								<ListItem
+									key={value}
+									data-key={value}
+									first={index === 0}
+									last={false}
+									render={<Label />}
+								>
+									<Checkbox
+										checked={position !== -1}
+										name="sort"
+										onChange={() => {
+											toggle(value as MediaListSortValue)
+										}}
+										value={value}
+									/>
+									<ListItemContent>
+										<ListItemContentTitle>{label}</ListItemContentTitle>
+									</ListItemContent>
+									{position === -1 ? null : (
+										<ListItemTrailingSupportingText data-testid="sort-position">
+											{position + 1}
+										</ListItemTrailingSupportingText>
+									)}
+								</ListItem>
+							)
+						})}
 						<ListItem
 							first={false}
-							last
+							last={false}
 							render={<A href={{ pathname, search: `?${cleared}` }} />}
 						>
 							<ListItemContent>
 								<ListItemContentTitle>{m.default_order()}</ListItemContentTitle>
+							</ListItemContent>
+						</ListItem>
+						<ListItem
+							first={false}
+							last
+							render={<A href={{ pathname, search: `?${searchParams}` }} />}
+						>
+							<ListItemContent>
+								<ListItemContentTitle>{m.done()}</ListItemContentTitle>
 							</ListItemContent>
 						</ListItem>
 					</List>

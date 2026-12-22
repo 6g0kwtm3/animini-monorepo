@@ -9,9 +9,9 @@
  * - "sequels": entry is recommended when it is a SEQUEL of an entry that is
  *   COMPLETED.
  *
- * Completed entries are never recommended (they are not next work). The
- * recommended band comes first, ordered by score, and the rest keeps the
- * default order.
+ * Each mode yields a score per entry, which the list's sort chain ranks
+ * descending; unscored entries fall through to the next requested sort.
+ * Completed entries are never recommended (they are not next work).
  */
 
 import { MediaListSort } from "./MediaListSort"
@@ -88,13 +88,6 @@ export function creditedStaffIds(
 	return [...ids]
 }
 
-export interface AuthorAffinityInput {
-	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
-	status: null | string | undefined
-	/** Staff edges on the entry's media, with their production role per edge. */
-	staff: Iterable<StaffEdge> | null | undefined
-}
-
 export interface CreditedStaffSource {
 	staff: Iterable<StaffEdge> | null | undefined
 }
@@ -128,37 +121,11 @@ export function authorAffinityScores(
 }
 
 /**
- * Highest score first, stable on ties; completed entries and entries that
- * score nothing keep the default order at the end.
+ * Whether an entry can be recommended at all: completed work is behind you,
+ * and an entry the collection says nothing about is not next work either.
  */
-function sortByScore<T extends { status: null | string | undefined }>(
-	items: readonly T[],
-	scoreOf: (item: T, index: number) => number
-): T[] {
-	const band = items
-		.flatMap((item, index) => {
-			const score = scoreOf(item, index)
-			return item.status != null && item.status !== "COMPLETED" && score > 0
-				? [{ item, score, index }]
-				: []
-		})
-		.sort((a, b) => b.score - a.score || a.index - b.index)
-
-	const bandIndexes = new Set(band.map(({ index }) => index))
-
-	return [
-		...band.map(({ item }) => item),
-		...items.filter((_, index) => !bandIndexes.has(index)),
-	]
-}
-
-export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
-	items: readonly T[],
-	collection: readonly CreditedStaffSource[] = items
-): T[] {
-	const scores = authorAffinityScores(items, collection)
-
-	return sortByScore(items, (_, index) => scores[index] ?? 0)
+export function isRecommendable(status: null | string | undefined): boolean {
+	return status != null && status !== "COMPLETED"
 }
 
 export interface RelatedEntryInput {
@@ -224,35 +191,15 @@ export function relatedClusterSizes(
 }
 
 /**
- * Sequels mode: entries whose franchises are best represented on the list lead
- * — the cluster they belong to, minus themselves, in default order on ties.
- * Completed entries stay in the default band.
+ * Sequels score per item: how many other entries of the collection belong to
+ * the item's franchise. The entry itself never counts, so a standalone work
+ * scores 0.
  */
-export function sortByRelatedEntries<T extends RelatedEntryInput>(
-	items: readonly T[],
+export function relatedEntryScores(
+	items: readonly RelatedEntryInput[],
 	collection: readonly RelatedEntryInput[] = items
-): T[] {
+): number[] {
 	const sizes = relatedClusterSizes(collection)
 
-	return sortByScore(items, (item) => (sizes.get(item.mediaId) ?? 1) - 1)
-}
-
-/**
- * Stable two-band split: recommended items first, default order preserved
- * within each band.
- */
-export function sortRecommendedFirst<T>(
-	items: readonly T[],
-	isRecommendedFn: (item: T) => boolean
-): T[] {
-	const recommended: T[] = []
-	const rest: T[] = []
-	for (const item of items) {
-		if (isRecommendedFn(item)) {
-			void recommended.push(item)
-		} else {
-			void rest.push(item)
-		}
-	}
-	return [...recommended, ...rest]
+	return items.map((item) => (sizes.get(item.mediaId) ?? 1) - 1)
 }

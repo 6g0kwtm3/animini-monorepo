@@ -8,6 +8,7 @@
 	"filter": "Filter",
 	"sort": "Sort",
 	"default_order": "Default order",
+	"done": "Done",
 	"more": "More",
 	"login": "Login",
 	"token": "Token",
