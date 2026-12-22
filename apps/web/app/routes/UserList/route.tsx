@@ -39,7 +39,10 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
-import { parseMediaListSorts } from "~/lib/mediaListOrdering"
+import {
+	parseMediaListSort,
+	parseMediaListSorts,
+} from "~/lib/mediaListOrdering"
 import { MediaListSort, type MediaListSortValue } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
@@ -303,7 +306,7 @@ function SortSheet() {
 		const next = copySearchParams(searchParams)
 		next.delete("sort")
 		for (const sort of sorts) {
-			void next.append("sort", sort)
+			next.append("sort", sort)
 		}
 		next.set("sheet", "sort")
 		return next
@@ -328,12 +331,16 @@ function SortSheet() {
 						{m.sort()}
 					</Subheader>
 					<List lines="one" render={<div />}>
-						{Object.entries(options).map(([value, label], index) => {
-							const position = selected.indexOf(value as MediaListSortValue)
-							return (
+						{Object.entries(options).flatMap(([key, label], index) => {
+							const value = parseMediaListSort(key)
+							if (value == null) {
+								return []
+							}
+							const position = selected.indexOf(value)
+							return [
 								<ListItem
-									key={value}
-									data-key={value}
+									key={key}
+									data-key={key}
 									first={index === 0}
 									last={false}
 									render={<Label />}
@@ -342,9 +349,9 @@ function SortSheet() {
 										checked={position !== -1}
 										name="sort"
 										onChange={() => {
-											toggle(value as MediaListSortValue)
+											toggle(value)
 										}}
-										value={value}
+										value={key}
 									/>
 									<ListItemContent>
 										<ListItemContentTitle>{label}</ListItemContentTitle>
@@ -354,8 +361,8 @@ function SortSheet() {
 											{position + 1}
 										</ListItemTrailingSupportingText>
 									)}
-								</ListItem>
-							)
+								</ListItem>,
+							]
 						})}
 						<ListItem
 							first={false}

@@ -21,6 +21,13 @@ import {
 	type StaffEdge,
 } from "./recommendationSort"
 
+/** One sort value, or null when the string names something else. */
+export function parseMediaListSort(
+	value: null | string | undefined
+): MediaListSortValue | null {
+	return value != null && MediaListSortSchema.allows(value) ? value : null
+}
+
 /**
  * The requested sorts, in priority order. Unknown values and repeats are
  * dropped, so a hand-typed URL cannot reach the comparators.
@@ -30,12 +37,9 @@ export function parseMediaListSorts(
 ): MediaListSortValue[] {
 	const sorts: MediaListSortValue[] = []
 	for (const value of values) {
-		if (
-			value != null
-			&& MediaListSortSchema.allows(value)
-			&& !sorts.includes(value)
-		) {
-			void sorts.push(value)
+		const sort = parseMediaListSort(value)
+		if (sort != null && !sorts.includes(sort)) {
+			void sorts.push(sort)
 		}
 	}
 	return sorts

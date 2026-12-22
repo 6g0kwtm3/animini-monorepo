@@ -11,8 +11,6 @@ import {
 	relatedEntryScores,
 } from "./recommendationSort"
 
-const CURRENT = { status: "CURRENT" } as const
-
 void describe("isCreditedRole", () => {
 	it("accepts Story, Art and Original Creator in any casing or spacing", () => {
 		expect(isCreditedRole("Story")).toBe(true)

@@ -492,7 +492,7 @@ function ListBody({
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, params.selected, sortsKey])
+	}, [data?.MediaListCollection.lists, params.selected, sorts])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
