@@ -393,8 +393,8 @@ catalogs:
       specifier: 14.14.0
       version: 14.14.0
     msw:
-      specifier: 3.0.11
-      version: 3.0.11
+      specifier: 3.0.12
+      version: 3.0.12
     nodemon:
       specifier: 3.1.14
       version: 3.1.14
@@ -561,7 +561,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
       wrangler:
         specifier: 'catalog:'
         version: 4.175.0(@types/node@26.6.12)(vitest@5.1.2)
@@ -809,7 +809,7 @@ importers:
         version: 10.1.5(graphql@17.1.0)
       '@msw/playwright':
         specifier: 'catalog:'
-        version: 0.7.0(msw@3.0.11)(supports-color@5.5.0)
+        version: 0.7.0(msw@3.0.12)(supports-color@5.5.0)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.0
@@ -827,7 +827,7 @@ importers:
         version: 6.0.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(crossws@0.4.17)(graphql@17.1.0)
       msw:
         specifier: 'catalog:'
-        version: 3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4)
+        version: 3.0.12(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4)
       nodemon:
         specifier: 'catalog:'
         version: 3.1.14
@@ -851,7 +851,7 @@ importers:
         version: 12.1.0(cac@7.1.1)(crossws@0.4.17)(srvx@1.0.8)(vite@8.4.4)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   apps/web-flags:
     dependencies:
@@ -1061,13 +1061,13 @@ importers:
         version: 8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/eslint-plugin-jsx:
     dependencies:
       '@typescript-eslint/utils':
         specifier: latest
-        version: 8.76.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
+        version: 8.77.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -1092,7 +1092,7 @@ importers:
         version: 8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(typescript@7.1.0-dev.20261202.1)
       '@typescript-eslint/typescript-estree':
         specifier: latest
-        version: 8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
+        version: 8.77.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.1.0-dev.20261202.1
@@ -1104,7 +1104,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/eslint-plugin-relay:
     dependencies:
@@ -1144,7 +1144,7 @@ importers:
         version: 3.2.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(typescript@7.1.0-dev.20261202.1)(vitest@5.1.2)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/extra-outlet:
     dependencies:
@@ -1193,7 +1193,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/load-assets:
     dependencies:
@@ -1276,7 +1276,7 @@ importers:
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/markdown:
     dependencies:
@@ -1333,7 +1333,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/ts-config: {}
 
@@ -1378,7 +1378,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   packages/utilities:
     devDependencies:
@@ -5707,8 +5707,8 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/project-service@8.76.0':
-    resolution: {integrity: sha512-2gboj5OdZnSy8fa18oda9Tq1Ci12bkES1zKI1CGS3a2jHWaFQblglQdH6jbupOp7edEcEhrEG4Z03NaX4zEVpg==}
+  '@typescript-eslint/project-service@8.77.0':
+    resolution: {integrity: sha512-l12aAWXIt75NneURk/9B/QhN95eV+5Vq8uRxFIAZeaJwMZEDyMrdZCWb5ahXLigU5h4LBX6r9F2mcee45rXKnQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
@@ -5721,14 +5721,18 @@ packages:
     resolution: {integrity: sha512-KVbsme1Zf4klZYq/1gzE3J2jtE/k34FrFv/Fx7il62SkIaL+d+nMOKDK8fe4wuaDpcAFMWsV5lZQeCdpV6AKfA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
+  '@typescript-eslint/scope-manager@8.77.0':
+    resolution: {integrity: sha512-XwAZH/uDu+mmfxj+8RQQPVJhAKi+sXVMB2Q2GmfhlpdBgi1EgyZikbT2UpqhUBsWryOxY36euvrTygKb/hiPpg==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
   '@typescript-eslint/tsconfig-utils@8.74.0':
     resolution: {integrity: sha512-p07wAuaS6BjCYgOSXKJi4YhvTnAf7fiG37e9THcpnYaQEt2QiTTYZWKwUFNgeRiywiMudazhzgddAirZ0GgHtQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/tsconfig-utils@8.76.0':
-    resolution: {integrity: sha512-YMfqFYyL+K7X+yE2n+NTgDbctdSfZUF4WkAb0KUFskdY59JSxLWfes7H891oRsDnUbG2RJR3IOy/krOlUsvr4A==}
+  '@typescript-eslint/tsconfig-utils@8.77.0':
+    resolution: {integrity: sha512-0L+RQvK6DSK4OMfYilcVVbUEbNQfbNv5CNYROO/iTOZ3P2+KFP+D7aPQQIwhUovrNFQGxp4i7ZAEk7A5mmtONg==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
@@ -5748,6 +5752,10 @@ packages:
     resolution: {integrity: sha512-24hyaXm6fNuSu0vsfyRuhVRqh0EVlKEu0cSswcC2+j/1TwZgEkiP7ubE+u9D4NRO0HyUpdC/I6K+BrFfG4VU+g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
+  '@typescript-eslint/types@8.77.0':
+    resolution: {integrity: sha512-NHEz9nEsuZ/r0TdZsix3DesI3E6RYtkg/AjvomHxMQxh0/UCmLf9Ie2SJ08gxosqbygj/GHlMl//cnaIjxb8aA==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
   '@typescript-eslint/typescript-estree@8.74.0':
     resolution: {integrity: sha512-wL348k6l92DNG+kPP5rVpKwNBoz7a3xRZy3TPKc1uymQttd7u7gcMv3eENmcuh4CjC4mO3FTM0DYstFXMyDLuw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -5758,8 +5766,8 @@ packages:
       '@typescript/native':
         optional: true
 
-  '@typescript-eslint/typescript-estree@8.76.0':
-    resolution: {integrity: sha512-EMNEt7arO9LBf2STCerEOuEmw8MPdIt3LDBAbvPM3w4vSrJomCto6p2kZ4QGUvPH8dEV86FyHLeZ5hEJ3Yoj7g==}
+  '@typescript-eslint/typescript-estree@8.77.0':
+    resolution: {integrity: sha512-vzGgZBLFLQjFSP57Zb+HD1KG+xvS6XnJWJDl7EwYFuD2onhBNOLg5cXGls/MJUedEIy/+iO8OhCijFzA1TDSFw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       '@typescript/native': npm:typescript@>=7.1.0-dev.20261009.1 || >=7.1.0-beta <7.1.0-dev
@@ -5778,8 +5786,8 @@ packages:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
-  '@typescript-eslint/utils@8.76.0':
-    resolution: {integrity: sha512-jFiCteg98LbMXBmGG9/5LKd2o9YrM030MzvxST6mWAIZcVCAIqIqWq9R3OhUiglBWujn4DVwJid5dG3Afckq6g==}
+  '@typescript-eslint/utils@8.77.0':
+    resolution: {integrity: sha512-KYzsvQe0SpAbLwxQr4QgCNhOl6Vq3HvcqS73GUsZbSWS2Q+XnyQkKB3PffGvMmwZabUfGBp7BVz7xSad077IOA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
@@ -5791,6 +5799,10 @@ packages:
 
   '@typescript-eslint/visitor-keys@8.76.0':
     resolution: {integrity: sha512-6UpwGN+GRJHab+ultfBzfKzUMZL4yaRAWvcpZt/l8ZavFItPL25s+c+NmhkodlvngWmvVcrWMG6/g+aRClQmjg==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@typescript-eslint/visitor-keys@8.77.0':
+    resolution: {integrity: sha512-e9PamQeZQ8a69fJwJ4jX18GIGFUgnax2uKBVWJlXznN7wJI8crevWDo3hKIDE5Yw9MAwlb7ICG/uV3DAq4EfsQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
   '@typescript/analyze-trace@0.10.1':
@@ -7440,8 +7452,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  msw@3.0.11:
-    resolution: {integrity: sha512-+GcjqNEEo8Z1v6xtGI1+4b8zMmqBjb8najJKKfqXSRHn08uuwVrSdls3R/K9at0JGASzkahJ08n6b3irThS+BA==}
+  msw@3.0.12:
+    resolution: {integrity: sha512-GzSeNZMpgbo52yi4cthsRtrUdUlHKluJYk48rzGmCzckZgTtFB6SWzupa4zyOdEx8DEQv9HMaJAiqeHY0un6ZQ==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -9490,7 +9502,7 @@ snapshots:
       dotenv: 16.3.1
       undici: 8.13.1
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   '@codspeed/core@6.1.1(debug@4.4.3)(supports-color@10.2.2)':
     dependencies:
@@ -9507,7 +9519,7 @@ snapshots:
       '@codspeed/core': 6.1.1(debug@4.4.3)(supports-color@10.2.2)
       tinybench: 6.2.5
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -10460,10 +10472,10 @@ snapshots:
       '@types/react': 19.3.4(patch_hash=0644c3d0cdf31ec951c5e499a38cd81fd4650358f0b7e9a08de9328a218c6dc3)
       react: 19.3.1
 
-  '@msw/playwright@0.7.0(msw@3.0.11)(supports-color@5.5.0)':
+  '@msw/playwright@0.7.0(msw@3.0.12)(supports-color@5.5.0)':
     dependencies:
       '@mswjs/interceptors': 0.45.15(supports-color@5.5.0)
-      msw: 3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4)
+      msw: 3.0.12(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4)
       outvariant: 1.4.3
     transitivePeerDependencies:
       - supports-color
@@ -12022,7 +12034,7 @@ snapshots:
       '@storybook/icons': 2.2.0(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@3.6.2)(react@19.3.1)
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
     transitivePeerDependencies:
       - react
 
@@ -12124,7 +12136,7 @@ snapshots:
       '@stryker-mutator/util': 10.1.1
       semver: 7.8.6
       tslib: 2.8.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
 
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.29.17)':
     dependencies:
@@ -12463,10 +12475,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/project-service@8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
+  '@typescript-eslint/project-service@8.77.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
     dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.76.0(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/types': 8.76.0
+      '@typescript-eslint/tsconfig-utils': 8.77.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/types': 8.77.0
       debug: 4.4.3(supports-color@10.2.2)
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
@@ -12482,11 +12494,16 @@ snapshots:
       '@typescript-eslint/types': 8.76.0
       '@typescript-eslint/visitor-keys': 8.76.0
 
+  '@typescript-eslint/scope-manager@8.77.0':
+    dependencies:
+      '@typescript-eslint/types': 8.77.0
+      '@typescript-eslint/visitor-keys': 8.77.0
+
   '@typescript-eslint/tsconfig-utils@8.74.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
-  '@typescript-eslint/tsconfig-utils@8.76.0(@typescript/typescript6@6.0.2)':
+  '@typescript-eslint/tsconfig-utils@8.77.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
@@ -12507,6 +12524,8 @@ snapshots:
 
   '@typescript-eslint/types@8.76.0': {}
 
+  '@typescript-eslint/types@8.77.0': {}
+
   '@typescript-eslint/typescript-estree@8.74.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(typescript@7.1.0-dev.20261202.1)':
     dependencies:
       '@typescript-eslint/project-service': 8.74.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)
@@ -12524,12 +12543,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/typescript-estree@8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)':
+  '@typescript-eslint/typescript-estree@8.77.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)':
     dependencies:
-      '@typescript-eslint/project-service': 8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)
-      '@typescript-eslint/tsconfig-utils': 8.76.0(@typescript/typescript6@6.0.2)
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/visitor-keys': 8.76.0
+      '@typescript-eslint/project-service': 8.77.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)
+      '@typescript-eslint/tsconfig-utils': 8.77.0(@typescript/typescript6@6.0.2)
+      '@typescript-eslint/types': 8.77.0
+      '@typescript-eslint/visitor-keys': 8.77.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 11.0.10
       semver: 7.8.6
@@ -12554,12 +12573,12 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/utils@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)':
+  '@typescript-eslint/utils@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
-      '@typescript-eslint/scope-manager': 8.76.0
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/typescript-estree': 8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
+      '@typescript-eslint/scope-manager': 8.77.0
+      '@typescript-eslint/types': 8.77.0
+      '@typescript-eslint/typescript-estree': 8.77.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(tsrs@7.1.0-beta.tsrs4)(typescript@7.1.0-dev.20261202.1)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
@@ -12575,6 +12594,11 @@ snapshots:
   '@typescript-eslint/visitor-keys@8.76.0':
     dependencies:
       '@typescript-eslint/types': 8.76.0
+      eslint-visitor-keys: 5.0.1
+
+  '@typescript-eslint/visitor-keys@8.77.0':
+    dependencies:
+      '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
 
   '@typescript/analyze-trace@0.10.1':
@@ -12636,14 +12660,14 @@ snapshots:
       - ocache
       - srvx
 
-  '@vitest/mocker@5.1.2(msw@3.0.11)(vite@8.4.4)':
+  '@vitest/mocker@5.1.2(msw@3.0.12)(vite@8.4.4)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      msw: 3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@10.2.2)(vite@8.4.4)
+      msw: 3.0.12(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@10.2.2)(vite@8.4.4)
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
@@ -13448,7 +13472,7 @@ snapshots:
     dependencies:
       '@typescript-eslint/utils': 8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@10.2.2)(typescript@7.1.0-dev.20261202.1)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4)
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -14395,7 +14419,7 @@ snapshots:
 
   ms@2.1.3: {}
 
-  msw@3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@10.2.2)(vite@8.4.4):
+  msw@3.0.12(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@10.2.2)(vite@8.4.4):
     dependencies:
       '@inquirer/confirm': 6.4.2(@types/node@26.6.12)
       '@msw/url': 0.1.3
@@ -14418,7 +14442,7 @@ snapshots:
       - supports-color
     optional: true
 
-  msw@3.0.11(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4):
+  msw@3.0.12(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(graphql@17.1.0)(supports-color@5.5.0)(vite@8.4.4):
     dependencies:
       '@inquirer/confirm': 6.4.2(@types/node@26.6.12)
       '@msw/url': 0.1.3
@@ -15980,10 +16004,10 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.11)(vite@8.4.4):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(msw@3.0.12)(vite@8.4.4):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@3.0.11)(vite@8.4.4)
+      '@vitest/mocker': 5.1.2(msw@3.0.12)(vite@8.4.4)
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
