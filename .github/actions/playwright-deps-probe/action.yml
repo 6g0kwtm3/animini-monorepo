@@ -8,16 +8,19 @@ runs:
       shell: bash
       run: |
         set -uo pipefail
+        set +e
 
         summary="$GITHUB_STEP_SUMMARY"
-        version="$(pnpm --filter=web exec playwright --version 2>/dev/null || echo unknown)"
+        trap 'cat "$summary" 2>/dev/null' EXIT
+
+        version="$(pnpm --filter=web exec playwright --version 2>/dev/null)"
         {
           echo "## Playwright deps on \`$RUNNER_NAME\`"
           echo
-          echo "- runner: \`$RUNNER_NAME\` / \`${ImageOS:-unknown}\`"
           echo "- os: $(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME")"
           echo "- kernel: \`$(uname -sm)\`"
-          echo "- playwright: \`$version\`"
+          echo "- base image: \`${ImageOS:-none}\` \`${ImageVersion:-none}\`"
+          echo "- playwright: \`${version:-unknown}\`"
           echo
         } >> "$summary"
 
@@ -25,7 +28,7 @@ runs:
         pnpm --filter=web exec playwright install-deps --dry-run > "$dry_run" 2>&1
         dry_run_status=$?
 
-        packages="$(grep -o -- '--no-install-recommends.*' "$dry_run" | tr ' ' '\n' | grep -v '^-' | grep -v '^$' | sort -u || true)"
+        packages="$(grep -o -- '--no-install-recommends.*' "$dry_run" | tr ' ' '\n' | grep -v '^-' | grep -v '^$' | sort -u)"
         total=0
         present=0
         missing=""
@@ -35,7 +38,7 @@ runs:
           if dpkg -s "${package%;}" > /dev/null 2>&1; then
             present=$((present + 1))
           else
-            missing="$missing ${package%;}"
+            missing="$missing $package"
           fi
         done <<< "$packages"
 
@@ -48,7 +51,7 @@ runs:
           fi
           echo "| packages Playwright wants | already installed | missing |"
           echo "| --- | --- | --- |"
-          echo "| $total | $present | $(echo "$missing" | wc -w) |"
+          echo "| $total | $present | $(echo $missing | wc -w) |"
           echo
           if [ "$total" -eq 0 ]; then
             echo "Could not parse a package list out of the dry run."
@@ -75,15 +78,16 @@ runs:
         } >> "$summary"
 
         time_update() {
-          local start end
+          local start end status
           sudo rm -rf /var/lib/apt/lists/*
           start=$(date +%s%N)
-          sudo apt-get update -qq > /dev/null 2>&1
+          sudo apt-get update -qq > "$RUNNER_TEMP/apt-update.log" 2>&1
+          status=$?
           end=$(date +%s%N)
-          echo $(((end - start) / 1000000))
+          echo "$(((end - start) / 1000000)) $status"
         }
 
-        default_ms="$(time_update)"
+        read -r default_ms default_status <<< "$(time_update)"
 
         sudo tee /etc/apt/apt.conf.d/99github-actions-hacks-probe > /dev/null <<'EOF'
         Acquire::Languages "none";
@@ -95,17 +99,27 @@ runs:
         Acquire::IndexTargets::deb::CNF::DefaultEnabled "false";
         EOF
 
-        hacked_ms="$(time_update)"
+        read -r hacked_ms hacked_status <<< "$(time_update)"
 
         {
           echo "### apt-get update, from empty lists"
           echo
           echo "| defaults | github-actions-hacks apt settings |"
           echo "| --- | --- |"
-          echo "| ${default_ms} ms | ${hacked_ms} ms |"
+          echo "| ${default_ms} ms (exit ${default_status}) | ${hacked_ms} ms (exit ${hacked_status}) |"
           echo
+          if [ "$default_status" -ne 0 ] || [ "$hacked_status" -ne 0 ]; then
+            echo "An exit status other than 0 means a package source failed; the timing is then not comparable."
+            echo
+            echo "<details><summary>last apt-get update output</summary>"
+            echo
+            echo '```'
+            tail -c 2000 "$RUNNER_TEMP/apt-update.log"
+            echo '```'
+            echo
+            echo "</details>"
+            echo
+          fi
           echo "One sample each, defaults first, so treat it as indicative rather than a benchmark."
           echo
         } >> "$summary"
-
-        cat "$summary"
