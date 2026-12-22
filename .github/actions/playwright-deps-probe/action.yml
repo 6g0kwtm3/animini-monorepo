@@ -73,7 +73,7 @@ runs:
           local start end status
           sudo rm -rf /var/lib/apt/lists/*
           start=$(date +%s%N)
-          sudo apt-get update -qq > "$RUNNER_TEMP/apt-update.log" 2>&1
+          sudo apt-get update -qq 2>&1 | tee "$RUNNER_TEMP/apt-update.log" > /dev/null
           status=$?
           end=$(date +%s%N)
           echo "$(((end - start) / 1000000)) $status"
@@ -117,21 +117,21 @@ runs:
         time_dpkg_install() {
           local start end status
           start=$(date +%s%N)
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}" > "$RUNNER_TEMP/apt-install.log" 2>&1
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}" 2>&1 | tee "$RUNNER_TEMP/apt-install.log" > /dev/null
           status=$?
           end=$(date +%s%N)
           echo "$(((end - start) / 1000000)) $status"
         }
 
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --download-only --no-install-recommends "${packages[@]}" > "$RUNNER_TEMP/apt-download.log" 2>&1
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --download-only --no-install-recommends "${packages[@]}" 2>&1 | tee "$RUNNER_TEMP/apt-download.log" > /dev/null
         download_status=$?
 
         read -r install_ms install_status <<< "$(time_dpkg_install)"
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" > "$RUNNER_TEMP/apt-purge.log" 2>&1
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" 2>&1 | tee "$RUNNER_TEMP/apt-purge.log" > /dev/null
 
         write_hack_settings
         read -r install_hacked_ms install_hacked_status <<< "$(time_dpkg_install)"
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" > "$RUNNER_TEMP/apt-purge.log" 2>&1
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" 2>&1 | tee "$RUNNER_TEMP/apt-purge.log" > /dev/null
 
         {
           echo "### apt-get install, ${#packages[@]} packages, downloads already cached"
