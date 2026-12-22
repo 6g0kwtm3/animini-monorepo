@@ -76,6 +76,16 @@ export function needsEntrySortFields(
 	return requested(sorts, ENTRY_FIELD_SORTS)
 }
 
+/**
+ * Whether the chain sorts by English title, the one field of the title that
+ * nothing else on the list needs.
+ */
+export function needsEnglishTitle(
+	sorts: readonly MediaListSortValue[]
+): boolean {
+	return sorts.includes(MediaListSort.TitleEnglish)
+}
+
 /** Whether any requested sort orders by a field of the entry's media. */
 export function needsMediaSortFields(
 	sorts: readonly MediaListSortValue[]
@@ -113,8 +123,8 @@ export interface RecommendationInput {
 export interface SortableRow extends RecommendationInput {
 	/** Id of the list entry behind the row, when the media is on the list. */
 	entryId: null | number
-	/** Displayed title. */
-	title: string
+	/** The title the English-title sort compares: English when the media has one. */
+	titleEnglish: string
 	progress: null | number
 	score: null | number
 	updatedAt: null | number
@@ -152,7 +162,10 @@ function descending(pick: (row: RankedRow) => null | number | undefined) {
 }
 
 const ORDERS: Readonly<Record<MediaListSortValue, Order<RankedRow>>> = {
-	[MediaListSort.TitleEnglish]: mapInput(string, (row) => row.item.title),
+	[MediaListSort.TitleEnglish]: mapInput(
+		string,
+		(row) => row.item.titleEnglish
+	),
 	[MediaListSort.ScoreDesc]: descending((row) => row.item.score),
 	[MediaListSort.ProgressDesc]: descending((row) => row.item.progress),
 	[MediaListSort.UpdatedTimeDesc]: descending((row) => row.item.updatedAt),
@@ -188,8 +201,14 @@ export function orderRows<T extends SortableRow>(
 		return [...items]
 	}
 
-	const authorScores = authorAffinityScores(items, collection)
-	const sequelScores = relatedEntryScores(items, collection)
+	// Each recommendation score is a pass over the collection, so only pay for
+	// the one the chain actually ranks by.
+	const authorScores = sorts.includes(MediaListSort.RecommendedAuthors)
+		? authorAffinityScores(items, collection)
+		: []
+	const sequelScores = sorts.includes(MediaListSort.RecommendedSequels)
+		? relatedEntryScores(items, collection)
+		: []
 
 	const ranked = items.map((item, index) => ({
 		item,

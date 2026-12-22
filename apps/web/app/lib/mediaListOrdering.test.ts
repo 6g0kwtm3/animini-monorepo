@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	fuzzyDateKey,
+	needsEnglishTitle,
 	needsEntrySortFields,
 	needsMediaSortFields,
 	needsRecommendations,
@@ -15,7 +16,7 @@ const row = (
 	props: { mediaId: number } & Partial<Omit<SortableRow, "mediaId">>
 ): SortableRow => ({
 	entryId: props.mediaId,
-	title: `Title ${props.mediaId}`,
+	titleEnglish: `Title ${props.mediaId}`,
 	status: "CURRENT",
 	progress: null,
 	score: null,
@@ -86,6 +87,13 @@ void describe("requested sort fields", () => {
 	it("gates media fields on the sorts that read the media", () => {
 		expect(needsMediaSortFields([MediaListSort.ScoreDesc])).toBe(false)
 		expect(needsMediaSortFields([MediaListSort.AvgScore])).toBe(true)
+	})
+
+	it("asks for the English title only when the chain sorts by it", () => {
+		expect(needsEnglishTitle([MediaListSort.ScoreDesc])).toBe(false)
+		expect(
+			needsEnglishTitle([MediaListSort.IdDesc, MediaListSort.TitleEnglish])
+		).toBe(true)
 	})
 })
 
@@ -191,9 +199,9 @@ void describe("orderRows", () => {
 
 	it("orders titles alphabetically", () => {
 		const rows = [
-			row({ mediaId: 1, title: "Bee" }),
-			row({ mediaId: 2, title: "Ant" }),
-			row({ mediaId: 3, title: "Cat" }),
+			row({ mediaId: 1, titleEnglish: "Bee" }),
+			row({ mediaId: 2, titleEnglish: "Ant" }),
+			row({ mediaId: 3, titleEnglish: "Cat" }),
 		]
 
 		expect(order(rows, [MediaListSort.TitleEnglish])).toEqual([2, 1, 3])

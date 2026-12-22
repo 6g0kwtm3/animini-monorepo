@@ -26,6 +26,7 @@ import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import {
 	fuzzyDateKey,
+	needsEnglishTitle,
 	needsEntrySortFields,
 	needsMediaSortFields,
 	needsRecommendations,
@@ -56,6 +57,7 @@ const NavUserListEntriesQuery = graphql`
 		$withRecommendations: Boolean!
 		$withEntrySortFields: Boolean!
 		$withMediaSortFields: Boolean!
+		$withEnglishTitle: Boolean!
 	) @raw_response_type @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
@@ -80,6 +82,7 @@ const NavUserListEntriesQuery = graphql`
 					media @required(action: LOG) {
 						id
 						title {
+							english @include(if: $withEnglishTitle)
 							userPreferred
 						}
 						weightedScore @include(if: $withMediaSortFields)
@@ -96,6 +99,7 @@ const NavUserListEntriesQuery = graphql`
 								node {
 									id
 									title {
+										english @include(if: $withEnglishTitle)
 										userPreferred
 									}
 									...MediaListItem_media @alias
@@ -150,6 +154,7 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 		withRecommendations: needsRecommendations(sorts),
 		withEntrySortFields: needsEntrySortFields(sorts),
 		withMediaSortFields: needsMediaSortFields(sorts),
+		withEnglishTitle: needsEnglishTitle(sorts),
 	})
 
 	return { selectedList, params }
@@ -386,13 +391,19 @@ function ListBody({
 			if (direct) {
 				return direct
 			}
+			// A group of list entries stands for the newest part added, so its
+			// sort keys are the same on every render and match "Last Added".
+			let newest: ReturnType<typeof allEntries.get>
 			for (const partId of row.relations.keys()) {
 				const part = allEntries.get(partId)
-				if (part) {
-					return part
+				if (part == null) {
+					continue
+				}
+				if (newest == null || Number(part.id) > Number(newest.id)) {
+					newest = part
 				}
 			}
-			return undefined
+			return newest
 		}
 
 		const grouped: (typeof output)[] = []
@@ -438,7 +449,8 @@ function ListBody({
 				group,
 				mediaId: Number(entry?.media.id ?? 0),
 				entryId: entry?.id != null ? Number(entry.id) : null,
-				title: media?.title?.userPreferred ?? "",
+				titleEnglish:
+					media?.title?.english ?? media?.title?.userPreferred ?? "",
 				status: entry?.status,
 				progress: entry?.progress ?? null,
 				score: entry?.score ?? null,
@@ -701,7 +713,7 @@ export function ErrorBoundary(): ReactNode {
 interface RowMedia {
 	AddToList_media: AddToList_media$key
 	MediaListItem_media: MediaListItem_media$key
-	title?: null | { userPreferred?: null | string }
+	title?: null | { english?: null | string; userPreferred?: null | string }
 }
 
 interface MediaListMapEntry {
