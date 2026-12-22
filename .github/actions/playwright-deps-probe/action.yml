@@ -1,0 +1,111 @@
+name: Probe playwright deps
+description: Reports which of Playwright's apt dependencies the runner already has, and what the apt settings from lockyer-labs/github-actions-hacks would save
+
+runs:
+  using: composite
+  steps:
+    - name: Probe
+      shell: bash
+      run: |
+        set -uo pipefail
+
+        summary="$GITHUB_STEP_SUMMARY"
+        version="$(pnpm --filter=web exec playwright --version 2>/dev/null || echo unknown)"
+        {
+          echo "## Playwright deps on \`$RUNNER_NAME\`"
+          echo
+          echo "- runner: \`$RUNNER_NAME\` / \`${ImageOS:-unknown}\`"
+          echo "- os: $(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME")"
+          echo "- kernel: \`$(uname -sm)\`"
+          echo "- playwright: \`$version\`"
+          echo
+        } >> "$summary"
+
+        dry_run="$RUNNER_TEMP/install-deps.txt"
+        pnpm --filter=web exec playwright install-deps --dry-run > "$dry_run" 2>&1
+        dry_run_status=$?
+
+        packages="$(grep -o -- '--no-install-recommends.*' "$dry_run" | tr ' ' '\n' | grep -v '^-' | grep -v '^$' | sort -u || true)"
+        total=0
+        present=0
+        missing=""
+        while IFS= read -r package; do
+          [ -n "$package" ] || continue
+          total=$((total + 1))
+          if dpkg -s "${package%;}" > /dev/null 2>&1; then
+            present=$((present + 1))
+          else
+            missing="$missing ${package%;}"
+          fi
+        done <<< "$packages"
+
+        {
+          echo "### System libraries"
+          echo
+          if [ "$dry_run_status" -ne 0 ]; then
+            echo "\`install-deps --dry-run\` exited $dry_run_status, so the list below may be incomplete."
+            echo
+          fi
+          echo "| packages Playwright wants | already installed | missing |"
+          echo "| --- | --- | --- |"
+          echo "| $total | $present | $(echo "$missing" | wc -w) |"
+          echo
+          if [ "$total" -eq 0 ]; then
+            echo "Could not parse a package list out of the dry run."
+          elif [ -z "${missing// /}" ]; then
+            echo "**All present.** \`--with-deps\` can be dropped on this runner."
+          else
+            echo "Missing:\`$missing\`"
+          fi
+          echo
+          if dpkg -s xvfb > /dev/null 2>&1; then
+            echo "\`xvfb\` (the extra package the electron leg installs) is present."
+          else
+            echo "\`xvfb\` (the extra package the electron leg installs) is missing."
+          fi
+          echo
+          echo "<details><summary>install-deps --dry-run output</summary>"
+          echo
+          echo '```'
+          tail -c 4000 "$dry_run"
+          echo '```'
+          echo
+          echo "</details>"
+          echo
+        } >> "$summary"
+
+        time_update() {
+          local start end
+          sudo rm -rf /var/lib/apt/lists/*
+          start=$(date +%s%N)
+          sudo apt-get update -qq > /dev/null 2>&1
+          end=$(date +%s%N)
+          echo $(((end - start) / 1000000))
+        }
+
+        default_ms="$(time_update)"
+
+        sudo tee /etc/apt/apt.conf.d/99github-actions-hacks-probe > /dev/null <<'EOF'
+        Acquire::Languages "none";
+        Acquire::PDiffs "false";
+        Acquire::IndexTargets::deb::DEP-11::DefaultEnabled "false";
+        Acquire::IndexTargets::deb::DEP-11-icons::DefaultEnabled "false";
+        Acquire::IndexTargets::deb::DEP-11-icons-small::DefaultEnabled "false";
+        Acquire::IndexTargets::deb::DEP-11-icons-hidpi::DefaultEnabled "false";
+        Acquire::IndexTargets::deb::CNF::DefaultEnabled "false";
+        EOF
+
+        hacked_ms="$(time_update)"
+
+        {
+          echo "### apt-get update, from empty lists"
+          echo
+          echo "| defaults | github-actions-hacks apt settings |"
+          echo "| --- | --- |"
+          echo "| ${default_ms} ms | ${hacked_ms} ms |"
+          echo
+          echo "One sample each, defaults first, so treat it as indicative rather than a benchmark."
+          echo
+        } >> "$summary"
+
+        cat "$summary"
