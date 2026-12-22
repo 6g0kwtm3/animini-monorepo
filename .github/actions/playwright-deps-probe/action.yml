@@ -28,43 +28,32 @@ runs:
         pnpm --filter=web exec playwright install-deps --dry-run > "$dry_run" 2>&1
         dry_run_status=$?
 
-        packages="$(grep -o -- '--no-install-recommends.*' "$dry_run" | tr ' ' '\n' | grep -v '^-' | grep -v '^$' | sort -u)"
-        total=0
-        present=0
-        missing=""
-        while IFS= read -r package; do
-          [ -n "$package" ] || continue
-          total=$((total + 1))
-          if dpkg -s "${package%;}" > /dev/null 2>&1; then
-            present=$((present + 1))
-          else
-            missing="$missing $package"
-          fi
-        done <<< "$packages"
+        mapfile -t packages < <(
+          {
+            sed -n '/Missing system dependencies/,$p' "$dry_run" | sed -n 's/^  \([a-z0-9][a-z0-9.+-]*\)$/\1/p'
+            grep -o -- '--no-install-recommends.*' "$dry_run" | tr ' ' '\n' | grep -v '^-' | grep -v '^$'
+          } | sort -u
+        )
 
         {
           echo "### System libraries"
           echo
           if [ "$dry_run_status" -ne 0 ]; then
-            echo "\`install-deps --dry-run\` exited $dry_run_status, so the list below may be incomplete."
+            echo "\`install-deps --dry-run\` exited $dry_run_status."
             echo
           fi
-          echo "| packages Playwright wants | already installed | missing |"
-          echo "| --- | --- | --- |"
-          echo "| $total | $present | $(echo $missing | wc -w) |"
+          echo "| packages Playwright wants | count |"
+          echo "| --- | --- |"
+          echo "| \`install-deps\` would install | ${#packages[@]} |"
           echo
-          if [ "$total" -eq 0 ]; then
-            echo "Could not parse a package list out of the dry run."
-          elif [ -z "${missing// /}" ]; then
-            echo "**All present.** \`--with-deps\` can be dropped on this runner."
-          else
-            echo "Missing:\`$missing\`"
+          if [ "${#packages[@]}" -gt 0 ]; then
+            echo "First ten:\`$(printf ' %s' "${packages[@]:0:10}")\`"
+            echo
           fi
-          echo
           if dpkg -s xvfb > /dev/null 2>&1; then
-            echo "\`xvfb\` (the extra package the electron leg installs) is present."
+            echo "\`xvfb\` (installed by hand on the electron leg) is present."
           else
-            echo "\`xvfb\` (the extra package the electron leg installs) is missing."
+            echo "\`xvfb\` (installed by hand on the electron leg) is missing."
           fi
           echo
           echo "<details><summary>install-deps --dry-run output</summary>"
@@ -77,6 +66,9 @@ runs:
           echo
         } >> "$summary"
 
+        apt_conf=/etc/apt/apt.conf.d/99github-actions-hacks-probe
+        dpkg_conf=/etc/dpkg/dpkg.cfg.d/99github-actions-hacks-probe
+
         time_update() {
           local start end status
           sudo rm -rf /var/lib/apt/lists/*
@@ -87,9 +79,8 @@ runs:
           echo "$(((end - start) / 1000000)) $status"
         }
 
-        read -r default_ms default_status <<< "$(time_update)"
-
-        sudo tee /etc/apt/apt.conf.d/99github-actions-hacks-probe > /dev/null <<'EOF'
+        write_hack_settings() {
+          sudo tee "$apt_conf" > /dev/null <<'EOF'
         Acquire::Languages "none";
         Acquire::PDiffs "false";
         Acquire::IndexTargets::deb::DEP-11::DefaultEnabled "false";
@@ -98,28 +89,69 @@ runs:
         Acquire::IndexTargets::deb::DEP-11-icons-hidpi::DefaultEnabled "false";
         Acquire::IndexTargets::deb::CNF::DefaultEnabled "false";
         EOF
+          sudo mkdir -p /etc/dpkg/dpkg.cfg.d
+          echo "force-unsafe-io" | sudo tee "$dpkg_conf" > /dev/null
+          sudo rm -f /var/lib/man-db/auto-update
+          echo "man-db man-db/auto-update boolean false" | sudo debconf-set-selections
+        }
 
-        read -r hacked_ms hacked_status <<< "$(time_update)"
+        read -r update_ms update_status <<< "$(time_update)"
+        write_hack_settings
+        read -r update_hacked_ms update_hacked_status <<< "$(time_update)"
+        sudo rm -f "$apt_conf"
 
         {
           echo "### apt-get update, from empty lists"
           echo
           echo "| defaults | github-actions-hacks apt settings |"
           echo "| --- | --- |"
-          echo "| ${default_ms} ms (exit ${default_status}) | ${hacked_ms} ms (exit ${hacked_status}) |"
+          echo "| ${update_ms} ms (exit ${update_status}) | ${update_hacked_ms} ms (exit ${update_hacked_status}) |"
           echo
-          if [ "$default_status" -ne 0 ] || [ "$hacked_status" -ne 0 ]; then
-            echo "An exit status other than 0 means a package source failed; the timing is then not comparable."
+        } >> "$summary"
+
+        if [ "${#packages[@]}" -eq 0 ]; then
+          echo "Skipped the install comparison: no package list." >> "$summary"
+          exit 0
+        fi
+
+        time_dpkg_install() {
+          local start end status
+          start=$(date +%s%N)
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}" > "$RUNNER_TEMP/apt-install.log" 2>&1
+          status=$?
+          end=$(date +%s%N)
+          echo "$(((end - start) / 1000000)) $status"
+        }
+
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --download-only --no-install-recommends "${packages[@]}" > "$RUNNER_TEMP/apt-download.log" 2>&1
+        download_status=$?
+
+        read -r install_ms install_status <<< "$(time_dpkg_install)"
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" > "$RUNNER_TEMP/apt-purge.log" 2>&1
+
+        write_hack_settings
+        read -r install_hacked_ms install_hacked_status <<< "$(time_dpkg_install)"
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}" > "$RUNNER_TEMP/apt-purge.log" 2>&1
+
+        {
+          echo "### apt-get install, ${#packages[@]} packages, downloads already cached"
+          echo
+          echo "| | defaults | github-actions-hacks apt settings |"
+          echo "| --- | --- | --- |"
+          echo "| milliseconds | ${install_ms} (exit ${install_status}) | ${install_hacked_ms} (exit ${install_hacked_status}) |"
+          echo
+          if [ "$download_status" -ne 0 ]; then
+            echo "Pre-download exited $download_status, so this install downloaded too, mixing network time into the first number."
             echo
-            echo "<details><summary>last apt-get update output</summary>"
+            echo "<details><summary>download output</summary>"
             echo
             echo '```'
-            tail -c 2000 "$RUNNER_TEMP/apt-update.log"
+            tail -c 1500 "$RUNNER_TEMP/apt-download.log"
             echo '```'
             echo
             echo "</details>"
             echo
           fi
-          echo "One sample each, defaults first, so treat it as indicative rather than a benchmark."
+          echo "Each install is timed after a purge of the same set, on the same machine, defaults first."
           echo
         } >> "$summary"
