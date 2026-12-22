@@ -26,10 +26,9 @@ import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import {
-	isRecommendedSequel,
 	recommendationMode,
 	sortByAuthorAffinity,
-	sortRecommendedFirst,
+	sortByRelatedEntries,
 	type RecommendationMode,
 	type StaffEdge,
 } from "~/lib/recommendationSort"
@@ -341,12 +340,6 @@ function ListBody({
 			})
 			.toArray()
 
-		const completedParentIds = new Set(
-			[...allEntries.entries()]
-				.filter(([, entry]) => entry.status === "COMPLETED")
-				.map(([id]) => id)
-		)
-
 		// Compilation rows carry the merged media id, which may not be a list
 		// entry itself; the recommendation signal then comes from one of its
 		// parts.
@@ -376,6 +369,17 @@ function ListBody({
 			}
 		}
 
+		const relationTargetIds = (
+			entry: ReturnType<typeof entryForRow>
+		): number[] => {
+			const mediaId = Number(entry?.media.id ?? 0)
+			return (entry?.media.relations?.edges ?? []).flatMap((edge) =>
+				edge?.node?.id != null && Number(edge.node.id) !== mediaId
+					? [Number(edge.node.id)]
+					: []
+			)
+		}
+
 		const staffOf = (
 			entry: ReturnType<typeof entryForRow>
 		): readonly StaffEdge[] =>
@@ -391,18 +395,21 @@ function ListBody({
 				item?.type === "MediaListItem" ? entryForRow(item) : undefined
 			return {
 				group,
+				mediaId: Number(entry?.media.id ?? 0),
 				status: entry?.status,
 				staff: staffOf(entry),
-				sequelParentIds: (entry?.media.relations?.edges ?? [])
-					.filter((edge) => edge?.relationType === "PREQUEL")
-					.flatMap((edge) =>
-						edge?.node?.id != null ? [Number(edge.node.id)] : []
-					),
+				relatedIds: relationTargetIds(entry),
 			}
 		})
 
 		const collectionStaff = [...allEntries.values()].map((entry) => ({
 			staff: staffOf(entry),
+		}))
+
+		const collectionRelated = [...allEntries].map(([mediaId, entry]) => ({
+			mediaId,
+			status: entry.status,
+			relatedIds: relationTargetIds(entry),
 		}))
 
 		const finalOutput =
@@ -412,9 +419,9 @@ function ListBody({
 					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
 							({ group }) => group
 						)
-					: sortRecommendedFirst(groupEntryData, (data) =>
-							isRecommendedSequel({ ...data, completedParentIds })
-						).flatMap(({ group }) => group)
+					: sortByRelatedEntries(groupEntryData, collectionRelated).flatMap(
+							({ group }) => group
+						)
 
 		return {
 			allEntries,

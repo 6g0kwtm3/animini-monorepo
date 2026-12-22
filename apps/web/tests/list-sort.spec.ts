@@ -35,6 +35,7 @@ const DEFAULT_ORDER = [
 	"Voice acted work",
 	"Shared author finished",
 	"Solo author work",
+	"Series work",
 ]
 
 const media = (
@@ -174,6 +175,32 @@ const listData = () => ({
 								},
 							})
 						),
+						entry(
+							"8",
+							"PLANNING",
+							media("80", "Series work", {
+								relations: {
+									edges: [
+										{
+											id: 8060,
+											relationType: "PREQUEL",
+											node: {
+												id: "60",
+												title: { userPreferred: "Shared author finished" },
+											},
+										},
+										{
+											id: 8070,
+											relationType: "PREQUEL",
+											node: {
+												id: "70",
+												title: { userPreferred: "Solo author work" },
+											},
+										},
+									],
+								},
+							})
+						),
 					],
 				},
 			],
@@ -280,6 +307,7 @@ test("favourite-authors sort puts entries whose authors recur first", async ({
 			"Voice acted work",
 			"Shared author finished",
 			"Solo author work",
+			"Series work",
 		])
 })
 
@@ -300,13 +328,14 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 	await expect
 		.poll(() => visibleTitles(page))
 		.toEqual([
+			"Solo author work",
+			"Series work",
 			"Sequel work",
 			"Prequel done",
 			"Unrelated work",
 			"Shared author work",
 			"Voice acted work",
 			"Shared author finished",
-			"Solo author work",
 		])
 })
 

@@ -128,55 +128,113 @@ export function authorAffinityScores(
 }
 
 /**
- * Highest score first, stable on ties; completed entries and entries with no
- * authored overlap keep the default order at the end.
+ * Highest score first, stable on ties; completed entries and entries that
+ * score nothing keep the default order at the end.
  */
-export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
+function sortByScore<T extends { status: null | string | undefined }>(
 	items: readonly T[],
-	collection: readonly CreditedStaffSource[] = items
+	scoreOf: (item: T, index: number) => number
 ): T[] {
-	const scores = authorAffinityScores(items, collection)
-
-	const recommended = items
+	const band = items
 		.flatMap((item, index) => {
-			const score = scores[index] ?? 0
+			const score = scoreOf(item, index)
 			return item.status != null && item.status !== "COMPLETED" && score > 0
 				? [{ item, score, index }]
 				: []
 		})
 		.sort((a, b) => b.score - a.score || a.index - b.index)
 
-	const recommendedIndexes = new Set(recommended.map(({ index }) => index))
+	const bandIndexes = new Set(band.map(({ index }) => index))
 
 	return [
-		...recommended.map(({ item }) => item),
-		...items.filter((_, index) => !recommendedIndexes.has(index)),
+		...band.map(({ item }) => item),
+		...items.filter((_, index) => !bandIndexes.has(index)),
 	]
 }
 
-export interface SequelInput {
+export function sortByAuthorAffinity<T extends AuthorAffinityInput>(
+	items: readonly T[],
+	collection: readonly CreditedStaffSource[] = items
+): T[] {
+	const scores = authorAffinityScores(items, collection)
+
+	return sortByScore(items, (_, index) => scores[index] ?? 0)
+}
+
+export interface RelatedEntryInput {
 	/** Status of the entry the row renders (e.g. "COMPLETED"). Missing ⇒ not recommended. */
 	status: null | string | undefined
-	/** Media ids of the PREQUEL-relation parents on the entry's media. */
-	sequelParentIds: Iterable<number> | undefined
-	/** Media ids of COMPLETED entries in the list (sequel parent check). */
-	completedParentIds: ReadonlySet<number>
+	/** Media id of the entry's media. */
+	mediaId: number
+	/** Media ids this entry's media relates to. */
+	relatedIds: Iterable<number> | undefined
 }
 
 /**
- * Binary sequel signal: the entry is not completed and one of its prequels is a
- * completed entry of the list. Missing status or relations fail closed.
+ * Connected clusters of list entries through their relations, transitively:
+ * a sequel three steps from the entry still counts when every link in between
+ * is on the list. Only list entries take part, so a chain you do not own
+ * breaks the cluster. Returns the cluster size per media id, itself included.
  */
-export function isRecommendedSequel(input: SequelInput): boolean {
-	if (input.status == null || input.status === "COMPLETED") {
-		return false
+export function relatedClusterSizes(
+	entries: readonly RelatedEntryInput[]
+): Map<number, number> {
+	const ids = new Set(entries.map((entry) => entry.mediaId))
+	const parent = new Map([...ids].map((id) => [id, id] as const))
+
+	const find = (id: number): number => {
+		let root = id
+		while (parent.get(root) !== root) {
+			const next = parent.get(root)
+			if (next == null) {
+				break
+			}
+			root = next
+		}
+		return root
 	}
-	for (const parentId of input.sequelParentIds ?? []) {
-		if (input.completedParentIds.has(parentId)) {
-			return true
+
+	const union = (a: number, b: number) => {
+		const rootA = find(a)
+		const rootB = find(b)
+		if (rootA !== rootB) {
+			void parent.set(rootA, rootB)
 		}
 	}
-	return false
+
+	for (const entry of entries) {
+		for (const relatedId of entry.relatedIds ?? []) {
+			if (relatedId !== entry.mediaId && ids.has(relatedId)) {
+				union(entry.mediaId, relatedId)
+			}
+		}
+	}
+
+	const sizes = new Map<number, number>()
+	for (const id of ids) {
+		const root = find(id)
+		void sizes.set(root, (sizes.get(root) ?? 0) + 1)
+	}
+
+	const perMedia = new Map<number, number>()
+	for (const id of ids) {
+		void perMedia.set(id, sizes.get(find(id)) ?? 1)
+	}
+	return perMedia
+}
+
+/**
+ * Sequels mode: entries whose franchises are best represented on the list lead
+ * — the cluster they belong to, minus themselves, in default order on ties.
+ * Completed entries stay in the default band.
+ */
+export function sortByRelatedEntries<T extends RelatedEntryInput>(
+	items: readonly T[],
+	collection: readonly RelatedEntryInput[] = items
+): T[] {
+	const sizes = relatedClusterSizes(collection)
+
+	return sortByScore(items, (item) => (sizes.get(item.mediaId) ?? 1) - 1)
 }
 
 /**
