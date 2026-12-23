@@ -180,7 +180,10 @@ test("listing every credit of a staff member once", async ({
 	await expect(staffPage.loginToEdit).toBeVisible()
 	await expect(staffPage.addToPlanned).toHaveCount(0)
 
-	await staffPage.loadMore.click()
+	// Submitted from the keyboard: on a short page the button sits close to the
+	// fixed bottom bar, and a form action does not need a pointer.
+	await staffPage.loadMore.focus()
+	await page.keyboard.press("Enter")
 
 	await expect(staffPage.progress).toHaveText("3 media")
 	await expect(staffPage.credits).toHaveCount(3)
@@ -235,7 +238,8 @@ test("adding one credit privately", async ({
 	await goto(page, `/staff/${STAFF_ID}`)
 
 	const staffPage = await StaffPage.new(page)
-	await staffPage.loadMore.click()
+	await staffPage.loadMore.focus()
+	await page.keyboard.press("Enter")
 
 	// Submitted from the keyboard, which is what a form action buys us.
 	await row(staffPage.credits, MONONOKE.title)
