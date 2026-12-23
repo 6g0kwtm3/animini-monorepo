@@ -319,6 +319,9 @@ jobs:
       ]
     timeout-minutes: 30
     name: Test E2E
+    permissions:
+      contents: read
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -401,3 +404,12 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+      - name: Publish Playwright report to the pull request
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-pr-artifact
+          node .github/scripts/publish-playwright-report.mjs "${{ github.event.pull_request.number }}" "verification-report-${{ matrix.os }}-${{ matrix.project }}"
