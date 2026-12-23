@@ -73,6 +73,7 @@ export default class StaticHtmlReporter implements Reporter {
 				flaky: flaky.length,
 				skipped: skipped.length,
 			}),
+			environmentsTable(rows),
 			filesTable(rows),
 			...failed.map((row) => card(row, "Failed", inline)),
 			...flaky.map((row) =>
@@ -96,13 +97,19 @@ export default class StaticHtmlReporter implements Reporter {
 		// part is dropped by the filter.
 		const parts = test.titlePath().filter((part) => part !== "")
 		const project = parts[0] ?? "default"
-		const key = `${project}|${test.location.file}|${test.title}`
+		// CI merges one run per operating system into this report, and the run
+		// environment arrives as a tag (see testConfig.tag in playwright.config.ts).
+		// Keep the environment in the key, otherwise the Linux, macOS and Windows
+		// result of the same test overwrite each other.
+		const environment = test.tags.join(" ")
+		const key = `${project}|${environment}|${test.location.file}|${test.title}`
 		const previous = this.#rows.get(key)
 		const everFailed =
 			(previous?.everFailed ?? false) || isProblem(result.status)
 
 		void this.#rows.set(key, {
 			project,
+			environment,
 			title: parts.length > 2 ? parts.slice(2).join(" > ") : test.title,
 			file: relative(test.location.file),
 			line: test.location.line,
@@ -118,6 +125,7 @@ export default class StaticHtmlReporter implements Reporter {
 
 interface Row {
 	project: string
+	environment: string
 	title: string
 	file: string
 	line: number
@@ -235,6 +243,26 @@ function counts(c: {
 </div>`
 }
 
+// One row per merged run, so a reader can see which operating system went red
+// without opening every card.
+function environmentsTable(rows: Row[]) {
+	const groups = new Map<string, Row[]>()
+	for (const row of rows) {
+		const list = groups.get(row.environment) ?? []
+		void groups.set(row.environment, [...list, row])
+	}
+	const body = [...groups.entries()]
+		.sort((a, b) => a[0].localeCompare(b[0]))
+		.map(
+			([environment, group]) =>
+				`<tr><td>${esc(environment || "local run")}</td><td class="num">${group.filter((row) => row.status === "passed" && !row.everFailed).length}</td><td class="num">${group.filter((row) => row.everFailed).length}</td></tr>`
+		)
+		.join("\n")
+	return `<h2>Runs</h2>
+<table><tr><th>Environment</th><th>Passed</th><th>Failed</th></tr>
+${body}</table>`
+}
+
 function filesTable(rows: Row[]) {
 	const groups = new Map<
 		string,
@@ -279,7 +307,7 @@ function card(row: Row, kind: string, inline: Inliner) {
 	const errorText = clean(row.error?.message ?? row.error?.stack)
 	return `<div class="card ${kind === "Failed" ? "fail" : "flaky"}">
 <h3>${esc(row.title)}</h3>
-<p class="meta">${esc(row.project)} · ${kind} · ${esc(`${row.file}:${row.line}`)} · ${row.duration}ms${row.attempts > 1 ? ` · ${row.attempts} attempts` : ""}</p>
+<p class="meta">${esc(row.project)}${row.environment ? ` · ${esc(row.environment)}` : ""} · ${kind} · ${esc(`${row.file}:${row.line}`)} · ${row.duration}ms${row.attempts > 1 ? ` · ${row.attempts} attempts` : ""}</p>
 ${errorText ? `<pre>${esc(errorText)}</pre>` : `<pre>${esc(row.status)}</pre>`}
 ${shots.length !== 0 ? `<div class="shots">${shots.join("")}</div>` : ""}
 ${otherFiles.length !== 0 ? `<p class="meta">${esc(otherFiles.join(" · "))}</p>` : ""}
