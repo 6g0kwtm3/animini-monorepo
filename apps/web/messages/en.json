@@ -66,6 +66,7 @@
 	"media_sort_recommended_authors": "Favourite authors",
 	"media_sort_recommended_sequels": "Sequels",
 	"staff_credits_count": "{count} media",
+  "staff_load_more": "Load more",
 	"staff_empty": "No media found for this staff member",
 	"staff_hide_on_list": "Hide media already on my list",
 	"staff_not_found": "Staff member not found"

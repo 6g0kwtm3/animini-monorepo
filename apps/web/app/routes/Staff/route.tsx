@@ -1,5 +1,6 @@
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Button } from "@animedes/components/Button"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
 import { Label } from "@animedes/components/Label"
@@ -16,7 +17,13 @@ import {
 	useSubmit,
 } from "react-router"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
-import { loadQuery, useFragment, usePreloadedQuery } from "~/lib/Network"
+import {
+	loadQuery,
+	type LoadPage,
+	useFragment,
+	usePreloadedQuery,
+	useQueryLoader,
+} from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
@@ -26,6 +33,7 @@ import type { Route } from "./+types/route"
 import type { MediaListItem_entry$key } from "~/gql/MediaListItem_entry.graphql"
 import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
 import type { routeStaffQuery } from "~/gql/routeStaffQuery.graphql"
+import type { StaffCreditList_staff$data } from "~/gql/StaffCreditList_staff.graphql"
 import type { StaffCreditList_staff$key } from "~/gql/StaffCreditList_staff.graphql"
 import type { StaffRoute_staff$key } from "~/gql/StaffRoute_staff.graphql"
 import type { StaffSummary_staff$key } from "~/gql/StaffSummary_staff.graphql"
@@ -33,13 +41,13 @@ import type { StaffSummary_staff$key } from "~/gql/StaffSummary_staff.graphql"
 const { graphql } = ReactRelay
 
 /**
- * `$onList` is declared once on the operation and read straight from the
- * fragment below: a fragment may use the operation's variables, it just may
- * not declare its own. AniList then leaves out the media the viewer already
- * lists, so the page ships only the rows it shows.
+ * `$onList` and `$page` are declared once on the operation and read straight
+ * from the fragment below: a fragment may use the operation's variables, it
+ * just may not declare its own. AniList then leaves out the media the viewer
+ * already lists, and hands back one page of what is left.
  */
 const StaffQuery = graphql`
-	query routeStaffQuery($staffId: Int!, $onList: Boolean)
+	query routeStaffQuery($staffId: Int!, $onList: Boolean, $page: Int)
 	@raw_response_type
 	@throwOnFieldError {
 		Staff(id: $staffId) {
@@ -48,6 +56,9 @@ const StaffQuery = graphql`
 		}
 	}
 `
+
+// Keep this in step with the perPage the query asks for.
+const PER_PAGE = 25
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	const { staffId } = Params.assert(args.params)
@@ -58,6 +69,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
 			staffId,
 			onList,
+			page: 1,
 		}),
 		staffId,
 	}
@@ -66,7 +78,12 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 export default function StaffRoute({
 	loaderData,
 }: Route.ComponentProps): ReactNode {
-	const data = usePreloadedQuery(loaderData.page)
+	// The page the loader fetched becomes a slot the list can ask again for.
+	const [answer, loadPage] = useQueryLoader<routeStaffQuery>(
+		StaffQuery,
+		loaderData.page
+	)
+	const data = usePreloadedQuery(answer)
 	const staff = useFragment<StaffRoute_staff$key>(
 		graphql`
 			fragment StaffRoute_staff on Staff @throwOnFieldError {
@@ -111,7 +128,11 @@ export default function StaffRoute({
 							</AppBar>
 						</div>
 						<StaffSummary staff={staff.StaffSummary_staff} />
-						<StaffCreditList staff={staff.StaffCreditList_staff} />
+						<StaffCreditList
+							staff={staff.StaffCreditList_staff}
+							staffId={loaderData.staffId}
+							loadPage={loadPage}
+						/>
 					</Card>
 				</LayoutPane>
 			</LayoutBody>
@@ -168,15 +189,41 @@ function StaffSummary({
 	)
 }
 
+type CreditConnection = Exclude<
+	StaffCreditList_staff$data["staffMedia"],
+	null | undefined
+>
+/** One media credit, as the query hands it over. */
+type Credit = Exclude<
+	NonNullable<CreditConnection["nodes"]>[number],
+	null | undefined
+>
+
+/**
+ * How far the reader has clicked, and the credits those pages showed. The
+ * query only ever holds one page, so the earlier pages are kept here.
+ */
+interface Loaded {
+	page: number
+	rows: readonly Credit[]
+	seen: Set<string>
+}
+
+interface StaffCreditListProps {
+	staff: StaffCreditList_staff$key
+	staffId: number
+	loadPage: LoadPage<routeStaffQuery>
+}
+
 function StaffCreditList({
 	staff: staffKey,
-}: {
-	staff: StaffCreditList_staff$key
-}): ReactNode {
+	staffId,
+	loadPage,
+}: StaffCreditListProps): ReactNode {
 	const staff = useFragment(
 		graphql`
 			fragment StaffCreditList_staff on Staff @throwOnFieldError {
-				staffMedia(onList: $onList, page: 1, perPage: 25, sort: [ID_DESC]) {
+				staffMedia(onList: $onList, page: $page, perPage: 25, sort: [ID_DESC]) {
 					nodes {
 						id
 						type
@@ -195,10 +242,21 @@ function StaffCreditList({
 	const hideOnList = searchParams.get("hideOnList") === "on"
 	const composite = Ariakit.useCompositeStore({})
 
+	const [loaded, setLoaded] = useState<Loaded>({
+		page: 1,
+		rows: [],
+		seen: new Set(),
+	})
+
+	// The page in the query may already be counted above, while the next one
+	// is still on its way; only the credits nobody has seen belong in the list.
+	const fresh = credits.filter((credit) => !loaded.seen.has(credit.id))
+	const shown = [...loaded.rows, ...fresh]
+
 	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
 
 	const { totalSize, virtualItems, virtualizer } = useWindowVirtualizer({
-		count: credits.length,
+		count: shown.length,
 		estimateSize: () => 72,
 		gap: 2,
 		overscan: 10,
@@ -206,6 +264,27 @@ function StaffCreditList({
 	})
 
 	const submit = useSubmit()
+
+	// A short page is the last page, and a page already counted above means
+	// the next one is on its way, so either case leaves nothing to load yet.
+	const canLoadMore = credits.length === PER_PAGE && fresh.length !== 0
+
+	const loadMore = () => {
+		if (!canLoadMore) {
+			return
+		}
+
+		setLoaded((state) => ({
+			page: state.page + 1,
+			rows: [...state.rows, ...fresh],
+			seen: new Set([...state.seen, ...fresh.map((credit) => credit.id)]),
+		}))
+		loadPage({
+			staffId,
+			onList: hideOnList ? false : null,
+			page: loaded.page + 1,
+		})
+	}
 
 	return (
 		<>
@@ -226,11 +305,15 @@ function StaffCreditList({
 					className="text-body-md text-on-surface-variant"
 					data-testid="staff-progress"
 				>
-					{m.staff_credits_count({ count: credits.length })}
+					{m.staff_credits_count({ count: shown.length })}
 				</span>
+
+				<Button disabled={!canLoadMore} onClick={loadMore}>
+					{m.staff_load_more()}
+				</Button>
 			</div>
 
-			{credits.length === 0 ? (
+			{shown.length === 0 ? (
 				<p className="text-body-md text-on-surface-variant px-4 pb-4">
 					{m.staff_empty()}
 				</p>
@@ -242,7 +325,7 @@ function StaffCreditList({
 			>
 				<List render={<Ariakit.Composite store={composite} />} lines="two">
 					{virtualItems.map((virtualItem) => {
-						const credit = credits[virtualItem.index]
+						const credit = shown[virtualItem.index]
 						if (credit == null) {
 							return null
 						}
@@ -265,7 +348,7 @@ function StaffCreditList({
 							>
 								<MediaListItem
 									first={virtualItem.index === 0}
-									last={virtualItem.index === credits.length - 1}
+									last={virtualItem.index === shown.length - 1}
 									media={media}
 									entry={entry}
 									type={credit.type === "MANGA" ? "manga" : "anime"}

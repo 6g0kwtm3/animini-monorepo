@@ -25,24 +25,50 @@ const {
 
 export const { useFragment, RelayEnvironmentProvider } = ReactRelay
 const { usePreloadedQuery: usePreloadedQuery_ } = ReactRelay
-// oxlint-disable-next-line no-unused-vars
-function useQueryLoader<T extends RelayRuntime.OperationType>(
-	query: ReactRelay.GraphQLTaggedNode
-) {
-	const [queryRef, loadQuery, disposeQuery] = useQueryLoader_<T>(query)
-
-	return [
-		queryRef && ([query, queryRef] satisfies NodeAndQueryFragment<T>),
-		loadQuery,
-		disposeQuery,
-	] as const
-}
 
 export type NodeAndQueryFragment<T extends RelayRuntime.OperationType> =
 	readonly [
 		gqlQuery: ReactRelay.GraphQLTaggedNode,
 		preloadedQuery: PreloadedQuery<T>,
 	]
+
+/**
+ * Sending the same route query again, for a page the component asks for later.
+ */
+export type LoadPage<T extends RelayRuntime.OperationType> = ReturnType<
+	typeof useQueryLoader_<T>
+>[1]
+
+/**
+ * The route's first page, handed to the component as a slot it can ask again
+ * for: `loadPage` sends the same query with new variables, and the same
+ * `usePreloadedQuery` then reads that answer. Because the slot starts with
+ * the page the loader already fetched, it is never empty, so the first page
+ * needs no conditional hook.
+ */
+export function useQueryLoader<T extends RelayRuntime.OperationType>(
+	query: ReactRelay.GraphQLTaggedNode,
+	initialQuery: NodeAndQueryFragment<T>
+): readonly [
+	answer: NodeAndQueryFragment<T>,
+	loadPage: LoadPage<T>,
+	disposePage: ReturnType<typeof useQueryLoader_<T>>[2],
+] {
+	const [queryRef, loadQuery, disposeQuery] = useQueryLoader_<T>(
+		query,
+		initialQuery[1]
+	)
+
+	if (queryRef == null) {
+		throw new TypeError("Relay dropped the page the loader started with.")
+	}
+
+	return [
+		[query, queryRef] satisfies NodeAndQueryFragment<T>,
+		loadQuery,
+		disposeQuery,
+	] as const
+}
 
 type LoadQuery = <T extends RelayRuntime.OperationType>(
 	query: ReactRelay.GraphQLTaggedNode,

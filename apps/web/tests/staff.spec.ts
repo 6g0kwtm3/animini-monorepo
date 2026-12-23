@@ -70,6 +70,28 @@ function offListPayload() {
 	}
 }
 
+/** A full page of credits, which is all the server offers per page. */
+function fullPayload() {
+	return {
+		...STAFF,
+		staffMedia: {
+			nodes: Array.from({ length: 25 }, (_, index) =>
+				credit({ id: 900 + index, title: `Credit ${index}`, type: "ANIME" })
+			),
+		},
+	}
+}
+
+/** The short page after it: AniList ran out of credits. */
+function lastPayload() {
+	return {
+		...STAFF,
+		staffMedia: {
+			nodes: [credit({ id: 925, title: "Credit 25", type: "ANIME" })],
+		},
+	}
+}
+
 /** The one query reads the first page of staffMedia. */
 function staffPayload() {
 	return {
@@ -145,4 +167,38 @@ test("hiding media already on the viewer's list", async ({
 	await expect(page.getByText(BERSERK.title)).toBeVisible()
 	await expect(page.getByText(FRIEREN.title)).toBeHidden()
 	expect(seen).toEqual([false, true])
+})
+
+test("loading further credits on demand", async ({ newPage, worker, goto }) => {
+	// Which page each request asked for, in order, so a missing page is visible.
+	const seen: string[] = []
+
+	worker.use(
+		anilist.query("routeStaffQuery", (args) => {
+			const page = `${args.variables.page ?? 1}`
+			void seen.push(page)
+
+			return HttpResponse.json({
+				data: { Staff: page === "2" ? lastPayload() : fullPayload() },
+			})
+		}),
+		SuccessHandler
+	)
+	await using page = await newPage()
+	await goto(page, `/staff/${STAFF_ID}`)
+
+	const staffPage = await StaffPage.new(page)
+
+	// The route asks for page 1 only, so the first 25 credits are what shows.
+	await expect(staffPage.progress).toHaveText("25 media")
+	expect(seen).toEqual(["1"])
+
+	await staffPage.loadMore.click()
+
+	// The rows already counted stay in view, and the short page adds one more.
+	await expect(staffPage.progress).toHaveText("26 media")
+	expect(seen).toEqual(["1", "2"])
+
+	// A short page is the last page, so there is nothing left to fetch.
+	await expect(staffPage.loadMore).toBeDisabled()
 })
