@@ -1,5 +1,8 @@
+import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { Badge } from "@animedes/components/Badge"
 import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
 import { Label } from "@animedes/components/Label"
@@ -11,6 +14,7 @@ import ReactRelay from "react-relay"
 import {
 	Form,
 	isRouteErrorResponse,
+	useLocation,
 	useRouteError,
 	useSearchParams,
 	useSubmit,
@@ -18,8 +22,10 @@ import {
 import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { loadQuery, useFragment, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
+import { route_login } from "~/lib/route"
 import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
+import { AddToPlanned } from "./AddToPlanned"
 import { Params } from "./schema"
 
 import type { Route } from "./+types/route"
@@ -41,13 +47,15 @@ const StaffQuery = graphql`
 	}
 `
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => {
+export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { staffId } = Params.assert(args.params)
 
-	return {
-		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, { staffId }),
+	const page = args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
 		staffId,
-	}
+	})
+	const token = await cookieStore.get("anilist-token")
+
+	return { canEdit: token != null, page, staffId }
 }
 
 export default function StaffRoute({
@@ -98,7 +106,10 @@ export default function StaffRoute({
 							</AppBar>
 						</div>
 						<StaffSummary staff={staff.StaffSummary_staff} />
-						<StaffCreditList staff={staff.StaffCreditList_staff} />
+						<StaffCreditList
+							canEdit={loaderData.canEdit}
+							staff={staff.StaffCreditList_staff}
+						/>
 					</Card>
 				</LayoutPane>
 			</LayoutBody>
@@ -156,8 +167,10 @@ function StaffSummary({
 }
 
 function StaffCreditList({
+	canEdit,
 	staff: staffKey,
 }: {
+	canEdit: boolean
 	staff: StaffCreditList_staff$key
 }): ReactNode {
 	const staff = useFragment(
@@ -168,6 +181,8 @@ function StaffCreditList({
 						id
 						type
 						mediaListEntry {
+							status
+							private
 							...MediaListItem_entry @alias
 						}
 						...MediaListItem_media @alias
@@ -180,6 +195,7 @@ function StaffCreditList({
 	const credits = staff.staffMedia?.nodes?.filter((node) => node != null) ?? []
 	const [searchParams] = useSearchParams()
 	const hideOnList = searchParams.get("hideOnList") === "on"
+	const { pathname } = useLocation()
 	const composite = Ariakit.useCompositeStore({})
 
 	const rows = hideOnList
@@ -201,6 +217,12 @@ function StaffCreditList({
 	return (
 		<>
 			<div className="flex flex-wrap items-center gap-2 p-4">
+				{canEdit ? null : (
+					<A href={route_login({ redirect: pathname })} className={button()}>
+						{m.login_to_edit()}
+					</A>
+				)}
+
 				<Form
 					method="get"
 					onChange={(e) => {
@@ -239,6 +261,7 @@ function StaffCreditList({
 						}
 
 						const mediaId = Number(credit.id)
+						const planned = credit.mediaListEntry
 						const entry: MediaListItem_entry$key | null | undefined =
 							credit.mediaListEntry?.MediaListItem_entry
 						const media: MediaListItem_media$key = credit.MediaListItem_media
@@ -260,7 +283,18 @@ function StaffCreditList({
 									media={media}
 									entry={entry}
 									type={credit.type === "MANGA" ? "manga" : "anime"}
-								/>
+								>
+									{planned?.status === "PLANNING" ? (
+										<Badge data-testid="staff-planned-badge">
+											{planned.private
+												? m.staff_planned_private()
+												: m.staff_planned()}
+										</Badge>
+									) : null}
+									{entry == null && canEdit ? (
+										<AddToPlanned mediaId={mediaId} />
+									) : null}
+								</MediaListItem>
 							</div>
 						)
 					})}
