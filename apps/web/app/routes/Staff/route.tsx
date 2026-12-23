@@ -1,6 +1,8 @@
+import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { Badge } from "@animedes/components/Badge"
 import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
 import { Label } from "@animedes/components/Label"
@@ -10,12 +12,14 @@ import { Skeleton } from "@animedes/components/Skeleton"
 import * as Ariakit from "@ariakit/react"
 import { useState, type ComponentRef, type ReactNode } from "react"
 import ReactRelay from "react-relay"
-import { isRouteErrorResponse, useRouteError } from "react-router"
+import { isRouteErrorResponse, useLocation, useRouteError } from "react-router"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
+import { route_login } from "~/lib/route"
 import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
+import { AddToPlanned } from "./AddToPlanned"
 import { Params } from "./schema"
 
 import type { Route } from "./+types/route"
@@ -57,6 +61,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -71,6 +77,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -85,6 +93,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -99,6 +109,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -113,6 +125,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -127,6 +141,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -141,6 +157,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -155,6 +173,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -169,6 +189,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -183,6 +205,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -197,6 +221,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -211,6 +237,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -225,6 +253,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -239,6 +269,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -253,6 +285,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -267,6 +301,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -281,6 +317,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -295,6 +333,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -309,6 +349,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -323,6 +365,8 @@ const StaffQuery = graphql`
 					type
 					popularity
 					mediaListEntry {
+						status
+						private
 						...MediaListItem_entry @alias
 					}
 					...MediaListItem_media @alias
@@ -427,13 +471,15 @@ function creditSourcesLabel(sources: readonly CreditSource[]): string {
 		.join(" · ")
 }
 
-export const clientLoader = (args: Route.ClientLoaderArgs) => {
+export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { staffId } = Params.assert(args.params)
 
-	return {
-		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, { staffId }),
+	const page = args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
 		staffId,
-	}
+	})
+	const token = await cookieStore.get("anilist-token")
+
+	return { canEdit: token != null, page, staffId }
 }
 
 export default function StaffRoute({
@@ -476,7 +522,11 @@ export default function StaffRoute({
 							</AppBar>
 						</div>
 						<StaffSummary name={name} staff={staff} />
-						<StaffCreditList credits={credits} truncated={truncated} />
+						<StaffCreditList
+							canEdit={loaderData.canEdit}
+							credits={credits}
+							truncated={truncated}
+						/>
 					</Card>
 				</LayoutPane>
 			</LayoutBody>
@@ -516,13 +566,16 @@ function StaffSummary({
 }
 
 function StaffCreditList({
+	canEdit,
 	credits,
 	truncated,
 }: {
+	canEdit: boolean
 	credits: readonly StaffCredit[]
 	truncated: boolean
 }): ReactNode {
 	const [hideOnList, setHideOnList] = useState(false)
+	const { pathname } = useLocation()
 	const composite = Ariakit.useCompositeStore({})
 
 	const rows = hideOnList
@@ -542,6 +595,12 @@ function StaffCreditList({
 	return (
 		<>
 			<div className="flex flex-wrap items-center gap-2 p-4">
+				{canEdit ? null : (
+					<A href={route_login({ redirect: pathname })} className={button()}>
+						{m.login_to_edit()}
+					</A>
+				)}
+
 				<Label className="flex items-center gap-2">
 					<Checkbox
 						checked={hideOnList}
@@ -587,6 +646,7 @@ function StaffCreditList({
 						}
 
 						const mediaId = Number(credit.media.id)
+						const planned = credit.media.mediaListEntry
 						const entry: MediaListItem_entry$key | null | undefined =
 							credit.media.mediaListEntry?.MediaListItem_entry
 						const media: MediaListItem_media$key =
@@ -616,6 +676,16 @@ function StaffCreditList({
 												<Badge data-testid="staff-credit-badge">
 													{creditSourcesLabel(credit.sources)}
 												</Badge>
+											) : null}
+											{planned?.status === "PLANNING" ? (
+												<Badge data-testid="staff-planned-badge">
+													{planned.private
+														? m.staff_planned_private()
+														: m.staff_planned()}
+												</Badge>
+											) : null}
+											{entry == null && canEdit ? (
+												<AddToPlanned mediaId={mediaId} />
 											) : null}
 										</div>
 									</Skeleton>

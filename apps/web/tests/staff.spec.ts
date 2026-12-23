@@ -1,10 +1,20 @@
 import { expect } from "@playwright/test"
 import { HttpResponse } from "msw"
 
-import { anilist, SuccessHandler, test } from "./fixtures"
+import {
+	anilist,
+	CANARY_ID,
+	CANARY_NAME,
+	SuccessHandler,
+	test,
+} from "./fixtures"
 import { StaffPage } from "./pages/StaffPage"
 
+import type { Locator } from "@playwright/test"
+
 type MediaType = "ANIME" | "MANGA"
+
+const VIEWER = { id: CANARY_ID, name: CANARY_NAME }
 
 const STAFF_ID = 7
 const STAFF_NAME = "Hayao Miyazaki"
@@ -33,6 +43,29 @@ interface CreditArgs {
 	type: MediaType
 }
 
+function media(type: MediaType, id: number) {
+	return {
+		id: String(id),
+		type,
+		status: "FINISHED",
+		episodes: 12,
+		chapters: null,
+		duration: 24,
+		nextAiringEpisode: null,
+	}
+}
+
+function entry(mediaId: number, type: MediaType, isPrivate: boolean) {
+	return {
+		id: `9${mediaId}`,
+		private: isPrivate,
+		progress: 0,
+		score: 0,
+		status: "PLANNING",
+		media: media(type, mediaId),
+	}
+}
+
 function credit({ id, onList, popularity, title, type }: CreditArgs) {
 	return {
 		id: String(id),
@@ -44,29 +77,12 @@ function credit({ id, onList, popularity, title, type }: CreditArgs) {
 		nextAiringEpisode: null,
 		title: { userPreferred: title },
 		coverImage: { color: null, extraLarge: COVER, large: COVER, medium: COVER },
-		mediaListEntry:
-			onList === true
-				? {
-						id: `9${id}`,
-						private: false,
-						progress: 0,
-						score: 0,
-						media: {
-							id: String(id),
-							type,
-							status: "FINISHED",
-							episodes: 12,
-							chapters: null,
-							duration: 24,
-							nextAiringEpisode: null,
-						},
-					}
-				: null,
+		mediaListEntry: onList === true ? entry(id, type, false) : null,
 	}
 }
 
 const PRODUCTION_PAGES = [
-	// Frieren is already on the viewer's list, so it is dimmed but still listed.
+	// Frieren is already tracked, so no button may be offered for it.
 	[
 		credit({ ...FRIEREN, type: "ANIME", onList: true }),
 		credit({ ...BERSERK, type: "MANGA" }),
@@ -76,6 +92,11 @@ const PRODUCTION_PAGES = [
 
 // Mononoke is also a voice credit, so it must appear once with both roles.
 const VOICE_PAGES = [[credit({ ...MONONOKE, type: "ANIME" })]]
+
+interface MutationCall {
+	mediaId: number
+	private: boolean
+}
 
 function connection(nodes: unknown[]) {
 	return { nodes, pageInfo: { hasNextPage: false } }
@@ -93,17 +114,52 @@ function staffPayload() {
 	return staff
 }
 
+function handlers(calls: MutationCall[]) {
+	return [
+		anilist.query("routeStaffQuery", () =>
+			HttpResponse.json({ data: { Staff: staffPayload() } })
+		),
+		anilist.mutation("AddToPlannedMutation", ({ variables }) => {
+			const mediaId = Number(variables.mediaId)
+			const isPrivate = variables.private === true
+			void calls.push({ mediaId, private: isPrivate })
+
+			return HttpResponse.json({
+				data: {
+					SaveMediaListEntry: {
+						id: `9${mediaId}`,
+						status: "PLANNING",
+						private: isPrivate,
+						media: {
+							id: String(mediaId),
+							mediaListEntry: entry(
+								mediaId,
+								mediaId === BERSERK.id ? "MANGA" : "ANIME",
+								isPrivate
+							),
+						},
+					},
+				},
+			})
+		}),
+		SuccessHandler,
+	]
+}
+
+function row(credits: Locator, title: string): Locator {
+	return credits.filter({ hasText: title })
+}
+
 test("listing every credit of a staff member once", async ({
 	newPage,
 	worker,
 	goto,
+	context,
 }) => {
-	worker.use(
-		anilist.query("routeStaffQuery", () =>
-			HttpResponse.json({ data: { Staff: staffPayload() } })
-		),
-		SuccessHandler
-	)
+	worker.use(...handlers([]))
+	// Electron keeps its session between runs, so the signed-out start is set up
+	// here rather than assumed.
+	await context.clearCookies()
 	await using page = await newPage()
 	await goto(page, `/staff/${STAFF_ID}`)
 
@@ -119,4 +175,60 @@ test("listing every credit of a staff member once", async ({
 			.getByTestId("staff-credit-badge")
 			.filter({ hasText: "Production · Voice" })
 	).toHaveCount(1)
+	// Signed out, the rows offer nothing to click.
+	await expect(staffPage.loginToEdit).toBeVisible()
+	await expect(staffPage.addToPlanned).toHaveCount(0)
+})
+
+test("adding one credit to the planned list", async ({
+	newPage,
+	worker,
+	goto,
+	login,
+}) => {
+	const calls: MutationCall[] = []
+	worker.use(...handlers(calls))
+	await login(VIEWER)
+	await using page = await newPage()
+	await goto(page, `/staff/${STAFF_ID}`)
+
+	const staffPage = await StaffPage.new(page)
+
+	// Frieren is already tracked, so it is never offered.
+	await expect(
+		row(staffPage.credits, FRIEREN.title).getByRole("button")
+	).toHaveCount(0)
+
+	await row(staffPage.credits, BERSERK.title)
+		.getByRole("button", { name: "Add to planned" })
+		.click()
+
+	await expect(staffPage.plannedBadge).toHaveCount(1)
+	await expect(row(staffPage.credits, BERSERK.title)).toContainText("Planned")
+	expect(calls).toEqual([{ mediaId: BERSERK.id, private: false }])
+})
+
+test("adding one credit privately", async ({
+	newPage,
+	worker,
+	goto,
+	login,
+}) => {
+	const calls: MutationCall[] = []
+	worker.use(...handlers(calls))
+	await login(VIEWER)
+	await using page = await newPage()
+	await goto(page, `/staff/${STAFF_ID}`)
+
+	const staffPage = await StaffPage.new(page)
+
+	await row(staffPage.credits, MONONOKE.title)
+		.getByRole("button", { name: "Add as private" })
+		.click()
+
+	await expect(staffPage.plannedBadge).toHaveCount(1)
+	await expect(row(staffPage.credits, MONONOKE.title)).toContainText(
+		"Planned private"
+	)
+	expect(calls).toEqual([{ mediaId: MONONOKE.id, private: true }])
 })
