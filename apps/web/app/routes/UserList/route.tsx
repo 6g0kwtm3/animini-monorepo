@@ -12,6 +12,7 @@ import {
 	ListItem,
 	ListItemContent,
 	ListItemContentTitle,
+	ListItemTrailingSupportingText,
 	Subheader,
 } from "@animedes/components/List"
 import { Sheet, SheetBody } from "@animedes/components/Sheet"
@@ -26,6 +27,7 @@ import { precompileStyles } from "@animedes/unstyled"
 import { CheckboxProvider, Group, GroupLabel } from "@ariakit/react"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
+import { useState, type ReactNode } from "react"
 import {
 	Form,
 	isRouteErrorResponse,
@@ -38,7 +40,11 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
-import { MediaListSort } from "~/lib/MediaListSort"
+import {
+	parseMediaListSort,
+	parseMediaListSorts,
+} from "~/lib/mediaListOrdering"
+import { MediaListSort, type MediaListSortValue } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
@@ -50,7 +56,6 @@ import { Typelist } from "./schema"
 import { UserListTabs } from "./UserListTabs"
 
 import type { Route } from "./+types/route"
-import type { ReactNode } from "react"
 import type { routeUserListTabsQuery as UserListTabsQueryOperation } from "~/gql/routeUserListTabsQuery.graphql"
 
 function useOptimisticSearchParams(): URLSearchParams {
@@ -276,9 +281,10 @@ function Filter() {
 }
 
 /**
- * Sort sheet, opened from the app bar (`?sheet=sort`). Picking an option
- * submits `?sort=` without the sheet parameter, so the list reorders and the
- * sheet closes in one step.
+ * Sort sheet, opened from the app bar (`?sheet=sort`). Each option appends to
+ * the `?sort=` chain, so the list orders by the first sort picked and falls
+ * back to the next one on ties; the sheet stays open to add or drop one, and
+ * the position number shows which sort decides first.
  */
 function SortSheet() {
 	const { pathname } = useLocation()
@@ -291,13 +297,45 @@ function SortSheet() {
 	const options =
 		params.typelist === "animelist" ? ANIME_SORT_OPTIONS : MANGA_SORT_OPTIONS
 
-	const selected = searchParams.getAll("sort")
+	const requested = parseMediaListSorts(searchParams.getAll("sort"))
 
-	const cleared = copySearchParams(searchParams)
-	cleared.delete("sort")
+	// Two toggles in one frame would both read the same URL state, so the chain
+	// in flight is what the next toggle builds on; it is reset whenever the URL
+	// catches up.
+	const [selection, setSelection] = useState({
+		chain: requested,
+		settled: requested.join("&"),
+	})
+	if (selection.settled !== requested.join("&")) {
+		setSelection({ chain: requested, settled: requested.join("&") })
+	}
+
+	// The chain travels through state, not the URL, so a navigation still in
+	// flight cannot bounce a click back to an older chain.
+	const withChain = (sorts: readonly MediaListSortValue[], sheet?: string) => {
+		const next = copySearchParams(searchParams)
+		next.delete("sort")
+		for (const sort of sorts) {
+			next.append("sort", sort)
+		}
+		if (sheet == null) {
+			next.delete("sheet")
+		} else {
+			next.set("sheet", sheet)
+		}
+		return next
+	}
+
+	const toggle = (value: MediaListSortValue) => {
+		const next = selection.chain.includes(value)
+			? selection.chain.filter((sort) => sort !== value)
+			: [...selection.chain, value]
+		setSelection({ chain: next, settled: selection.settled })
+		void navigate({ pathname, search: `?${withChain(next, "sort")}` })
+	}
 
 	const close = () => {
-		void navigate({ pathname, search: `?${searchParams}` })
+		void navigate({ pathname, search: `?${withChain(selection.chain)}` })
 	}
 
 	return (
@@ -308,36 +346,59 @@ function SortSheet() {
 						{m.sort()}
 					</Subheader>
 					<List lines="one" render={<div />}>
-						{Object.entries(options).map(([value, label], index) => (
-							<ListItem
-								key={value}
-								data-key={value}
-								first={index === 0}
-								last={false}
-								render={<Label />}
-							>
-								<Radio
-									defaultChecked={selected.includes(value)}
-									name="sort"
-									onChange={() => {
-										const next = copySearchParams(searchParams)
-										next.set("sort", value)
-										void navigate({ pathname, search: `?${next}` })
-									}}
-									value={value}
-								/>
-								<ListItemContent>
-									<ListItemContentTitle>{label}</ListItemContentTitle>
-								</ListItemContent>
-							</ListItem>
-						))}
+						{Object.entries(options).flatMap(([key, label], index) => {
+							const value = parseMediaListSort(key)
+							if (value == null) {
+								return []
+							}
+							const position = selection.chain.indexOf(value)
+							return [
+								<ListItem
+									key={key}
+									data-key={key}
+									first={index === 0}
+									last={false}
+									render={<Label />}
+								>
+									<Checkbox
+										checked={position !== -1}
+										name="sort"
+										onChange={() => {
+											toggle(value)
+										}}
+										value={key}
+									/>
+									<ListItemContent>
+										<ListItemContentTitle>{label}</ListItemContentTitle>
+									</ListItemContent>
+									{position === -1 ? null : (
+										<ListItemTrailingSupportingText data-testid="sort-position">
+											{position + 1}
+										</ListItemTrailingSupportingText>
+									)}
+								</ListItem>,
+							]
+						})}
 						<ListItem
 							first={false}
-							last
-							render={<A href={{ pathname, search: `?${cleared}` }} />}
+							last={false}
+							render={<A href={{ pathname, search: `?${withChain([])}` }} />}
 						>
 							<ListItemContent>
 								<ListItemContentTitle>{m.default_order()}</ListItemContentTitle>
+							</ListItemContent>
+						</ListItem>
+						<ListItem
+							first={false}
+							last
+							render={
+								<A
+									href={{ pathname, search: `?${withChain(selection.chain)}` }}
+								/>
+							}
+						>
+							<ListItemContent>
+								<ListItemContentTitle>{m.done()}</ListItemContentTitle>
 							</ListItemContent>
 						</ListItem>
 					</List>

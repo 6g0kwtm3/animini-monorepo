@@ -42,6 +42,7 @@ const media = (
 	id: string,
 	title: string,
 	extra: {
+		english?: string
 		relations?: null | {
 			edges: readonly {
 				id: number
@@ -53,7 +54,7 @@ const media = (
 	}
 ) => ({
 	id,
-	title: { userPreferred: title },
+	title: { english: extra.english ?? null, userPreferred: title },
 	type: "MANGA" as const,
 	status: "FINISHED" as const,
 	nextAiringEpisode: null,
@@ -117,7 +118,11 @@ const listData = () => ({
 								},
 							})
 						),
-						entry("2", "CURRENT", media("20", "Unrelated work", {})),
+						entry(
+							"2",
+							"CURRENT",
+							media("20", "Unrelated work", { english: "Zzz unrelated" })
+						),
 						entry(
 							"3",
 							"PLANNING",
@@ -170,6 +175,7 @@ const listData = () => ({
 							"7",
 							"CURRENT",
 							media("70", "Solo author work", {
+								english: "Aaa solo",
 								staff: {
 									edges: [{ node: { id: SOLO_AUTHOR }, role: "Story" }],
 								},
@@ -336,6 +342,77 @@ test("sequels sort puts a sequel of a completed entry first", async ({
 			"Shared author work",
 			"Voice acted work",
 			"Shared author finished",
+		])
+})
+
+test("title sort compares English titles", async ({
+	worker,
+	newPage,
+	login,
+	goto,
+}) => {
+	worker.use(...handlersFor([]))
+	await login(Viewer)
+	await using page = await newPage()
+
+	// Only two entries carry an English title, and both land in the order that
+	// title asks for rather than the one their preferred title would give.
+	await goto(page, `${mangaList}?sort=MediaSort.TitleEnglish`)
+
+	await expect
+		.poll(() => visibleTitles(page))
+		.toEqual([
+			"Solo author work",
+			"Prequel done",
+			"Sequel work",
+			"Series work",
+			"Shared author finished",
+			"Shared author work",
+			"Voice acted work",
+			"Unrelated work",
+		])
+})
+
+test("stacks a second sort as the tie-breaker of the first", async ({
+	worker,
+	newPage,
+	login,
+	goto,
+}) => {
+	worker.use(...handlersFor([]))
+	await login(Viewer)
+	await using page = await newPage()
+
+	await goto(page, mangaList)
+	await openSortSheet(page)
+
+	// The sheet applies the sorts in the order they are picked, and numbers
+	// each one to say which decides first.
+	await page.getByText("Favourite authors").click()
+	await page.getByText("Last Added").click()
+
+	await expect(page).toHaveURL(
+		/sort=MediaSort\.RecommendedAuthors&sort=MediaSort\.IdDesc/
+	)
+	// Options keep their sheet order, so "Last Added" sits above "Favourite
+	// authors" while carrying the lower priority number.
+	await expect(page.getByTestId("sort-position")).toHaveText(["2", "1"])
+
+	await page.getByRole("link", { name: "Done", exact: true }).click()
+
+	// Both shared-author entries score alike, so the entry added last leads;
+	// everything the first sort leaves unscored falls in by entry id.
+	await expect
+		.poll(() => visibleTitles(page))
+		.toEqual([
+			"Shared author work",
+			"Sequel work",
+			"Series work",
+			"Solo author work",
+			"Shared author finished",
+			"Voice acted work",
+			"Unrelated work",
+			"Prequel done",
 		])
 })
 

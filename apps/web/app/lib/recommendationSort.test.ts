@@ -4,15 +4,12 @@ import { MediaListSort } from "./MediaListSort"
 import {
 	authorAffinityScores,
 	creditedStaffIds,
+	isRecommendable,
 	isCreditedRole,
 	recommendationMode,
 	relatedClusterSizes,
-	sortByRelatedEntries,
-	sortByAuthorAffinity,
-	sortRecommendedFirst,
+	relatedEntryScores,
 } from "./recommendationSort"
-
-const CURRENT = { status: "CURRENT" } as const
 
 void describe("isCreditedRole", () => {
 	it("accepts Story, Art and Original Creator in any casing or spacing", () => {
@@ -133,68 +130,6 @@ void describe("authorAffinityScores", () => {
 	})
 })
 
-void describe("sortByAuthorAffinity", () => {
-	const entry = (
-		id: string,
-		status: "COMPLETED" | "CURRENT" | "PLANNING",
-		staffIds: number[]
-	) => ({
-		id,
-		status,
-		staff: staffIds.map((staffId) => ({ id: staffId, role: "Story" })),
-	})
-
-	it("orders the recommended band by score, highest first", () => {
-		const sorted = sortByAuthorAffinity([
-			entry("solo", "CURRENT", [9]),
-			entry("unrelated", "CURRENT", [8]),
-			entry("popular", "CURRENT", [1]),
-			entry("popular too", "CURRENT", [1]),
-		])
-
-		// Staff 1 is on two entries, so those score 2 and lead; the entries
-		// whose authors appear nowhere else score 1 and keep their order.
-		expect(sorted.map((item) => item.id)).toEqual([
-			"popular",
-			"popular too",
-			"solo",
-			"unrelated",
-		])
-	})
-
-	it("keeps the default order on ties and puts scoreless entries last", () => {
-		const sorted = sortByAuthorAffinity(
-			[
-				{ ...CURRENT, id: "a", staff: [{ id: 1, role: "Story" }] },
-				{ ...CURRENT, id: "b", staff: [{ id: 7, role: "Art" }] },
-				{ ...CURRENT, id: "c", staff: [{ id: 1, role: "Art" }] },
-			].map((item) => item)
-		)
-
-		// b shares nothing with the other two, so it keeps the default order at
-		// the end while a and c (score 2 each) keep their relative order.
-		expect(sorted.map((item) => item.id)).toEqual(["a", "c", "b"])
-	})
-
-	it("never recommends completed entries, even when their staff is shared", () => {
-		const sorted = sortByAuthorAffinity([
-			{ id: "done", status: "COMPLETED", staff: [{ id: 1, role: "Story" }] },
-			{ id: "next", status: "PLANNING", staff: [{ id: 1, role: "Art" }] },
-		])
-
-		expect(sorted.map((item) => item.id)).toEqual(["next", "done"])
-	})
-
-	it("fails closed on a missing status", () => {
-		const sorted = sortByAuthorAffinity([
-			{ id: "unknown", status: undefined, staff: [{ id: 1, role: "Story" }] },
-			{ id: "known", status: "CURRENT", staff: [{ id: 1, role: "Art" }] },
-		])
-
-		expect(sorted.map((item) => item.id)).toEqual(["known", "unknown"])
-	})
-})
-
 void describe("relatedClusterSizes", () => {
 	it("connects relations transitively through list entries", () => {
 		// 1 - 2 - 4 form one chain, 3 hangs off 2, and 9 is not on the list.
@@ -221,64 +156,44 @@ void describe("relatedClusterSizes", () => {
 	})
 })
 
-void describe("sortByRelatedEntries", () => {
+void describe("relatedEntryScores", () => {
 	const entry = (
-		id: string,
 		mediaId: number,
 		status: "COMPLETED" | "CURRENT" | "PLANNING",
 		relatedIds: number[]
-	) => ({ id, mediaId, status, relatedIds })
+	) => ({ mediaId, status, relatedIds })
 
-	it("puts entries from the best-covered franchise first", () => {
-		const chain = [
-			entry("one", 1, "PLANNING", [2]),
-			entry("one again", 2, "CURRENT", [1]),
-			entry("lonely", 8, "PLANNING", [99]),
-		]
-		const sorted = sortByRelatedEntries(chain)
-
-		expect(sorted.map((item) => item.id)).toEqual([
-			"one",
-			"one again",
-			"lonely",
-		])
+	it("scores an entry by how many other list entries share its franchise", () => {
+		expect(
+			relatedEntryScores([
+				entry(1, "PLANNING", [2]),
+				entry(2, "CURRENT", [1]),
+				entry(8, "PLANNING", [99]),
+			])
+		).toEqual([1, 1, 0])
 	})
 
-	it("keeps the default order on ties and leaves completed entries behind", () => {
-		const sorted = sortByRelatedEntries([
-			entry("completed", 3, "COMPLETED", [4]),
-			entry("first", 1, "PLANNING", [2]),
-			entry("second", 2, "CURRENT", [1]),
-			entry("fourth", 4, "CURRENT", [3]),
-		])
-
-		// 1-2 is one pair and 3-4 another; equal scores, so default order minus
-		// the completed entry leads the band.
-		expect(sorted.map((item) => item.id)).toEqual([
-			"first",
-			"second",
-			"fourth",
-			"completed",
-		])
+	it("counts the whole collection, not just the scored items", () => {
+		expect(
+			relatedEntryScores(
+				[entry(1, "PLANNING", [2])],
+				[entry(1, "PLANNING", [2]), entry(2, "CURRENT", [1])]
+			)
+		).toEqual([1])
 	})
 })
 
-void describe("sortRecommendedFirst", () => {
-	it("puts recommended items first and preserves default order within bands", () => {
-		const items = [
-			{ id: 1, recommended: false },
-			{ id: 2, recommended: true },
-			{ id: 3, recommended: false },
-			{ id: 4, recommended: true },
-		]
-		const sorted = sortRecommendedFirst(items, (i) => i.recommended)
-		expect(sorted.map((i) => i.id)).toEqual([2, 4, 1, 3])
+void describe("isRecommendable", () => {
+	it("is false for completed and missing statuses", () => {
+		expect(isRecommendable("COMPLETED")).toBe(false)
+		expect(isRecommendable(null)).toBe(false)
+		expect(isRecommendable(undefined)).toBe(false)
 	})
 
-	it("is stable when nothing is recommended", () => {
-		const items = [1, 2, 3].map((id) => ({ id }))
-		const sorted = sortRecommendedFirst(items, () => false)
-		expect(sorted.map((i) => i.id)).toEqual([1, 2, 3])
+	it("is true for every unfinished status", () => {
+		expect(isRecommendable("CURRENT")).toBe(true)
+		expect(isRecommendable("REPEATING")).toBe(true)
+		expect(isRecommendable("PLANNING")).toBe(true)
 	})
 })
 

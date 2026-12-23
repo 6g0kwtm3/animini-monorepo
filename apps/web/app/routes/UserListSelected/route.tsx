@@ -24,14 +24,18 @@ import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import {
-	recommendationMode,
-	sortByAuthorAffinity,
-	sortByRelatedEntries,
-	type RecommendationMode,
-	type StaffEdge,
-} from "~/lib/recommendationSort"
+	fuzzyDateKey,
+	needsEnglishTitle,
+	needsEntrySortFields,
+	needsMediaSortFields,
+	needsRecommendations,
+	orderRows,
+	parseMediaListSorts,
+	type RecommendationInput,
+} from "~/lib/mediaListOrdering"
+import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import { type StaffEdge } from "~/lib/recommendationSort"
 
 import { Params, SetStatusFormData } from "./schema"
 import { useWindowVirtualizer } from "./use-window-virtualizer"
@@ -51,6 +55,9 @@ const NavUserListEntriesQuery = graphql`
 		$userName: String!
 		$type: MediaType!
 		$withRecommendations: Boolean!
+		$withEntrySortFields: Boolean!
+		$withMediaSortFields: Boolean!
+		$withEnglishTitle: Boolean!
 	) @raw_response_type @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
@@ -59,14 +66,42 @@ const NavUserListEntriesQuery = graphql`
 				entries {
 					id
 					status
+					score @include(if: $withEntrySortFields)
+					progress @include(if: $withEntrySortFields)
+					updatedAt @include(if: $withEntrySortFields)
+					startedAt @include(if: $withEntrySortFields) {
+						day
+						month
+						year
+					}
+					completedAt @include(if: $withEntrySortFields) {
+						day
+						month
+						year
+					}
 					media @required(action: LOG) {
 						id
+						title {
+							english @include(if: $withEnglishTitle)
+							userPreferred
+						}
+						weightedScore @include(if: $withMediaSortFields)
+						popularity @include(if: $withMediaSortFields)
+						startDate @include(if: $withMediaSortFields) {
+							day
+							month
+							year
+						}
 						relations {
 							edges {
 								id
 								relationType(version: 3)
 								node {
 									id
+									title {
+										english @include(if: $withEnglishTitle)
+										userPreferred
+									}
 									...MediaListItem_media @alias
 									...AddToList_media @alias
 								}
@@ -99,16 +134,15 @@ const NavUserListEntriesQuery = graphql`
 `
 
 /**
- * Recommendation data rides along with the list query, gated on
- * `$withRecommendations`: AniList skips the staff/favourites selections
- * entirely when the variable is false, so a plain list load never pays for
- * them and the variables stay one cache key per sort mode.
+ * Sort data rides along with the list query, gated per sort field group:
+ * AniList skips each selection entirely when its variable is false, so a plain
+ * list load never pays for them and the variables stay one cache key per set
+ * of sorts.
  */
 function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 	const params = Params.assert(args.params)
 	const searchParams = new URL(args.request.url).searchParams
-	const withRecommendations =
-		recommendationMode(searchParams.get("sort")) != null
+	const sorts = parseMediaListSorts(searchParams.getAll("sort"))
 
 	const selectedList = args.context.get(
 		loadQuery
@@ -117,7 +151,10 @@ function fetchSelectedList(args: ClientLoaderFunctionArgs) {
 		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
 			params.typelist
 		],
-		withRecommendations,
+		withRecommendations: needsRecommendations(sorts),
+		withEntrySortFields: needsEntrySortFields(sorts),
+		withMediaSortFields: needsMediaSortFields(sorts),
+		withEnglishTitle: needsEnglishTitle(sorts),
 	})
 
 	return { selectedList, params }
@@ -228,14 +265,12 @@ function AwaitList(props: Route.ComponentProps) {
 
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
-	const mode = recommendationMode(searchParams.get("sort"))
-
 	return (
 		<ListBody
 			params={props.params}
 			loaderData={props.loaderData}
 			data={data}
-			mode={mode}
+			sortsKey={searchParams.getAll("sort").join("&")}
 		/>
 	)
 }
@@ -244,13 +279,18 @@ function ListBody({
 	params,
 	loaderData,
 	data,
-	mode,
+	sortsKey,
 }: {
 	data: ListData
 	loaderData: Route.ComponentProps["loaderData"]
-	mode: null | RecommendationMode
 	params: Route.ComponentProps["params"]
+	sortsKey: string
 }) {
+	const sorts = useMemo(
+		() => parseMediaListSorts(sortsKey === "" ? [] : sortsKey.split("&")),
+		[sortsKey]
+	)
+
 	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
 		const allEntries = new Map(
 			data?.MediaListCollection.lists?.flatMap(
@@ -351,13 +391,19 @@ function ListBody({
 			if (direct) {
 				return direct
 			}
+			// A group of list entries stands for the newest part added, so its
+			// sort keys are the same on every render and match "Last Added".
+			let newest: ReturnType<typeof allEntries.get>
 			for (const partId of row.relations.keys()) {
 				const part = allEntries.get(partId)
-				if (part) {
-					return part
+				if (part == null) {
+					continue
+				}
+				if (newest == null || Number(part.id) > Number(newest.id)) {
+					newest = part
 				}
 			}
-			return undefined
+			return newest
 		}
 
 		const grouped: (typeof output)[] = []
@@ -389,39 +435,60 @@ function ListBody({
 					: []
 			) ?? []
 
-		const groupEntryData = grouped.map((group) => {
+		const rows = grouped.map((group) => {
 			const item = group[0]
 			const entry =
 				item?.type === "MediaListItem" ? entryForRow(item) : undefined
+			// A compilation row displays the compilation, so its title comes from
+			// the merged media; every other sort field comes off the entry.
+			const media =
+				item?.type === "MediaListItem"
+					? mediaList.get(item.id)?.media
+					: undefined
 			return {
 				group,
 				mediaId: Number(entry?.media.id ?? 0),
+				entryId: entry?.id != null ? Number(entry.id) : null,
+				titleEnglish:
+					media?.title?.english ?? media?.title?.userPreferred ?? "",
 				status: entry?.status,
+				progress: entry?.progress ?? null,
+				score: entry?.score ?? null,
+				updatedAt: entry?.updatedAt ?? null,
+				startedOn: fuzzyDateKey(
+					entry?.startedAt?.year,
+					entry?.startedAt?.month,
+					entry?.startedAt?.day
+				),
+				finishedOn: fuzzyDateKey(
+					entry?.completedAt?.year,
+					entry?.completedAt?.month,
+					entry?.completedAt?.day
+				),
+				releaseDate: fuzzyDateKey(
+					entry?.media.startDate?.year,
+					entry?.media.startDate?.month,
+					entry?.media.startDate?.day
+				),
+				averageScore: entry?.media.weightedScore ?? null,
+				popularity: entry?.media.popularity ?? null,
 				staff: staffOf(entry),
 				relatedIds: relationTargetIds(entry),
 			}
 		})
 
-		const collectionStaff = [...allEntries.values()].map((entry) => ({
-			staff: staffOf(entry),
-		}))
+		const collection: RecommendationInput[] = [...allEntries].map(
+			([mediaId, entry]) => ({
+				mediaId,
+				status: entry.status,
+				staff: staffOf(entry),
+				relatedIds: relationTargetIds(entry),
+			})
+		)
 
-		const collectionRelated = [...allEntries].map(([mediaId, entry]) => ({
-			mediaId,
-			status: entry.status,
-			relatedIds: relationTargetIds(entry),
-		}))
-
-		const finalOutput =
-			mode == null
-				? output
-				: mode === "authors"
-					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
-							({ group }) => group
-						)
-					: sortByRelatedEntries(groupEntryData, collectionRelated).flatMap(
-							({ group }) => group
-						)
+		const finalOutput = orderRows(rows, sorts, collection).flatMap(
+			({ group }) => group
+		)
 
 		return {
 			allEntries,
@@ -442,7 +509,7 @@ function ListBody({
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, params.selected, mode])
+	}, [data?.MediaListCollection.lists, params.selected, sorts])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
@@ -643,19 +710,16 @@ export function ErrorBoundary(): ReactNode {
 		</ExtraOutlets>
 	)
 }
+interface RowMedia {
+	AddToList_media: AddToList_media$key
+	MediaListItem_media: MediaListItem_media$key
+	title?: null | { english?: null | string; userPreferred?: null | string }
+}
+
 interface MediaListMapEntry {
-	media: {
-		AddToList_media: AddToList_media$key
-		MediaListItem_media: MediaListItem_media$key
-	}
+	media: RowMedia
 	originalEntry: AddToList_originalEntry$key
-	relations: Map<
-		number,
-		{
-			AddToList_media: AddToList_media$key
-			MediaListItem_media: MediaListItem_media$key
-		}
-	>
+	relations: Map<number, RowMedia>
 }
 
 function mergeMapEntries(
