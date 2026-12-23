@@ -32,8 +32,16 @@ import type { StaffSummary_staff$key } from "~/gql/StaffSummary_staff.graphql"
 
 const { graphql } = ReactRelay
 
+/**
+ * `$onList` is declared once on the operation and read straight from the
+ * fragment below: a fragment may use the operation's variables, it just may
+ * not declare its own. AniList then leaves out the media the viewer already
+ * lists, so the page ships only the rows it shows.
+ */
 const StaffQuery = graphql`
-	query routeStaffQuery($staffId: Int!) @raw_response_type @throwOnFieldError {
+	query routeStaffQuery($staffId: Int!, $onList: Boolean)
+	@raw_response_type
+	@throwOnFieldError {
 		Staff(id: $staffId) {
 			id
 			...StaffRoute_staff @alias
@@ -43,9 +51,14 @@ const StaffQuery = graphql`
 
 export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	const { staffId } = Params.assert(args.params)
+	// "on" is what the checkbox submits; anything else means no filter.
+	const onList = args.url.searchParams.get("hideOnList") === "on" ? false : null
 
 	return {
-		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, { staffId }),
+		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
+			staffId,
+			onList,
+		}),
 		staffId,
 	}
 }
@@ -163,7 +176,7 @@ function StaffCreditList({
 	const staff = useFragment(
 		graphql`
 			fragment StaffCreditList_staff on Staff @throwOnFieldError {
-				staffMedia(page: 1, perPage: 25, sort: [ID_DESC]) {
+				staffMedia(onList: $onList, page: 1, perPage: 25, sort: [ID_DESC]) {
 					nodes {
 						id
 						type
@@ -182,14 +195,10 @@ function StaffCreditList({
 	const hideOnList = searchParams.get("hideOnList") === "on"
 	const composite = Ariakit.useCompositeStore({})
 
-	const rows = hideOnList
-		? credits.filter((credit) => credit.mediaListEntry == null)
-		: credits
-
 	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
 
 	const { totalSize, virtualItems, virtualizer } = useWindowVirtualizer({
-		count: rows.length,
+		count: credits.length,
 		estimateSize: () => 72,
 		gap: 2,
 		overscan: 10,
@@ -233,7 +242,7 @@ function StaffCreditList({
 			>
 				<List render={<Ariakit.Composite store={composite} />} lines="two">
 					{virtualItems.map((virtualItem) => {
-						const credit = rows[virtualItem.index]
+						const credit = credits[virtualItem.index]
 						if (credit == null) {
 							return null
 						}
@@ -256,7 +265,7 @@ function StaffCreditList({
 							>
 								<MediaListItem
 									first={virtualItem.index === 0}
-									last={virtualItem.index === rows.length - 1}
+									last={virtualItem.index === credits.length - 1}
 									media={media}
 									entry={entry}
 									type={credit.type === "MANGA" ? "manga" : "anime"}
