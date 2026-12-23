@@ -67,6 +67,10 @@
 	"media_sort_recommended_sequels": "Sequels",
 	"staff_credits_count": "{count} media",
 	"staff_empty": "No media found for this staff member",
+	"staff_add_private": "Add as private",
+	"staff_add_to_planned": "Add to planned",
 	"staff_hide_on_list": "Hide media already on my list",
-	"staff_not_found": "Staff member not found"
+	"staff_not_found": "Staff member not found",
+	"staff_planned": "Planned",
+	"staff_planned_private": "Planned private"
 }
