@@ -135,12 +135,74 @@ function isPageInfoField(field: string) {
 	}
 }
 
+type FunctionNode =
+	| ESTree.ArrowFunctionExpression
+	| ESTree.FunctionDeclaration
+	| ESTree.FunctionExpression
+
+function getNodeParent(node: ESTree.Node): ESTree.Node | null {
+	return (node as unknown as { parent?: ESTree.Node }).parent ?? null
+}
+
+function getTopLevelFunctionName(node: FunctionNode): null | string {
+	const parent = getNodeParent(node)
+	const isTopLevelNode = (candidate: ESTree.Node | null) =>
+		candidate?.type === "Program"
+		|| (candidate?.type === "ExportNamedDeclaration"
+			|| candidate?.type === "ExportDefaultDeclaration")
+			&& getNodeParent(candidate)?.type === "Program"
+
+	if (node.type === "FunctionDeclaration" && isTopLevelNode(parent)) {
+		return node.id?.name ?? "<default>"
+	}
+
+	if (
+		parent?.type === "VariableDeclarator"
+		&& parent.init === node
+		&& isTopLevelNode(getNodeParent(parent))
+	) {
+		return parent.id.type === "Identifier" ? parent.id.name : "<anonymous>"
+	}
+
+	if (parent?.type === "ExportDefaultDeclaration" && isTopLevelNode(parent)) {
+		return (node.type === "FunctionExpression" ? node.id?.name : undefined) ?? "<default>"
+	}
+
+	return null
+}
+
 export const rule: Rule.RuleModule = {
-	meta: { type: "problem", docs: {}, schema: [] },
+	meta: {
+		type: "problem",
+		docs: {},
+		schema: [],
+		messages: {
+			"unused-field":
+				"This queries for the field `{{ field }}` but this file does "
+				+ "not seem to use it directly.",
+			"multiple-read-scopes":
+				"This GraphQL template's fields are read in multiple scopes ({{ scopes }}). "
+				+ "Read each fragment/query in only one top-level function.",
+		},
+	},
 	create(context) {
 		let currentMethod: string[] = []
 		let foundMemberAccesses = new Set<string>()
+		let readsByScope = new Map<string, Set<string>>()
+		let scopeNameCounts = new Map<string, number>()
+		let currentScope = "module"
+		let topLevelFunctionStack: (null | string)[] = []
 		let templateLiterals: GraphqlTemplateExpression[] = []
+
+		function recordRead(name: string) {
+			foundMemberAccesses.add(name)
+			let bucket = readsByScope.get(currentScope)
+			if (!bucket) {
+				bucket = new Set<string>()
+				readsByScope.set(currentScope, bucket)
+			}
+			bucket.add(name)
+		}
 
 		function visitGetByPathCall(node: ESTree.CallExpression) {
 			// The `getByPath` utility accesses nested fields in the form
@@ -151,7 +213,7 @@ export const rule: Rule.RuleModule = {
 			}
 			pathArg.elements.forEach((element) => {
 				if (isStringNode(element) && typeof element.value === "string") {
-					foundMemberAccesses.add(element.value)
+					recordRead(element.value)
 				}
 			})
 		}
@@ -162,14 +224,36 @@ export const rule: Rule.RuleModule = {
 			const pathArg = node.arguments[1]
 			if (isStringNode(pathArg) && typeof pathArg.value === "string") {
 				pathArg.value.split(".").forEach((element) => {
-					foundMemberAccesses.add(element)
+					recordRead(element)
 				})
 			}
 		}
 
 		function visitMemberExpression(node: ESTree.MemberExpression) {
 			if (node.property.type === "Identifier") {
-				foundMemberAccesses.add(node.property.name)
+				recordRead(node.property.name)
+			}
+		}
+
+		function enterFunction(node: FunctionNode) {
+			if (currentScope === "module") {
+				const baseName = getTopLevelFunctionName(node)
+				if (baseName != null) {
+					const count = (scopeNameCounts.get(baseName) ?? 0) + 1
+					scopeNameCounts.set(baseName, count)
+					const name = count === 1 ? baseName : `${baseName} (${count})`
+					topLevelFunctionStack.push(currentScope)
+					currentScope = name
+					return
+				}
+			}
+			topLevelFunctionStack.push(null)
+		}
+
+		function exitFunction() {
+			const previous = topLevelFunctionStack.pop()
+			if (previous != null) {
+				currentScope = previous
 			}
 		}
 
@@ -177,6 +261,10 @@ export const rule: Rule.RuleModule = {
 			Program() {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
+				readsByScope = new Map<string, Set<string>>()
+				scopeNameCounts = new Map<string, number>()
+				currentScope = "module"
+				topLevelFunctionStack = []
 				templateLiterals = []
 			},
 			"Program:exit"() {
@@ -188,6 +276,23 @@ export const rule: Rule.RuleModule = {
 					}
 
 					const queriedFields = getGraphQLFieldNames(graphQLAst)
+					const scopesUsed = new Set<string>()
+					for (const field in queriedFields) {
+						if (
+							queriedFields[field] != null
+							&& !isPageInfoField(field)
+							&& field !== "__typename"
+							&& field !== "id"
+							&& field !== "__id"
+						) {
+							for (const [scope, reads] of readsByScope) {
+								if (reads.has(field)) {
+									scopesUsed.add(scope)
+								}
+							}
+						}
+					}
+
 					for (const field in queriedFields) {
 						if (
 							queriedFields[field] != null
@@ -202,12 +307,18 @@ export const rule: Rule.RuleModule = {
 							context.report({
 								node: templateLiteral,
 								loc: getLoc(context, templateLiteral, queriedFields[field]),
+								messageId: "unused-field",
 								data: { field },
-								message:
-									`This queries for the field \`{{ field }}\` but this file does `
-									+ "not seem to use it directly.",
 							})
 						}
+					}
+
+					if (scopesUsed.size > 1) {
+						context.report({
+							node: templateLiteral,
+							messageId: "multiple-read-scopes",
+							data: { scopes: [...scopesUsed].sort().join(", ") },
+						})
 					}
 				})
 			},
@@ -241,7 +352,7 @@ export const rule: Rule.RuleModule = {
 						&& !node.computed
 						&& "name" in node.key
 					) {
-						foundMemberAccesses.add(node.key.name)
+						recordRead(node.key.name)
 					}
 				})
 			},
@@ -253,6 +364,13 @@ export const rule: Rule.RuleModule = {
 			"MethodDefinition:exit"() {
 				currentMethod.pop()
 			},
+			FunctionDeclaration: enterFunction,
+			"FunctionDeclaration:exit": exitFunction,
+			FunctionExpression: enterFunction,
+			"FunctionExpression:exit": exitFunction,
+			ArrowFunctionExpression: enterFunction,
+			"ArrowFunctionExpression:exit": exitFunction,
 		}
 	},
 }
+

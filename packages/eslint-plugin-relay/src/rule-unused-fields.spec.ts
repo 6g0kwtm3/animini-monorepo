@@ -88,3 +88,61 @@ test("reports aliased fragment spread when raw name is used instead of alias", a
 		],
 	})
 })
+
+test("allows a fragment read in a single top-level function", async () => {
+	await valid(`
+		graphql\`fragment Foo on Page { name }\`;
+		function useFoo(data) {
+			return data.name;
+		}
+	`)
+})
+
+test("allows different fragments read in different top-level functions", async () => {
+	await valid(`
+		graphql\`fragment Foo on Page { name }\`;
+		graphql\`fragment Bar on Page { title }\`;
+		function a(data) { return data.name; }
+		function b(data) { return data.title; }
+	`)
+})
+
+test("allows reads inside nested helpers of the same top-level function", async () => {
+	await valid(`
+		graphql\`fragment Foo on Page { name }\`;
+		function useFoo(data) {
+			function inner() { return data.name; }
+			return inner();
+		}
+	`)
+})
+
+test("reports a fragment whose fields are read in two top-level functions", async () => {
+	await invalid({
+		code: `
+			graphql\`fragment Foo on Page { name }\`;
+			function a(data) { return data.name; }
+			function b(data) { return data.name; }
+		`,
+		errors: [
+			{
+				messageId: "multiple-read-scopes",
+			},
+		],
+	})
+})
+
+test("reports a fragment read at module scope and in a top-level function", async () => {
+	await invalid({
+		code: `
+			graphql\`fragment Foo on Page { name }\`;
+			console.log(data.name);
+			function a(data) { return data.name; }
+		`,
+		errors: [
+			{
+				messageId: "multiple-read-scopes",
+			},
+		],
+	})
+})
