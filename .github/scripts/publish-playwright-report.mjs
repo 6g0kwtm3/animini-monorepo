@@ -18,7 +18,7 @@ const resultsFile = "apps/web/test-results/results.json"
 const bodyFile = "apps/web/test-results/report.md"
 const ansi = /\u001b\[[0-9;]*m/g
 
-const [pr, name = "verification-report"] = process.argv.slice(2)
+const [pr, name = "e2e-results"] = process.argv.slice(2)
 
 if (!pr) {
 	console.error("usage: publish-playwright-report.mjs <pull-request> [artifact-name]")
