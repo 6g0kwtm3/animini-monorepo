@@ -48,7 +48,7 @@
 		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
 		"//#lint": { "cache": false },
 		"test-e2e": {
-			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
+			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**", "blob-report/**"]
 		},
 		"//#test": { "outputs": ["junit-report.xml"] },
 		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },
