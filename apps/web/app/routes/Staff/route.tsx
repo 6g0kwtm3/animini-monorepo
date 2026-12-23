@@ -2,6 +2,7 @@ import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { Badge } from "@animedes/components/Badge"
 import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Button } from "@animedes/components/Button"
 import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
@@ -10,14 +11,30 @@ import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { List } from "@animedes/components/List"
 import { Skeleton } from "@animedes/components/Skeleton"
 import * as Ariakit from "@ariakit/react"
-import { useState, type ComponentRef, type ReactNode } from "react"
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useTransition,
+	type ReactNode,
+} from "react"
 import ReactRelay from "react-relay"
 import { isRouteErrorResponse, useLocation, useRouteError } from "react-router"
+import {
+	createOperationDescriptor,
+	getRequest,
+	type Disposable,
+} from "relay-runtime"
 import { MediaListItem } from "~/lib/entry/MediaListItem"
-import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import environment, {
+	loadQuery,
+	usePreloadedQuery,
+	useQueryLoader,
+	type NodeAndQueryFragment,
+} from "~/lib/Network"
 import { m } from "~/lib/paraglide"
 import { route_login } from "~/lib/route"
-import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
 import { AddToPlanned } from "./AddToPlanned"
 import { Params } from "./schema"
@@ -29,14 +46,13 @@ import type {
 	routeStaffQuery,
 	routeStaffQuery$data,
 } from "~/gql/routeStaffQuery.graphql"
+import type {
+	staffCreditsQuery,
+	staffCreditsQuery$data,
+} from "~/gql/staffCreditsQuery.graphql"
 
 const { graphql } = ReactRelay
 
-/**
- * Both credit connections cap a page at 25, so the query names ten pages of each
- * kind and reads the lot in one request. Beyond that the list is truncated
- * rather than paged, and the toolbar says so.
- */
 type CreditSource = "PRODUCTION" | "VOICE"
 
 const StaffQuery = graphql`
@@ -52,7 +68,21 @@ const StaffQuery = graphql`
 			}
 			languageV2
 			primaryOccupations
-			p1: staffMedia(page: 1, perPage: 25, sort: [POPULARITY_DESC]) {
+		}
+	}
+`
+
+/**
+ * Both credit connections cap a page at 25 and take a page number, so `load
+ * more` reads the next page of each. A staff member's later pages are rarely
+ * reached, and one page of an exhausted connection costs nothing.
+ */
+const StaffCreditsQuery = graphql`
+	query staffCreditsQuery($staffId: Int!, $page: Int!)
+	@raw_response_type
+	@throwOnFieldError {
+		Staff(id: $staffId) {
+			staffMedia(page: $page, perPage: 25, sort: [POPULARITY_DESC]) {
 				pageInfo {
 					hasNextPage
 				}
@@ -68,295 +98,7 @@ const StaffQuery = graphql`
 					...MediaListItem_media @alias
 				}
 			}
-			p2: staffMedia(page: 2, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p3: staffMedia(page: 3, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p4: staffMedia(page: 4, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p5: staffMedia(page: 5, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p6: staffMedia(page: 6, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p7: staffMedia(page: 7, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p8: staffMedia(page: 8, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p9: staffMedia(page: 9, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			p10: staffMedia(page: 10, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v1: characterMedia(page: 1, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v2: characterMedia(page: 2, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v3: characterMedia(page: 3, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v4: characterMedia(page: 4, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v5: characterMedia(page: 5, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v6: characterMedia(page: 6, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v7: characterMedia(page: 7, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v8: characterMedia(page: 8, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v9: characterMedia(page: 9, perPage: 25, sort: [POPULARITY_DESC]) {
-				pageInfo {
-					hasNextPage
-				}
-				nodes {
-					id
-					type
-					popularity
-					mediaListEntry {
-						status
-						private
-						...MediaListItem_entry @alias
-					}
-					...MediaListItem_media @alias
-				}
-			}
-			v10: characterMedia(page: 10, perPage: 25, sort: [POPULARITY_DESC]) {
+			characterMedia(page: $page, perPage: 25, sort: [POPULARITY_DESC]) {
 				pageInfo {
 					hasNextPage
 				}
@@ -378,7 +120,9 @@ const StaffQuery = graphql`
 
 type StaffData = NonNullable<routeStaffQuery$data["Staff"]>
 
-type CreditsConnection = NonNullable<StaffData["p1"]>
+type CreditsData = staffCreditsQuery$data["Staff"]
+
+type CreditsConnection = NonNullable<NonNullable<CreditsData>["staffMedia"]>
 
 type StaffCreditNode = NonNullable<
 	NonNullable<CreditsConnection["nodes"]>[number]
@@ -389,74 +133,50 @@ interface StaffCredit {
 	sources: readonly CreditSource[]
 }
 
-interface StaffCredits {
-	credits: readonly StaffCredit[]
-	/** The last page of a connection still had more, so the list is incomplete. */
-	truncated: boolean
+interface LoadedPage {
+	page: number
+	staff: CreditsData
 }
 
-/** Every page the query asked for, in the order the merge should read it. */
+/** Both connections the query reads, in the order the merge should read them. */
 function creditPages(
-	staff: StaffData
+	staff: CreditsData
 ): readonly (readonly [CreditsConnection["nodes"], CreditSource])[] {
 	return [
-		[staff.p1?.nodes, "PRODUCTION"],
-		[staff.p2?.nodes, "PRODUCTION"],
-		[staff.p3?.nodes, "PRODUCTION"],
-		[staff.p4?.nodes, "PRODUCTION"],
-		[staff.p5?.nodes, "PRODUCTION"],
-		[staff.p6?.nodes, "PRODUCTION"],
-		[staff.p7?.nodes, "PRODUCTION"],
-		[staff.p8?.nodes, "PRODUCTION"],
-		[staff.p9?.nodes, "PRODUCTION"],
-		[staff.p10?.nodes, "PRODUCTION"],
-		[staff.v1?.nodes, "VOICE"],
-		[staff.v2?.nodes, "VOICE"],
-		[staff.v3?.nodes, "VOICE"],
-		[staff.v4?.nodes, "VOICE"],
-		[staff.v5?.nodes, "VOICE"],
-		[staff.v6?.nodes, "VOICE"],
-		[staff.v7?.nodes, "VOICE"],
-		[staff.v8?.nodes, "VOICE"],
-		[staff.v9?.nodes, "VOICE"],
-		[staff.v10?.nodes, "VOICE"],
+		[staff?.staffMedia?.nodes, "PRODUCTION"],
+		[staff?.characterMedia?.nodes, "VOICE"],
 	]
 }
 
-function collectCredits(staff: StaffData): StaffCredits {
+function collectCredits(pages: readonly LoadedPage[]): readonly StaffCredit[] {
 	const byMediaId = new Map<number, StaffCredit>()
 
-	for (const [nodes, source] of creditPages(staff)) {
-		for (const node of nodes ?? []) {
-			if (node == null) {
-				continue
+	for (const page of pages) {
+		for (const [nodes, source] of creditPages(page.staff)) {
+			for (const node of nodes ?? []) {
+				if (node == null) {
+					continue
+				}
+
+				const mediaId = Number(node.id)
+				const existing = byMediaId.get(mediaId)
+
+				void byMediaId.set(mediaId, {
+					// Whichever page already knows the viewer's entry describes the
+					// media no worse than this one, and Relay fills it in for both.
+					media: existing?.media.mediaListEntry ? existing.media : node,
+					sources: existing?.sources.includes(source)
+						? existing.sources
+						: [...(existing?.sources ?? []), source],
+				})
 			}
-
-			const mediaId = Number(node.id)
-			const existing = byMediaId.get(mediaId)
-
-			void byMediaId.set(mediaId, {
-				// Whichever page already knows the viewer's entry describes the
-				// media no worse than this one, and Relay fills it in for both.
-				media: existing?.media.mediaListEntry ? existing.media : node,
-				sources: existing?.sources.includes(source)
-					? existing.sources
-					: [...(existing?.sources ?? []), source],
-			})
 		}
 	}
 
-	return {
-		credits: byMediaId
-			.values()
-			.toArray()
-			.toSorted(
-				(a, b) => (b.media.popularity ?? 0) - (a.media.popularity ?? 0)
-			),
-		truncated:
-			staff.p10?.pageInfo?.hasNextPage === true
-			|| staff.v10?.pageInfo?.hasNextPage === true,
-	}
+	return byMediaId
+		.values()
+		.toArray()
+		.toSorted((a, b) => (b.media.popularity ?? 0) - (a.media.popularity ?? 0))
 }
 
 function isOnList(credit: StaffCredit): boolean {
@@ -471,21 +191,57 @@ function creditSourcesLabel(sources: readonly CreditSource[]): string {
 		.join(" · ")
 }
 
+/**
+ * The loader releases a page as soon as the next one arrives, and the appended
+ * rows still read their media out of the store, so each page is retained until
+ * the route unmounts.
+ */
+function useKeptPages(staffId: number): (page: number) => void {
+	const kept = useRef<Disposable[]>([])
+
+	useEffect(
+		() => () => {
+			for (const disposable of kept.current) {
+				disposable.dispose()
+			}
+		},
+		[]
+	)
+
+	return useCallback(
+		(page: number) => {
+			void kept.current.push(
+				environment.retain(
+					createOperationDescriptor(getRequest(StaffCreditsQuery), {
+						page,
+						staffId,
+					})
+				)
+			)
+		},
+		[staffId]
+	)
+}
+
 export const clientLoader = async (args: Route.ClientLoaderArgs) => {
 	const { staffId } = Params.assert(args.params)
 
-	const page = args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
+	const staff = args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
 		staffId,
 	})
+	const credits = args.context.get(loadQuery)<staffCreditsQuery>(
+		StaffCreditsQuery,
+		{ page: 1, staffId }
+	)
 	const token = await cookieStore.get("anilist-token")
 
-	return { canEdit: token != null, page, staffId }
+	return { canEdit: token != null, credits, staff, staffId }
 }
 
 export default function StaffRoute({
 	loaderData,
 }: Route.ComponentProps): ReactNode {
-	const data = usePreloadedQuery(loaderData.page)
+	const data = usePreloadedQuery(loaderData.staff)
 	const staff = data.Staff
 	const name =
 		staff?.name?.full ?? staff?.name?.native ?? String(loaderData.staffId)
@@ -504,8 +260,6 @@ export default function StaffRoute({
 		)
 	}
 
-	const { credits, truncated } = collectCredits(staff)
-
 	return (
 		<>
 			<title>{`Staff - ${name}`}</title>
@@ -522,10 +276,10 @@ export default function StaffRoute({
 							</AppBar>
 						</div>
 						<StaffSummary name={name} staff={staff} />
-						<StaffCreditList
+						<StaffCredits
 							canEdit={loaderData.canEdit}
-							credits={credits}
-							truncated={truncated}
+							firstPage={loaderData.credits}
+							staffId={loaderData.staffId}
 						/>
 					</Card>
 				</LayoutPane>
@@ -565,32 +319,81 @@ function StaffSummary({
 	)
 }
 
-function StaffCreditList({
+function StaffCredits({
 	canEdit,
-	credits,
-	truncated,
+	firstPage,
+	staffId,
 }: {
 	canEdit: boolean
-	credits: readonly StaffCredit[]
-	truncated: boolean
+	firstPage: NodeAndQueryFragment<staffCreditsQuery>
+	staffId: number
 }): ReactNode {
+	const [nodeAndQuery, loadQuery] = useQueryLoader<staffCreditsQuery>(
+		StaffCreditsQuery,
+		firstPage[1]
+	)
+
+	return nodeAndQuery == null ? null : (
+		<CreditList
+			canEdit={canEdit}
+			loadQuery={loadQuery}
+			nodeAndQuery={nodeAndQuery}
+			staffId={staffId}
+		/>
+	)
+}
+
+function CreditList({
+	canEdit,
+	loadQuery,
+	nodeAndQuery,
+	staffId,
+}: {
+	canEdit: boolean
+	loadQuery: ReturnType<typeof useQueryLoader<staffCreditsQuery>>[1]
+	nodeAndQuery: NodeAndQueryFragment<staffCreditsQuery>
+	staffId: number
+}): ReactNode {
+	const staff = usePreloadedQuery(nodeAndQuery).Staff
+	const page = nodeAndQuery[1].variables.page
+	const keepPage = useKeptPages(staffId)
+	const [pages, setPages] = useState<readonly LoadedPage[]>(() => [
+		{ page, staff },
+	])
+	const [isPending, startTransition] = useTransition()
 	const [hideOnList, setHideOnList] = useState(false)
 	const { pathname } = useLocation()
 	const composite = Ariakit.useCompositeStore({})
+
+	// Each load hands over a fresh page, and every store update hands over a fresh
+	// read of the current one, so the last entry is replaced rather than appended
+	// twice. Adjusting it here keeps the latest markup on screen while it settles.
+	const latest = pages.at(-1)
+	const current =
+		latest?.page === page && latest.staff === staff
+			? pages
+			: [...pages.filter((loaded) => loaded.page !== page), { page, staff }]
+
+	if (current !== pages) {
+		setPages(current)
+	}
+
+	const credits = collectCredits(current)
+	const newest = current.at(-1)
+	const hasMore =
+		newest?.staff?.staffMedia?.pageInfo?.hasNextPage === true
+		|| newest?.staff?.characterMedia?.pageInfo?.hasNextPage === true
 
 	const rows = hideOnList
 		? credits.filter((credit) => !isOnList(credit))
 		: credits
 
-	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
-
-	const { totalSize, virtualItems, virtualizer } = useWindowVirtualizer({
-		count: rows.length,
-		estimateSize: () => 72,
-		gap: 2,
-		overscan: 10,
-		scrollMargin: ref?.offsetTop ?? 0,
-	})
+	const loadMore = () => {
+		keepPage(page)
+		startTransition(() => {
+			loadQuery({ page: page + 1, staffId })
+		})
+	}
 
 	return (
 		<>
@@ -619,82 +422,64 @@ function StaffCreditList({
 				</span>
 			</div>
 
-			{truncated ? (
-				<p
-					className="text-body-md text-on-surface-variant px-4 pb-4"
-					data-testid="staff-truncated"
-				>
-					{m.staff_credits_truncated({ count: credits.length })}
-				</p>
-			) : null}
-
 			{credits.length === 0 ? (
 				<p className="text-body-md text-on-surface-variant px-4 pb-4">
 					{m.staff_empty()}
 				</p>
 			) : null}
 
-			<div
-				ref={setRef}
-				style={{ height: `${totalSize}px`, position: "relative" }}
-			>
-				<List render={<Ariakit.Composite store={composite} />} lines="two">
-					{virtualItems.map((virtualItem) => {
-						const credit = rows[virtualItem.index]
-						if (credit == null) {
-							return null
-						}
+			<List render={<Ariakit.Composite store={composite} />} lines="two">
+				{rows.map((credit, index) => {
+					const mediaId = Number(credit.media.id)
+					const planned = credit.media.mediaListEntry
+					const entry: MediaListItem_entry$key | null | undefined =
+						credit.media.mediaListEntry?.MediaListItem_entry
+					const media: MediaListItem_media$key =
+						credit.media.MediaListItem_media
 
-						const mediaId = Number(credit.media.id)
-						const planned = credit.media.mediaListEntry
-						const entry: MediaListItem_entry$key | null | undefined =
-							credit.media.mediaListEntry?.MediaListItem_entry
-						const media: MediaListItem_media$key =
-							credit.media.MediaListItem_media
+					return (
+						<MediaListItem
+							key={mediaId}
+							data-key={mediaId}
+							first={index === 0}
+							last={index === rows.length - 1}
+							media={media}
+							entry={entry}
+							type={credit.media.type === "MANGA" ? "manga" : "anime"}
+						>
+							<Skeleton>
+								<div className="flex shrink-0 items-center justify-end gap-2">
+									{credit.sources.includes("VOICE") ? (
+										<Badge data-testid="staff-credit-badge">
+											{creditSourcesLabel(credit.sources)}
+										</Badge>
+									) : null}
+									{planned?.status === "PLANNING" ? (
+										<Badge data-testid="staff-planned-badge">
+											{planned.private
+												? m.staff_planned_private()
+												: m.staff_planned()}
+										</Badge>
+									) : null}
+									{entry == null && canEdit ? (
+										<AddToPlanned mediaId={mediaId} />
+									) : null}
+								</div>
+							</Skeleton>
+						</MediaListItem>
+					)
+				})}
+			</List>
 
-						return (
-							<div
-								key={mediaId}
-								data-key={mediaId}
-								ref={virtualizer.measureElement}
-								data-index={virtualItem.index}
-								className="absolute top-0 left-0 w-full"
-								style={{
-									transform: `translateY(${virtualItem.start - virtualizer.options.scrollMargin}px)`,
-								}}
-							>
-								<MediaListItem
-									first={virtualItem.index === 0}
-									last={virtualItem.index === rows.length - 1}
-									media={media}
-									entry={entry}
-									type={credit.media.type === "MANGA" ? "manga" : "anime"}
-								>
-									<Skeleton>
-										<div className="flex shrink-0 items-center justify-end gap-2">
-											{credit.sources.includes("VOICE") ? (
-												<Badge data-testid="staff-credit-badge">
-													{creditSourcesLabel(credit.sources)}
-												</Badge>
-											) : null}
-											{planned?.status === "PLANNING" ? (
-												<Badge data-testid="staff-planned-badge">
-													{planned.private
-														? m.staff_planned_private()
-														: m.staff_planned()}
-												</Badge>
-											) : null}
-											{entry == null && canEdit ? (
-												<AddToPlanned mediaId={mediaId} />
-											) : null}
-										</div>
-									</Skeleton>
-								</MediaListItem>
-							</div>
-						)
-					})}
-				</List>
-			</div>
+			{hasMore ? (
+				<div className="flex justify-center p-4">
+					<form action={loadMore}>
+						<Button type="submit" variant="tonal" disabled={isPending}>
+							{m.staff_load_more()}
+						</Button>
+					</form>
+				</div>
+			) : null}
 		</>
 	)
 }

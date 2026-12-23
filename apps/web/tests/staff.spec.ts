@@ -77,7 +77,8 @@ function credit({ id, onList, popularity, title, type }: CreditArgs) {
 		nextAiringEpisode: null,
 		title: { userPreferred: title },
 		coverImage: { color: null, extraLarge: COVER, large: COVER, medium: COVER },
-		mediaListEntry: onList === true ? entry(id, type, false) : null,
+		mediaListEntry:
+			onList === true ? { ...entry(id, type, false), status: "CURRENT" } : null,
 	}
 }
 
@@ -90,34 +91,42 @@ const PRODUCTION_PAGES = [
 	[credit({ ...MONONOKE, type: "ANIME" })],
 ]
 
-// Mononoke is also a voice credit, so it must appear once with both roles.
-const VOICE_PAGES = [[credit({ ...MONONOKE, type: "ANIME" })]]
+// Mononoke is also a voice credit, on a later page, so it must appear once
+// with both roles.
+const VOICE_PAGES = [[], [credit({ ...MONONOKE, type: "ANIME" })]]
 
 interface MutationCall {
 	mediaId: number
 	private: boolean
 }
 
-function connection(nodes: unknown[]) {
-	return { nodes, pageInfo: { hasNextPage: false } }
+function connection(nodes: unknown[], hasNextPage: boolean) {
+	return { nodes, pageInfo: { hasNextPage } }
 }
 
-/** The one query reads ten named pages of each credit connection. */
-function staffPayload() {
-	const staff: Record<string, unknown> = { ...STAFF }
-
-	for (let page = 1; page <= 10; page += 1) {
-		staff[`p${page}`] = connection(PRODUCTION_PAGES[page - 1] ?? [])
-		staff[`v${page}`] = connection(VOICE_PAGES[page - 1] ?? [])
+function creditsPayload(page: number) {
+	return {
+		id: String(STAFF_ID),
+		staffMedia: connection(
+			PRODUCTION_PAGES[page - 1] ?? [],
+			page < PRODUCTION_PAGES.length
+		),
+		characterMedia: connection(
+			VOICE_PAGES[page - 1] ?? [],
+			page < VOICE_PAGES.length
+		),
 	}
-
-	return staff
 }
 
 function handlers(calls: MutationCall[]) {
 	return [
 		anilist.query("routeStaffQuery", () =>
-			HttpResponse.json({ data: { Staff: staffPayload() } })
+			HttpResponse.json({ data: { Staff: STAFF } })
+		),
+		anilist.query("staffCreditsQuery", ({ variables }) =>
+			HttpResponse.json({
+				data: { Staff: creditsPayload(Number(variables.page)) },
+			})
 		),
 		anilist.mutation("AddToPlannedMutation", ({ variables }) => {
 			const mediaId = Number(variables.mediaId)
@@ -165,19 +174,24 @@ test("listing every credit of a staff member once", async ({
 
 	const staffPage = await StaffPage.new(page)
 
-	await expect(staffPage.progress).toHaveText("3 media")
-	await expect(staffPage.credits).toHaveCount(3)
-	await expect(page.getByText(FRIEREN.title)).toBeVisible()
-	await expect(page.getByText(BERSERK.title)).toBeVisible()
-	await expect(page.getByText(MONONOKE.title)).toHaveCount(1)
-	await expect(
-		page
-			.getByTestId("staff-credit-badge")
-			.filter({ hasText: "Production · Voice" })
-	).toHaveCount(1)
+	await expect(staffPage.progress).toHaveText("2 media")
+	await expect(staffPage.credits).toHaveCount(2)
 	// Signed out, the rows offer nothing to click.
 	await expect(staffPage.loginToEdit).toBeVisible()
 	await expect(staffPage.addToPlanned).toHaveCount(0)
+
+	await staffPage.loadMore.click()
+
+	await expect(staffPage.progress).toHaveText("3 media")
+	await expect(staffPage.credits).toHaveCount(3)
+	await expect(page.getByText(MONONOKE.title)).toHaveCount(1)
+	await expect(
+		row(page.getByTestId("media-list-item"), MONONOKE.title).getByTestId(
+			"staff-credit-badge"
+		)
+	).toHaveText("Production · Voice")
+	// The last page says there is nothing more to read.
+	await expect(staffPage.loadMore).toHaveCount(0)
 })
 
 test("adding one credit to the planned list", async ({
@@ -221,9 +235,9 @@ test("adding one credit privately", async ({
 	await goto(page, `/staff/${STAFF_ID}`)
 
 	const staffPage = await StaffPage.new(page)
+	await staffPage.loadMore.click()
 
-	// Submitted from the keyboard: the same form action, without depending on
-	// where the row lands in a narrow viewport.
+	// Submitted from the keyboard, which is what a form action buys us.
 	await row(staffPage.credits, MONONOKE.title)
 		.getByRole("button", { name: "Add as private" })
 		.focus()
