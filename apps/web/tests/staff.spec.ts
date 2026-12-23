@@ -222,9 +222,12 @@ test("adding one credit privately", async ({
 
 	const staffPage = await StaffPage.new(page)
 
+	// Submitted from the keyboard: the same form action, without depending on
+	// where the row lands in a narrow viewport.
 	await row(staffPage.credits, MONONOKE.title)
 		.getByRole("button", { name: "Add as private" })
-		.click()
+		.focus()
+	await page.keyboard.press("Enter")
 
 	await expect(staffPage.plannedBadge).toHaveCount(1)
 	await expect(row(staffPage.credits, MONONOKE.title)).toContainText(
