@@ -358,6 +358,10 @@ jobs:
         continue-on-error: true
         run: pnpm exec turbo query affected --tasks test-e2e --exit-code
 
+      - name: Faster apt 📦
+        if: steps.affected-test-e2e.outcome == 'failure' && matrix.os == 'ubuntu-latest'
+        uses: lockyer-labs/github-actions-hacks/apt@7a1f3a535ebb66865d9def85babd6c4c68ce01a7 # main, ahead of the v0.6.0 tag
+
       - name: Install playwright 📦
         if: steps.affected-test-e2e.outcome == 'failure'
         uses: $/.github/actions/playwright-install
@@ -377,7 +381,7 @@ jobs:
 
       - name: Install xvfb 📦
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch && matrix.project == 'electron' && matrix.os == 'ubuntu-latest'
-        run: sudo apt install -y xvfb
+        run: dpkg -s xvfb > /dev/null 2>&1 || sudo apt install -y xvfb
 
       - name: Test E2E
         if: steps.affected-test-e2e.outcome == 'failure' && github.ref_name != github.event.repository.default_branch
