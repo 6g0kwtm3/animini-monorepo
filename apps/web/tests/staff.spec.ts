@@ -9,9 +9,8 @@ type MediaType = "ANIME" | "MANGA"
 const STAFF_ID = 7
 const STAFF_NAME = "Hayao Miyazaki"
 
-const FRIEREN = { id: 1, popularity: 100, title: "Sousou no Frieren" }
-const BERSERK = { id: 2, popularity: 50, title: "Berserk" }
-const MONONOKE = { id: 3, popularity: 10, title: "Mononoke Hime" }
+const FRIEREN = { id: 1, title: "Sousou no Frieren" }
+const BERSERK = { id: 2, title: "Berserk" }
 
 /** A real image, without reaching for the network. */
 const COVER =
@@ -19,7 +18,7 @@ const COVER =
 
 const STAFF = {
 	id: String(STAFF_ID),
-	name: { full: STAFF_NAME, native: "宮崎駿" },
+	name: { userPreferred: STAFF_NAME },
 	image: { large: COVER },
 	languageV2: "Japanese",
 	primaryOccupations: ["Director"],
@@ -28,16 +27,14 @@ const STAFF = {
 interface CreditArgs {
 	id: number
 	onList?: boolean
-	popularity: number
 	title: string
 	type: MediaType
 }
 
-function credit({ id, onList, popularity, title, type }: CreditArgs) {
+function credit({ id, onList, title, type }: CreditArgs) {
 	return {
 		id: String(id),
 		type,
-		popularity,
 		status: "FINISHED",
 		episodes: 12,
 		chapters: null,
@@ -65,35 +62,21 @@ function credit({ id, onList, popularity, title, type }: CreditArgs) {
 	}
 }
 
-const PRODUCTION_PAGES = [
-	// Frieren is already on the viewer's list, so it is dimmed but still listed.
-	[
-		credit({ ...FRIEREN, type: "ANIME", onList: true }),
-		credit({ ...BERSERK, type: "MANGA" }),
-	],
-	[credit({ ...MONONOKE, type: "ANIME" })],
-]
-
-// Mononoke is also a voice credit, so it must appear once with both roles.
-const VOICE_PAGES = [[credit({ ...MONONOKE, type: "ANIME" })]]
-
-function connection(nodes: unknown[]) {
-	return { nodes, pageInfo: { hasNextPage: false } }
-}
-
-/** The one query reads ten named pages of each credit connection. */
+/** The one query reads the first page of staffMedia. */
 function staffPayload() {
-	const staff: Record<string, unknown> = { ...STAFF }
-
-	for (let page = 1; page <= 10; page += 1) {
-		staff[`p${page}`] = connection(PRODUCTION_PAGES[page - 1] ?? [])
-		staff[`v${page}`] = connection(VOICE_PAGES[page - 1] ?? [])
+	return {
+		...STAFF,
+		staffMedia: {
+			nodes: [
+				// Frieren is already on the viewer's list, so it is dimmed but still listed.
+				credit({ ...FRIEREN, type: "ANIME", onList: true }),
+				credit({ ...BERSERK, type: "MANGA" }),
+			],
+		},
 	}
-
-	return staff
 }
 
-test("listing every credit of a staff member once", async ({
+test("listing the first page of staff credits", async ({
 	newPage,
 	worker,
 	goto,
@@ -109,14 +92,8 @@ test("listing every credit of a staff member once", async ({
 
 	const staffPage = await StaffPage.new(page)
 
-	await expect(staffPage.progress).toHaveText("3 media")
-	await expect(staffPage.credits).toHaveCount(3)
+	await expect(staffPage.progress).toHaveText("2 media")
+	await expect(staffPage.credits).toHaveCount(2)
 	await expect(page.getByText(FRIEREN.title)).toBeVisible()
 	await expect(page.getByText(BERSERK.title)).toBeVisible()
-	await expect(page.getByText(MONONOKE.title)).toHaveCount(1)
-	await expect(
-		page
-			.getByTestId("staff-credit-badge")
-			.filter({ hasText: "Production · Voice" })
-	).toHaveCount(1)
 })

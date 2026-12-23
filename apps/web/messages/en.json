@@ -65,11 +65,8 @@
 	"media_sort_popularity": "Popularity",
 	"media_sort_recommended_authors": "Favourite authors",
 	"media_sort_recommended_sequels": "Sequels",
-	"staff_credit_production": "Production",
-	"staff_credit_voice": "Voice",
 	"staff_credits_count": "{count} media",
 	"staff_empty": "No media found for this staff member",
 	"staff_hide_on_list": "Hide media already on my list",
-	"staff_not_found": "Staff member not found",
-	"staff_credits_truncated": "Showing the first {count} media"
+	"staff_not_found": "Staff member not found"
 }
