@@ -1,0 +1,308 @@
+import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
+import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
+import { Card } from "@animedes/components/Card"
+import { Checkbox } from "@animedes/components/Checkbox"
+import { Label } from "@animedes/components/Label"
+import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
+import { List } from "@animedes/components/List"
+import * as Ariakit from "@ariakit/react"
+import { useState, type ComponentRef, type ReactNode } from "react"
+import ReactRelay from "react-relay"
+import {
+	Form,
+	isRouteErrorResponse,
+	useRouteError,
+	useSearchParams,
+	useSubmit,
+} from "react-router"
+import { MediaListItem } from "~/lib/entry/MediaListItem"
+import { loadQuery, useFragment, usePreloadedQuery } from "~/lib/Network"
+import { m } from "~/lib/paraglide"
+import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
+
+import { Params } from "./schema"
+
+import type { Route } from "./+types/route"
+import type { MediaListItem_entry$key } from "~/gql/MediaListItem_entry.graphql"
+import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
+import type { routeStaffQuery } from "~/gql/routeStaffQuery.graphql"
+import type { StaffCreditList_staff$key } from "~/gql/StaffCreditList_staff.graphql"
+import type { StaffRoute_staff$key } from "~/gql/StaffRoute_staff.graphql"
+import type { StaffSummary_staff$key } from "~/gql/StaffSummary_staff.graphql"
+
+const { graphql } = ReactRelay
+
+/**
+ * `$onList` is declared once on the operation and read straight from the
+ * fragment below: a fragment may use the operation's variables, it just may
+ * not declare its own. AniList then leaves out the media the viewer already
+ * lists, so the page ships only the rows it shows.
+ */
+const StaffQuery = graphql`
+	query routeStaffQuery($staffId: Int!, $onList: Boolean)
+	@raw_response_type
+	@throwOnFieldError {
+		Staff(id: $staffId) {
+			id
+			...StaffRoute_staff @alias
+		}
+	}
+`
+
+export const clientLoader = (args: Route.ClientLoaderArgs) => {
+	const { staffId } = Params.assert(args.params)
+	// "on" is what the checkbox submits; anything else means no filter.
+	const onList = args.url.searchParams.get("hideOnList") === "on" ? false : null
+
+	return {
+		page: args.context.get(loadQuery)<routeStaffQuery>(StaffQuery, {
+			staffId,
+			onList,
+		}),
+		staffId,
+	}
+}
+
+export default function StaffRoute({
+	loaderData,
+}: Route.ComponentProps): ReactNode {
+	const data = usePreloadedQuery(loaderData.page)
+	const staff = useFragment<StaffRoute_staff$key>(
+		graphql`
+			fragment StaffRoute_staff on Staff @throwOnFieldError {
+				name @required(action: LOG) {
+					userPreferred @required(action: LOG)
+				}
+				...StaffSummary_staff @alias
+				...StaffCreditList_staff @alias
+			}
+		`,
+		data.Staff?.StaffRoute_staff
+	)
+	const name = staff?.name.userPreferred
+
+	if (staff == null) {
+		return (
+			<LayoutBody>
+				<LayoutPane>
+					<Card variant="elevated">
+						<Ariakit.Heading className="text-headline-md">
+							{m.staff_not_found()}
+						</Ariakit.Heading>
+					</Card>
+				</LayoutPane>
+			</LayoutBody>
+		)
+	}
+
+	return (
+		<>
+			<title>{`Staff - ${name}`}</title>
+			<LayoutBody>
+				<LayoutPane>
+					<Card variant="elevated">
+						<div className="sticky top-0 z-50">
+							<AppBar variant="large" className="sm:bg-surface-container-low">
+								<AppBarTitle>
+									<Breadcrumb>
+										<BreadcrumbItem href=".">{name}</BreadcrumbItem>
+									</Breadcrumb>
+								</AppBarTitle>
+							</AppBar>
+						</div>
+						<StaffSummary staff={staff.StaffSummary_staff} />
+						<StaffCreditList staff={staff.StaffCreditList_staff} />
+					</Card>
+				</LayoutPane>
+			</LayoutBody>
+		</>
+	)
+}
+
+function StaffSummary({
+	staff: staffKey,
+}: {
+	staff: StaffSummary_staff$key
+}): ReactNode {
+	const staff = useFragment(
+		graphql`
+			fragment StaffSummary_staff on Staff @throwOnFieldError {
+				name @required(action: LOG) {
+					userPreferred @required(action: LOG)
+				}
+				image {
+					large
+				}
+				languageV2
+				primaryOccupations
+			}
+		`,
+		staffKey
+	)
+
+	if (staff == null) {
+		return null
+	}
+
+	const occupations = staff.primaryOccupations?.filter((it) => it != null) ?? []
+
+	return (
+		<div className="flex items-center gap-4 p-4">
+			{staff.image?.large ? (
+				<img
+					className="size-20 rounded-lg object-cover"
+					src={staff.image.large}
+					alt=""
+					loading="lazy"
+				/>
+			) : null}
+			<div className="flex min-w-0 flex-col gap-1">
+				<Ariakit.Heading className="text-headline-sm text-balance">
+					{staff.name.userPreferred}
+				</Ariakit.Heading>
+				<span className="text-body-md text-on-surface-variant">
+					{[...occupations, staff.languageV2].filter(Boolean).join(" · ")}
+				</span>
+			</div>
+		</div>
+	)
+}
+
+function StaffCreditList({
+	staff: staffKey,
+}: {
+	staff: StaffCreditList_staff$key
+}): ReactNode {
+	const staff = useFragment(
+		graphql`
+			fragment StaffCreditList_staff on Staff @throwOnFieldError {
+				staffMedia(onList: $onList, page: 1, perPage: 25, sort: [ID_DESC]) {
+					nodes {
+						id
+						type
+						mediaListEntry {
+							...MediaListItem_entry @alias
+						}
+						...MediaListItem_media @alias
+					}
+				}
+			}
+		`,
+		staffKey
+	)
+	const credits = staff.staffMedia?.nodes?.filter((node) => node != null) ?? []
+	const [searchParams] = useSearchParams()
+	const hideOnList = searchParams.get("hideOnList") === "on"
+	const composite = Ariakit.useCompositeStore({})
+
+	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
+
+	const { totalSize, virtualItems, virtualizer } = useWindowVirtualizer({
+		count: credits.length,
+		estimateSize: () => 72,
+		gap: 2,
+		overscan: 10,
+		scrollMargin: ref?.offsetTop ?? 0,
+	})
+
+	const submit = useSubmit()
+
+	return (
+		<>
+			<div className="flex flex-wrap items-center gap-2 p-4">
+				<Form
+					method="get"
+					onChange={(e) => {
+						void submit(e.currentTarget)
+					}}
+				>
+					<Label className="flex items-center gap-2">
+						<Checkbox name="hideOnList" defaultChecked={hideOnList} />
+						{m.staff_hide_on_list()}
+					</Label>
+				</Form>
+
+				<span
+					className="text-body-md text-on-surface-variant"
+					data-testid="staff-progress"
+				>
+					{m.staff_credits_count({ count: credits.length })}
+				</span>
+			</div>
+
+			{credits.length === 0 ? (
+				<p className="text-body-md text-on-surface-variant px-4 pb-4">
+					{m.staff_empty()}
+				</p>
+			) : null}
+
+			<div
+				ref={setRef}
+				style={{ height: `${totalSize}px`, position: "relative" }}
+			>
+				<List render={<Ariakit.Composite store={composite} />} lines="two">
+					{virtualItems.map((virtualItem) => {
+						const credit = credits[virtualItem.index]
+						if (credit == null) {
+							return null
+						}
+
+						const mediaId = Number(credit.id)
+						const entry: MediaListItem_entry$key | null | undefined =
+							credit.mediaListEntry?.MediaListItem_entry
+						const media: MediaListItem_media$key = credit.MediaListItem_media
+
+						return (
+							<div
+								key={mediaId}
+								data-key={mediaId}
+								ref={virtualizer.measureElement}
+								data-index={virtualItem.index}
+								className="absolute top-0 left-0 w-full"
+								style={{
+									transform: `translateY(${virtualItem.start - virtualizer.options.scrollMargin}px)`,
+								}}
+							>
+								<MediaListItem
+									first={virtualItem.index === 0}
+									last={virtualItem.index === credits.length - 1}
+									media={media}
+									entry={entry}
+									type={credit.type === "MANGA" ? "manga" : "anime"}
+								/>
+							</div>
+						)
+					})}
+				</List>
+			</div>
+		</>
+	)
+}
+
+export function ErrorBoundary(): ReactNode {
+	const error = useRouteError()
+
+	if (isRouteErrorResponse(error)) {
+		return (
+			<LayoutBody>
+				<LayoutPane>
+					<Card variant="elevated">
+						<Ariakit.Heading>Oops</Ariakit.Heading>
+						<p>{error.data}</p>
+					</Card>
+				</LayoutPane>
+			</LayoutBody>
+		)
+	}
+
+	return (
+		<LayoutBody>
+			<LayoutPane>
+				<Card variant="elevated">
+					<Ariakit.Heading>Uh oh ...</Ariakit.Heading>
+					<p className="text-body-md">{m.staff_not_found()}</p>
+				</Card>
+			</LayoutPane>
+		</LayoutBody>
+	)
+}
