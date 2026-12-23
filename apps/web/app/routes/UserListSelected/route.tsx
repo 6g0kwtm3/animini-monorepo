@@ -32,9 +32,9 @@ import {
 	type RecommendationMode,
 	type StaffEdge,
 } from "~/lib/recommendationSort"
+import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
 import { Params, SetStatusFormData } from "./schema"
-import { useWindowVirtualizer } from "./use-window-virtualizer"
 
 import type { Route } from "./+types/route"
 import type { AnitomyResult } from "anitomy"
