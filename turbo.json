@@ -8,6 +8,7 @@
 		"CI",
 		"BASE_URL",
 		"PLAYWRIGHT_BROWSERS_PATH",
+		"CI_ENVIRONMENT_NAME",
 		"GITHUB_REF",
 		"GITHUB_REPOSITORY",
 		"GITHUB_ACTION",
@@ -48,7 +49,12 @@
 		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
 		"//#lint": { "cache": false },
 		"test-e2e": {
-			"outputs": ["junit-report.xml", "playwright-report/**", "test-results/**"]
+			"outputs": [
+				"junit-report.xml",
+				"playwright-report/**",
+				"test-results/**",
+				"blob-report/**"
+			]
 		},
 		"//#test": { "outputs": ["junit-report.xml"] },
 		"bench": { "cache": false, "passThroughEnv": ["CODSPEED_*"] },

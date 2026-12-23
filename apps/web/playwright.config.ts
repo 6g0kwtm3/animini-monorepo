@@ -16,9 +16,21 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 	/* Opt out of parallel tests on CI. */
 	// workers: process.env.CI ? 1 : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
+	/* On CI each run writes a blob report instead of a readable one: CI runs the
+	   same suite once per operating system, and only `playwright merge-reports`
+	   can combine those runs into one report. See apps/web/merge-report.config.ts
+	   and the merge-e2e-reports job in .github/workflows/deploy.yml. */
 	reporter: process.env.CI
-		? [["github"], ["html"], ["junit", { outputFile: "junit-report.xml" }]]
+		? [
+				["github"],
+				["junit", { outputFile: "junit-report.xml" }],
+				["blob", { outputDir: "blob-report" }],
+			]
 		: "dot",
+	/* The environment name the blob report carries, and the merge tool later reads
+	   back, so the merged report can tell the Linux, macOS and Windows runs apart.
+	   Every tag has to start with "@"; the workflow sets this variable. */
+	tag: process.env.CI_ENVIRONMENT_NAME,
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Base URL to use in actions like `await page.goto('/')`. */
@@ -30,7 +42,8 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 		video: "retain-on-failure",
 	},
 
-	/* Configure projects for major browsers */
+	/* Configure projects for major browsers. Each project name is the same on
+	   every operating system, which is what lets the merged report line them up. */
 	projects: [
 		// {
 		//   name: 'chromium',
