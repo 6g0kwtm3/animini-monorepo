@@ -7,6 +7,7 @@ import type { Locator, Page } from "@playwright/test"
 export class StaffPage {
 	addToPlanned: Locator
 	credits: Locator
+	loadMore: Locator
 	loginToEdit: Locator
 	nav: Nav
 	plannedBadge: Locator
@@ -18,6 +19,7 @@ export class StaffPage {
 		this.progress = main.getByTestId("staff-progress")
 		this.plannedBadge = main.getByTestId("staff-planned-badge")
 		this.addToPlanned = main.getByRole("button", { name: "Add to planned" })
+		this.loadMore = main.getByRole("button", { name: "Load more" })
 		this.loginToEdit = main.getByRole("link", {
 			name: "Login to edit",
 			exact: true,

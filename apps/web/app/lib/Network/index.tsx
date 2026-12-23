@@ -25,11 +25,14 @@ const {
 
 export const { useFragment, RelayEnvironmentProvider } = ReactRelay
 const { usePreloadedQuery: usePreloadedQuery_ } = ReactRelay
-// oxlint-disable-next-line no-unused-vars
-function useQueryLoader<T extends RelayRuntime.OperationType>(
-	query: ReactRelay.GraphQLTaggedNode
+export function useQueryLoader<T extends RelayRuntime.OperationType>(
+	query: ReactRelay.GraphQLTaggedNode,
+	initialQueryReference?: PreloadedQuery<T>
 ) {
-	const [queryRef, loadQuery, disposeQuery] = useQueryLoader_<T>(query)
+	const [queryRef, loadQuery, disposeQuery] = useQueryLoader_<T>(
+		query,
+		initialQueryReference
+	)
 
 	return [
 		queryRef && ([query, queryRef] satisfies NodeAndQueryFragment<T>),
