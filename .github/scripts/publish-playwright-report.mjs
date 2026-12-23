@@ -7,15 +7,17 @@
 //
 // Run from the repository root:
 //   node .github/scripts/publish-playwright-report.mjs <pull-request> [artifact-name]
-import { existsSync } from "node:fs"
 import { execFileSync } from "node:child_process"
+import { existsSync } from "node:fs"
 
 const report = "apps/web/test-results/e2e-report.html"
 
 const [pr, name = "verification-report"] = process.argv.slice(2)
 
 if (!pr) {
-	console.error("usage: publish-playwright-report.mjs <pull-request> [artifact-name]")
+	console.error(
+		"usage: publish-playwright-report.mjs <pull-request> [artifact-name]"
+	)
 	process.exit(1)
 }
 
@@ -24,7 +26,17 @@ if (!existsSync(report)) {
 	process.exit(0)
 }
 
-const args = ["pr-artifact", "publish", pr, "--name", name, "--body-file", report, "--type", "embedded_html"]
+const args = [
+	"pr-artifact",
+	"publish",
+	pr,
+	"--name",
+	name,
+	"--body-file",
+	report,
+	"--type",
+	"embedded_html",
+]
 
 console.log(`Publishing ${report} as ${name}.`)
 execFileSync("gh", args, { stdio: "inherit" })
