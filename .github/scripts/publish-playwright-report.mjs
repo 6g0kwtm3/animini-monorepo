@@ -1,9 +1,11 @@
-// Publish the run's static HTML report into the pull request's Artifacts tab.
+// Publish the merged Playwright report into the pull request's Artifacts tab.
 //
 // The report comes from the custom reporter in apps/web/tests/reporters, which
 // inlines screenshots, because GitHub previews an HTML artifact in a sandbox
 // that only re-runs scripts found in <body> and supports attachments only for
-// Markdown artifacts. See reporter in apps/web/playwright.config.ts.
+// Markdown artifacts. See reporter in apps/web/merge-report.config.ts: the file
+// is written by the merge job, so it already carries every operating system's
+// results, tagged with the run environment.
 //
 // Run from the repository root:
 //   node .github/scripts/publish-playwright-report.mjs <pull-request> [artifact-name]
