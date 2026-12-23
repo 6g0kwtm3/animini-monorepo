@@ -36,9 +36,9 @@ const runLabels: Record<FullResult["status"], string> = {
 const ansi = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g")
 
 const imageTypes = new Map([
-	[".png", "image/png"],
-	[".jpg", "image/jpeg"],
 	[".jpeg", "image/jpeg"],
+	[".jpg", "image/jpeg"],
+	[".png", "image/png"],
 	[".webp", "image/webp"],
 ])
 
@@ -48,32 +48,6 @@ export default class StaticHtmlReporter implements Reporter {
 
 	constructor(options: { outputFile?: string } = {}) {
 		this.#output = options.outputFile ?? "test-results/e2e-report.html"
-	}
-
-	// Called once per attempt: a retried test arrives several times, so keep the
-	// newest attempt and remember that an earlier one went wrong.
-	onTestEnd(test: TestCase, result: TestResult) {
-		// titlePath is [project, file, describe titles…, title]; the leading empty
-		// part is dropped by the filter.
-		const parts = test.titlePath().filter((part) => part !== "")
-		const project = parts[0] ?? "default"
-		const key = `${project}|${test.location.file}|${test.title}`
-		const previous = this.#rows.get(key)
-		const everFailed =
-			(previous?.everFailed ?? false) || isProblem(result.status)
-
-		this.#rows.set(key, {
-			project,
-			title: parts.length > 2 ? parts.slice(2).join(" > ") : test.title,
-			file: relative(test.location.file),
-			line: test.location.line,
-			duration: result.duration,
-			attempts: (previous?.attempts ?? 0) + 1,
-			everFailed,
-			status: result.status,
-			error: previous?.error ?? result.error ?? result.errors.at(-1),
-			media: mergeAttachments(previous?.media, result.attachments),
-		})
 	}
 
 	onEnd(result: FullResult) {
@@ -108,11 +82,37 @@ export default class StaticHtmlReporter implements Reporter {
 			`</body></html>`,
 		]
 
-		mkdirSync(path.dirname(this.#output), { recursive: true })
+		void mkdirSync(path.dirname(this.#output), { recursive: true })
 		writeFileSync(this.#output, page.join("\n"))
-		process.stdout.write(
+		void process.stdout.write(
 			`Static HTML report: ${this.#output} (${inline.used} screenshot(s) inlined)\n`
 		)
+	}
+
+	// Called once per attempt: a retried test arrives several times, so keep the
+	// newest attempt and remember that an earlier one went wrong.
+	onTestEnd(test: TestCase, result: TestResult) {
+		// titlePath is [project, file, describe titles…, title]; the leading empty
+		// part is dropped by the filter.
+		const parts = test.titlePath().filter((part) => part !== "")
+		const project = parts[0] ?? "default"
+		const key = `${project}|${test.location.file}|${test.title}`
+		const previous = this.#rows.get(key)
+		const everFailed =
+			(previous?.everFailed ?? false) || isProblem(result.status)
+
+		void this.#rows.set(key, {
+			project,
+			title: parts.length > 2 ? parts.slice(2).join(" > ") : test.title,
+			file: relative(test.location.file),
+			line: test.location.line,
+			duration: result.duration,
+			attempts: (previous?.attempts ?? 0) + 1,
+			everFailed,
+			status: result.status,
+			error: previous?.error ?? result.error ?? result.errors.at(-1),
+			media: mergeAttachments(previous?.media, result.attachments),
+		})
 	}
 }
 
@@ -129,7 +129,7 @@ interface Row {
 	media: TestResult["attachments"]
 }
 
-type TestErrorLike = { message?: string; stack?: string } | undefined
+type TestErrorLike = undefined | { message?: string; stack?: string }
 
 // Attempts arrive one after another; keep every attachment (a flaky test's
 // screenshot comes from its failing attempt) without listing a file twice.
@@ -142,8 +142,8 @@ function mergeAttachments(
 	for (const attachment of [...(known ?? []), ...extra]) {
 		const key = attachment.path ?? attachment.name
 		if (seen.has(key)) continue
-		seen.add(key)
-		merged.push(attachment)
+		void seen.add(key)
+		void merged.push(attachment)
 	}
 	return merged
 }
@@ -222,9 +222,9 @@ ul.passed li { color: var(--muted); }
 }
 
 function counts(c: {
-	passed: number
 	failed: number
 	flaky: number
+	passed: number
 	skipped: number
 }) {
 	return `<div class="chips">
@@ -238,14 +238,14 @@ function counts(c: {
 function filesTable(rows: Row[]) {
 	const groups = new Map<
 		string,
-		{ passed: number; failed: number; other: number }
+		{ failed: number; other: number; passed: number }
 	>()
 	for (const row of rows) {
 		const entry = groups.get(row.file) ?? { passed: 0, failed: 0, other: 0 }
 		if (row.status === "passed" && !row.everFailed) entry.passed += 1
 		else if (row.everFailed) entry.failed += 1
 		else entry.other += 1
-		groups.set(row.file, entry)
+		void groups.set(row.file, entry)
 	}
 	const cells = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))
 	const body = cells
@@ -266,11 +266,11 @@ function card(row: Row, kind: string, inline: Inliner) {
 		if (!attachment.path) continue
 		const src = inline.dataUrl(attachment.path)
 		if (src) {
-			shots.push(
+			void shots.push(
 				`<figure><img src="${src}" alt="${esc(attachment.name)}"><figcaption>${esc(attachment.name)}</figcaption></figure>`
 			)
 		} else {
-			otherFiles.push(
+			void otherFiles.push(
 				`${attachment.name}: ${attachment.path.split(/[\\/]/).pop()}`
 			)
 		}
@@ -300,8 +300,8 @@ function passedList(rows: Row[]) {
 // Reads a screenshot once and turns it into a data: URL so the picture survives
 // inside a single HTML file.
 class Inliner {
-	used = 0
 	spent = 0
+	used = 0
 	#cache = new Map<string, string>()
 
 	dataUrl(file: string) {
@@ -321,7 +321,7 @@ class Inliner {
 			const base64 = readFileSync(file).toString("base64")
 			if (!base64) return ""
 			const url = `data:${mime};base64,${base64}`
-			this.#cache.set(file, url)
+			void this.#cache.set(file, url)
 			this.used += 1
 			this.spent += size
 			return url
