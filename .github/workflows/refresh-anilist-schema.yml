@@ -1,0 +1,127 @@
+name: Refresh AniList schema
+
+on:
+  schedule:
+    # Weekly, 09:00 UTC on Monday.
+    - cron: 0 9 * * 1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ANILIST_SCHEMA_URL: https://graphql.anilist.co
+  BRANCH: chore/anilist-schema-refresh
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: Introspect & open PR
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Introspect the live schema
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          cp schema.graphql /tmp/schema.before.graphql
+          pnpm dlx --package @graphql-inspector/cli graphql-inspector introspect "$ANILIST_SCHEMA_URL" --write schema.graphql
+          # AniList still reports 48 output fields as `id: Int!`; this repo keeps them as `id: ID!`,
+          # so the patch has to run after every refresh or the diff shows 48 breaking changes.
+          sed -i 's/id: Int!/id: ID!/g' schema.graphql
+
+      - name: Report what changed
+        id: report
+        run: |
+          set -uo pipefail
+          if git diff --quiet -- apps/web/schema.graphql; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'AniList schema is already up to date.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+          # graphql-inspector diff exits non-zero only when it finds breaking changes.
+          if pnpm dlx --package @graphql-inspector/cli graphql-inspector diff /tmp/schema.before.graphql apps/web/schema.graphql > /tmp/schema.diff.txt 2>&1; then
+            echo 'breaking=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'breaking=true' >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo '### Changes upstream'
+            echo ''
+            echo '```'
+            cat /tmp/schema.diff.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit & push
+        if: steps.report.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '4180601+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add apps/web/schema.graphql
+          if grep -q '✖' /tmp/schema.diff.txt; then
+            git commit -m 'chore(web): refresh AniList GraphQL schema (breaking)'
+          else
+            git commit -m 'chore(web): refresh AniList GraphQL schema'
+          fi
+          git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null 2>&1 && git fetch origin "$BRANCH"
+          git push --force-with-lease origin "$BRANCH"
+
+      - name: Open pull request
+        if: steps.report.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/pr-body.md <<'BODY'
+          Automated refresh of `apps/web/schema.graphql` from the live AniList schema:
+
+          ```bash
+          cd apps/web
+          pnpm dlx --package @graphql-inspector/cli graphql-inspector introspect https://graphql.anilist.co --write schema.graphql
+          sed -i 's/id: Int!/id: ID!/g' schema.graphql
+          ```
+
+          The `sed` keeps output `id` fields as `ID!`: AniList still reports them as `Int!`, and without the patch upstream would break 48 fields. Query variable declarations such as `id: Int!` in `app/` code are a different thing and are not touched.
+
+          BODY
+          {
+            echo '### Upstream changes'
+            echo ''
+            echo '```'
+            cat /tmp/schema.diff.txt
+            echo '```'
+          } >> /tmp/pr-body.md
+          if grep -q '✖' /tmp/schema.diff.txt; then
+            title='chore(web): refresh AniList GraphQL schema (breaking)'
+          else
+            title='chore(web): refresh AniList GraphQL schema'
+          fi
+          # Draft on purpose: a human reviews the diff before merge.
+          if gh pr view "$BRANCH" --json number --jq '.number' > /dev/null 2>&1; then
+            # A PR for this branch is already open from an earlier week; the push above updated its head.
+            gh pr edit "$BRANCH" --body-file /tmp/pr-body.md
+          else
+            gh pr create --draft --title "$title" --body-file /tmp/pr-body.md --base master --head "$BRANCH"
+          fi
