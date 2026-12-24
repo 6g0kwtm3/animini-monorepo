@@ -4,7 +4,6 @@ import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
 import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
-import { Label } from "@animedes/components/Label"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { List } from "@animedes/components/List"
 import * as Ariakit from "@ariakit/react"
@@ -220,10 +219,9 @@ function StaffCreditList({
 						void submit(e.currentTarget)
 					}}
 				>
-					<Label className="flex items-center gap-2">
-						<Checkbox name="hideOnList" defaultChecked={hideOnList} />
+					<Checkbox name="hideOnList" defaultChecked={hideOnList}>
 						{m.staff_hide_on_list()}
-					</Label>
+					</Checkbox>
 				</Form>
 
 				<span

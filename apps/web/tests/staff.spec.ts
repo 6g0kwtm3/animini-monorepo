@@ -147,6 +147,36 @@ test("hiding media already on the viewer's list", async ({
 	expect(seen).toEqual([false, true])
 })
 
+test("the filter toggles from its label text", async ({
+	newPage,
+	worker,
+	goto,
+}) => {
+	worker.use(
+		anilist.query("routeStaffQuery", () =>
+			HttpResponse.json({ data: { Staff: staffPayload() } })
+		),
+		SuccessHandler
+	)
+	await using page = await newPage()
+	await goto(page, `/staff/${STAFF_ID}`)
+
+	// The filter mounts with the page, so the assertions below see it and
+	// not a still-loading shell.
+	const filter = page.getByText("Hide media already on my list")
+	await expect(filter).toBeVisible()
+
+	// The filter's text and checkbox share a single label: a label nested
+	// inside a label is invalid HTML, and browsers disagree on which one
+	// owns the click, so the text cannot reliably toggle the checkbox.
+	await expect(page.locator("form label label")).toHaveCount(0)
+
+	// Clicking the filter's text toggles the checkbox, like the checkbox
+	// itself does.
+	await filter.click()
+	await expect(page.getByRole("checkbox")).toBeChecked()
+})
+
 test("a query failure shows an error state, not a missing staff", async ({
 	newPage,
 	worker,
