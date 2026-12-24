@@ -9,6 +9,11 @@
 					"configPath": "./node_modules/@animedes/oxlint-config/oxlintrc.json"
 				}
 			}
+		},
+		"relay": {
+			"binary": {
+				"path": ".zed/bin/relay-lsp.cmd"
+			}
 		}
 	}
 }
