@@ -148,9 +148,9 @@ function getTopLevelFunctionName(node: FunctionNode): null | string {
 	const parent = getNodeParent(node)
 	const isTopLevelNode = (candidate: ESTree.Node | null) =>
 		candidate?.type === "Program"
-		|| (candidate?.type === "ExportNamedDeclaration"
+		|| ((candidate?.type === "ExportNamedDeclaration"
 			|| candidate?.type === "ExportDefaultDeclaration")
-			&& getNodeParent(candidate)?.type === "Program"
+			&& getNodeParent(candidate)?.type === "Program")
 
 	if (node.type === "FunctionDeclaration" && isTopLevelNode(parent)) {
 		return node.id?.name ?? "<default>"
@@ -165,7 +165,10 @@ function getTopLevelFunctionName(node: FunctionNode): null | string {
 	}
 
 	if (parent?.type === "ExportDefaultDeclaration" && isTopLevelNode(parent)) {
-		return (node.type === "FunctionExpression" ? node.id?.name : undefined) ?? "<default>"
+		return (
+			(node.type === "FunctionExpression" ? node.id?.name : undefined)
+			?? "<default>"
+		)
 	}
 
 	return null
@@ -373,4 +376,3 @@ export const rule: Rule.RuleModule = {
 		}
 	},
 }
-

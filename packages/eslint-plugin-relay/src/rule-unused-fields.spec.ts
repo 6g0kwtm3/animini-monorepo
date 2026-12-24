@@ -124,11 +124,7 @@ test("reports a fragment whose fields are read in two top-level functions", asyn
 			function a(data) { return data.name; }
 			function b(data) { return data.name; }
 		`,
-		errors: [
-			{
-				messageId: "multiple-read-scopes",
-			},
-		],
+		errors: [{ messageId: "multiple-read-scopes" }],
 	})
 })
 
@@ -139,10 +135,6 @@ test("reports a fragment read at module scope and in a top-level function", asyn
 			console.log(data.name);
 			function a(data) { return data.name; }
 		`,
-		errors: [
-			{
-				messageId: "multiple-read-scopes",
-			},
-		],
+		errors: [{ messageId: "multiple-read-scopes" }],
 	})
 })
