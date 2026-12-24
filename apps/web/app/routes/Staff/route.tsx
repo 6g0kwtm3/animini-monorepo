@@ -1,17 +1,21 @@
+import { A } from "@animedes/a"
 import { AppBar, AppBarTitle } from "@animedes/components/AppBar"
 import { Breadcrumb, BreadcrumbItem } from "@animedes/components/Breadcrumb"
 import { Button } from "@animedes/components/Button"
+import { button } from "@animedes/components/button.styles"
 import { Card } from "@animedes/components/Card"
 import { Checkbox } from "@animedes/components/Checkbox"
 import { Label } from "@animedes/components/Label"
 import { LayoutBody, LayoutPane } from "@animedes/components/Layout"
 import { List } from "@animedes/components/List"
 import * as Ariakit from "@ariakit/react"
+import { captureException } from "@sentry/react-router"
 import { useState, type ComponentRef, type ReactNode } from "react"
 import ReactRelay from "react-relay"
 import {
 	Form,
 	isRouteErrorResponse,
+	useLocation,
 	useRouteError,
 	useSearchParams,
 	useSubmit,
@@ -364,6 +368,7 @@ function StaffCreditList({
 
 export function ErrorBoundary(): ReactNode {
 	const error = useRouteError()
+	const location = useLocation()
 
 	if (isRouteErrorResponse(error)) {
 		return (
@@ -378,12 +383,29 @@ export function ErrorBoundary(): ReactNode {
 		)
 	}
 
+	void captureException(error)
+	// Don't forget to typecheck with your own logic.
+	// Any value can be thrown, not just errors!
+	let errorMessage = "Unknown error"
+	if (Error.isError(error)) {
+		errorMessage = error.message || errorMessage
+	}
+
 	return (
 		<LayoutBody>
 			<LayoutPane>
-				<Card variant="elevated">
-					<Ariakit.Heading>Uh oh ...</Ariakit.Heading>
-					<p className="text-body-md">{m.staff_not_found()}</p>
+				<Card
+					variant="elevated"
+					className="bg-error-container text-on-error-container m-4"
+				>
+					<Ariakit.Heading className="text-headline-md text-balance">
+						Uh oh ...
+					</Ariakit.Heading>
+					<p className="text-headline-sm">Something went wrong.</p>
+					<pre className="text-body-md overflow-auto">{errorMessage}</pre>
+					<A href={location} className={button()}>
+						Try again
+					</A>
 				</Card>
 			</LayoutPane>
 		</LayoutBody>
