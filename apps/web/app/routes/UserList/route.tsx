@@ -38,6 +38,7 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
+import { ListSearchForm } from "~/lib/media-search/ListSearch"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
@@ -97,9 +98,7 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 function Actions(): ReactNode {
 	return (
 		<>
-			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
-				<MaterialSymbolsSearch />
-			</Icon>
+			<ListSearchForm className="w-32 self-center sm:w-56" />
 			<FilterButton />
 			<SortButton />
 			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>

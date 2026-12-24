@@ -59,7 +59,15 @@ const AddToListMutationSuccess = anilist.mutation<
 				startedAt: { day: 1, month: 2, year: 3 },
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					matchStaff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
@@ -112,7 +120,15 @@ const SyncMediaMutationSuccess = anilist.mutation<
 				},
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					matchStaff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
@@ -166,7 +182,15 @@ const handlers = [
 									startedAt: { day: 1, month: 2, year: 3 },
 									media: {
 										id: "1",
-										title: { userPreferred: "Media title" },
+										title: {
+											userPreferred: "Media title",
+											native: null,
+											english: null,
+											romaji: null,
+										},
+										synonyms: [],
+										tags: [],
+										matchStaff: { edges: [] },
 										type: "MANGA",
 										status: "FINISHED",
 										nextAiringEpisode: null,
@@ -178,7 +202,15 @@ const handlers = [
 													relationType: "CONTAINS",
 													node: {
 														id: "2",
-														title: { userPreferred: "Contained media title" },
+														title: {
+															userPreferred: "Contained media title",
+															native: null,
+															english: null,
+															romaji: null,
+														},
+														synonyms: [],
+														tags: [],
+														matchStaff: { edges: [] },
 														status: "FINISHED",
 														coverImage: {
 															color: null,
@@ -192,6 +224,36 @@ const handlers = [
 										episodes: null,
 										coverImage: { color: null, large: null, medium: null },
 										chapters: 12,
+									},
+								},
+								{
+									__typename: "MediaList",
+									status: "CURRENT",
+									id: "3",
+									completedAt: null,
+									private: false,
+									progress: 1,
+									score: 0,
+									startedAt: { day: 1, month: 2, year: 3 },
+									media: {
+										id: "3",
+										title: {
+											userPreferred: "Another media title",
+											native: null,
+											english: null,
+											romaji: null,
+										},
+										synonyms: [],
+										tags: [],
+										matchStaff: { edges: [] },
+										type: "MANGA",
+										status: "FINISHED",
+										nextAiringEpisode: null,
+										duration: null,
+										relations: null,
+										episodes: null,
+										coverImage: { color: null, large: null, medium: null },
+										chapters: 3,
 									},
 								},
 							],
@@ -301,6 +363,56 @@ test("add to list", async ({ worker, newPage, login }) => {
 	// then
 	await expect(containedEntry.progress).toHaveText(/0/)
 	await expect(containedEntry.privateBadge).toBeAttached()
+})
+
+test("search filters the selected tab", async ({ worker, newPage, login }) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	const indexPage = await FeedPage.new(page)
+	await indexPage.nav.profile.click()
+	const userpage = UserPage.new(page)
+	await userpage.mangaList.click()
+	const typelist = await TypelistPage.new(page)
+	const item = (title: RegExp) =>
+		page.getByTestId("media-list-item").filter({ has: page.getByText(title) })
+	// when
+	await typelist.search.fill("contained")
+	// then
+	await expect(item(/Contained media title/)).toBeVisible()
+	await expect(item(/Another media title/)).toHaveCount(0)
+	await expect(page.getByText("1 of 2")).toBeVisible()
+	// when
+	await typelist.search.press("Escape")
+	// then
+	await expect(item(/Another media title/)).toBeVisible()
+	await expect(page.getByText("1 of 2")).toHaveCount(0)
+	// when
+	await typelist.search.fill("-contained")
+	// then
+	await expect(item(/Contained media title/)).toHaveCount(0)
+	await expect(item(/Another media title/)).toBeVisible()
+	await expect(page.getByText("1 of 2")).toBeVisible()
+})
+
+test("search hides every entry when nothing matches", async ({
+	worker,
+	newPage,
+	login,
+}) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	const indexPage = await FeedPage.new(page)
+	await indexPage.nav.profile.click()
+	const userpage = UserPage.new(page)
+	await userpage.mangaList.click()
+	const typelist = await TypelistPage.new(page)
+	// when
+	await typelist.search.fill("no such title")
+	// then
+	await expect(page.getByTestId("media-list-item")).toHaveCount(0)
+	await expect(page.getByText("0 of 2")).toBeVisible()
 })
 
 test("sync media", async ({ worker, newPage, login }) => {

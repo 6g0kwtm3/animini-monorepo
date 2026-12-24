@@ -96,6 +96,7 @@ export function SyncMedia(props: {
 							}
 						}
 					}
+					...MediaListSearch_media @alias
 					...MediaListItem_media
 					...AddToList_media
 				}

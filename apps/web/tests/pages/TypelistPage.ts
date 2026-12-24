@@ -5,9 +5,11 @@ import { Nav } from "./Nav"
 export class TypelistPage {
 	nav: Nav
 	page: Page
+	public readonly search: Locator
 	private constructor(page: Page) {
 		this.nav = new Nav(page)
 		this.page = page
+		this.search = page.getByRole("searchbox", { name: "Search list" })
 	}
 	static async new(page: Page): Promise<TypelistPage> {
 		await expect(page).toHaveTitle(/(anime|manga) list/)
