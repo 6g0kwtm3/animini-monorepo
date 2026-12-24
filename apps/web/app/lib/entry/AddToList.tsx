@@ -68,7 +68,6 @@ export function AddToList({
 							}
 						}
 					}
-					...AddToList_matchFields
 					...MediaListItem_media
 					...AddToList_media
 				}
@@ -80,32 +79,6 @@ export function AddToList({
 				...AddToList_assignable
 			}
 		}
-
-					fragment AddToList_matchFields on Media @inline @throwOnFieldError {
-						title {
-							userPreferred
-							native
-							english
-							romaji
-						}
-						synonyms
-						tags {
-							name
-						}
-						# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
-						# searches matching later credits are intentionally not covered
-						staff(perPage: 10) @catch(to: NULL) {
-							edges {
-								node {
-									name {
-										userPreferred
-										full
-										native
-									}
-								}
-							}
-						}
-					}
 	`)
 
 	return (

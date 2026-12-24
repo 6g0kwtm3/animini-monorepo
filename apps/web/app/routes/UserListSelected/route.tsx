@@ -13,6 +13,7 @@ import {
 	Outlet,
 	isRouteErrorResponse,
 	useRouteError,
+	useSearchParams,
 	type ClientActionFunction,
 	type ClientLoaderFunctionArgs,
 } from "react-router"
@@ -24,9 +25,16 @@ import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import {
+	recommendationMode,
+	sortByAuthorAffinity,
+	sortByRelatedEntries,
+	type RecommendationMode,
+	type StaffEdge,
+} from "~/lib/recommendationSort"
+import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
 import { Params, SetStatusFormData } from "./schema"
-import { useWindowVirtualizer } from "./use-window-virtualizer"
 
 import type { Route } from "./+types/route"
 import type { AnitomyResult } from "anitomy"
@@ -39,9 +47,11 @@ import type { routeUserSetStatusMutation } from "~/gql/routeUserSetStatusMutatio
 const { graphql } = ReactRelay
 
 const NavUserListEntriesQuery = graphql`
-	query routeNavUserListEntriesQuery($userName: String!, $type: MediaType!)
-	@raw_response_type
-	@throwOnFieldError {
+	query routeNavUserListEntriesQuery(
+		$userName: String!
+		$type: MediaType!
+		$withRecommendations: Boolean!
+	) @raw_response_type @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
 			lists {
@@ -62,7 +72,15 @@ const NavUserListEntriesQuery = graphql`
 								}
 							}
 						}
-						...UserListSelected_matchFields
+						staff(page: 1, perPage: 2, sort: [RELEVANCE, ID])
+							@include(if: $withRecommendations) {
+							edges {
+								role
+								node {
+									id
+								}
+							}
+						}
 						...MediaListItem_media @alias
 						...AddToList_media @alias
 					}
@@ -78,33 +96,32 @@ const NavUserListEntriesQuery = graphql`
 		}
 		...ProgressIncrement_query @alias
 	}
-
-	fragment UserListSelected_matchFields on Media @inline @throwOnFieldError {
-		title {
-			userPreferred
-			native
-			english
-			romaji
-		}
-		synonyms
-		tags {
-			name
-		}
-		# perPage: 10 caps matcher coverage to the first 10 staff credits (issue scope);
-		# searches matching later credits are intentionally not covered
-		staff(perPage: 10) @catch(to: NULL) {
-			edges {
-				node {
-					name {
-						userPreferred
-						full
-						native
-					}
-				}
-			}
-		}
-	}
 `
+
+/**
+ * Recommendation data rides along with the list query, gated on
+ * `$withRecommendations`: AniList skips the staff/favourites selections
+ * entirely when the variable is false, so a plain list load never pays for
+ * them and the variables stay one cache key per sort mode.
+ */
+function fetchSelectedList(args: ClientLoaderFunctionArgs) {
+	const params = Params.assert(args.params)
+	const searchParams = new URL(args.request.url).searchParams
+	const withRecommendations =
+		recommendationMode(searchParams.get("sort")) != null
+
+	const selectedList = args.context.get(
+		loadQuery
+	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
+		userName: params.userName,
+		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
+			params.typelist
+		],
+		withRecommendations,
+	})
+
+	return { selectedList, params }
+}
 
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 	const params = Params.assert(args.params)
@@ -166,21 +183,6 @@ export const clientAction = (async (args) => {
 	throw Response.json(`Unknown intent: "${intent}"`, { status: 400 })
 }) satisfies ClientActionFunction
 
-function fetchSelectedList(args: ClientLoaderFunctionArgs) {
-	const params = Params.assert(args.params)
-
-	const selectedList = args.context.get(
-		loadQuery
-	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
-		userName: params.userName,
-		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
-			params.typelist
-		],
-	})
-
-	return { selectedList, params }
-}
-
 function Title({ params }: Route.ComponentProps): ReactNode {
 	return (
 		<>
@@ -218,9 +220,37 @@ export default function Page(props: Route.ComponentProps): ReactNode {
 	)
 }
 
+type ListData = ReturnType<
+	typeof usePreloadedQuery<routeNavUserListEntriesQuery>
+>
 function AwaitList(props: Route.ComponentProps) {
+	const [searchParams] = useSearchParams()
+
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
+	const mode = recommendationMode(searchParams.get("sort"))
+
+	return (
+		<ListBody
+			params={props.params}
+			loaderData={props.loaderData}
+			data={data}
+			mode={mode}
+		/>
+	)
+}
+
+function ListBody({
+	params,
+	loaderData,
+	data,
+	mode,
+}: {
+	data: ListData
+	loaderData: Route.ComponentProps["loaderData"]
+	mode: null | RecommendationMode
+	params: Route.ComponentProps["params"]
+}) {
 	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
 		const allEntries = new Map(
 			data?.MediaListCollection.lists?.flatMap(
@@ -234,9 +264,9 @@ function AwaitList(props: Route.ComponentProps) {
 		const mediaList = new Map<number, MediaListMapEntry>()
 
 		const selectedList =
-			props.params.selected !== undefined
+			params.selected !== undefined
 				? data?.MediaListCollection.lists?.filter(
-						(list) => list?.name === props.params.selected
+						(list) => list?.name === params.selected
 					)
 				: data?.MediaListCollection.lists
 
@@ -310,12 +340,95 @@ function AwaitList(props: Route.ComponentProps) {
 			})
 			.toArray()
 
+		// Compilation rows carry the merged media id, which may not be a list
+		// entry itself; the recommendation signal then comes from one of its
+		// parts.
+		const entryForRow = (row: {
+			id: number
+			relations: Map<number, unknown>
+		}) => {
+			const direct = allEntries.get(row.id)
+			if (direct) {
+				return direct
+			}
+			for (const partId of row.relations.keys()) {
+				const part = allEntries.get(partId)
+				if (part) {
+					return part
+				}
+			}
+			return undefined
+		}
+
+		const grouped: (typeof output)[] = []
+		for (const row of output) {
+			if (row.type === "MediaListItem") {
+				void grouped.push([row])
+			} else if (grouped.length !== 0) {
+				void grouped[grouped.length - 1]?.push(row)
+			}
+		}
+
+		const relationTargetIds = (
+			entry: ReturnType<typeof entryForRow>
+		): number[] => {
+			const mediaId = Number(entry?.media.id ?? 0)
+			return (entry?.media.relations?.edges ?? []).flatMap((edge) =>
+				edge?.node?.id != null && Number(edge.node.id) !== mediaId
+					? [Number(edge.node.id)]
+					: []
+			)
+		}
+
+		const staffOf = (
+			entry: ReturnType<typeof entryForRow>
+		): readonly StaffEdge[] =>
+			entry?.media.staff?.edges?.flatMap((edge) =>
+				edge?.node?.id != null
+					? [{ id: Number(edge.node.id), role: edge.role }]
+					: []
+			) ?? []
+
+		const groupEntryData = grouped.map((group) => {
+			const item = group[0]
+			const entry =
+				item?.type === "MediaListItem" ? entryForRow(item) : undefined
+			return {
+				group,
+				mediaId: Number(entry?.media.id ?? 0),
+				status: entry?.status,
+				staff: staffOf(entry),
+				relatedIds: relationTargetIds(entry),
+			}
+		})
+
+		const collectionStaff = [...allEntries.values()].map((entry) => ({
+			staff: staffOf(entry),
+		}))
+
+		const collectionRelated = [...allEntries].map(([mediaId, entry]) => ({
+			mediaId,
+			status: entry.status,
+			relatedIds: relationTargetIds(entry),
+		}))
+
+		const finalOutput =
+			mode == null
+				? output
+				: mode === "authors"
+					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
+							({ group }) => group
+						)
+					: sortByRelatedEntries(groupEntryData, collectionRelated).flatMap(
+							({ group }) => group
+						)
+
 		return {
 			allEntries,
 			mediaList,
-			output,
+			output: finalOutput,
 			estimateSize: (index: number) => {
-				const item = output[index]
+				const item = finalOutput[index]
 				if (item == null) {
 					return 0
 				}
@@ -329,11 +442,11 @@ function AwaitList(props: Route.ComponentProps) {
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, props.params.selected])
+	}, [data?.MediaListCollection.lists, params.selected, mode])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
-	)[props.loaderData.params.typelist]
+	)[loaderData.params.typelist]
 
 	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
 

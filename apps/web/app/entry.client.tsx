@@ -1,5 +1,4 @@
 import {
-	addEventProcessor,
 	createSentryClientInstrumentation,
 	graphqlClientIntegration,
 	init,
@@ -15,47 +14,6 @@ import { HydratedRouter } from "react-router/dom"
 
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
-
-// Replay events never pass through the beforeSend hook (which only applies to
-// error events), so the scrubbed paths there would leak the user slug — scrub the
-// replay payload in an event processor instead.
-addEventProcessor((event) => {
-	if (event.type !== "replay_event") {
-		return event
-	}
-	if (typeof event.transaction === "string") {
-		event.transaction = scrubPathname(event.transaction)
-	}
-	const requestUrl = event.request?.url
-	if (typeof requestUrl === "string" && URL.canParse(requestUrl)) {
-		const url = new URL(requestUrl)
-		url.pathname = scrubPathname(url.pathname)
-		if (event.request != null) {
-			event.request.url = url.toString()
-		}
-	}
-	// `urls` is not part of the Sentry Event type — the replay integration carries
-	// it on the wire, so narrow it in place.
-	if ("urls" in event && isStringArray(event.urls)) {
-		event.urls = event.urls.map((url) => {
-			if (URL.canParse(url)) {
-				const parsed = new URL(url)
-				parsed.pathname = scrubPathname(parsed.pathname)
-				return parsed.toString()
-			}
-			return scrubPathname(url)
-		})
-	}
-	return event
-})
-
-function isStringArray(value: unknown): value is string[] {
-	if (!Array.isArray(value)) return false
-	for (const url of value) {
-		if (typeof url !== "string") return false
-	}
-	return true
-}
 
 init({
 	environment:
@@ -101,6 +59,22 @@ init({
 			const url = new URL(span.attributes["url.full"])
 			url.pathname = scrubPathname(url.pathname)
 			span.attributes["url.full"] = url.toString()
+		}
+		if (
+			typeof span.attributes["browser.script.invoker"] === "string"
+			&& URL.canParse(span.attributes["browser.script.invoker"])
+		) {
+			const url = new URL(span.attributes["browser.script.invoker"])
+			url.pathname = scrubPathname(url.pathname)
+			span.attributes["browser.script.invoker"] = url.toString()
+		}
+		if (
+			typeof span.attributes["code.file.path"] === "string"
+			&& URL.canParse(span.attributes["code.file.path"])
+		) {
+			const url = new URL(span.attributes["code.file.path"])
+			url.pathname = scrubPathname(url.pathname)
+			span.attributes["code.file.path"] = url.toString()
 		}
 
 		return span

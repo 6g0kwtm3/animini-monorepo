@@ -26,17 +26,6 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 	const fieldNames: Record<string, NodeWithLoc> = {}
 
 	visit(graphQLAst, {
-		FragmentDefinition(node) {
-			const inlineDirective = node.directives?.find(
-				(directive) => directive.name.value === "inline"
-			)
-			if (inlineDirective != null) {
-				// An `@inline` fragment declares fields onto its parent node; they are
-				// read through that parent by whoever consumes it, which may be another
-				// file, so the fields of this definition are not checked here.
-				return false
-			}
-		},
 		FragmentSpread(node) {
 			// TODO: Ignore fragment spreads that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
