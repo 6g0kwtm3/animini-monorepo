@@ -177,6 +177,35 @@ test("reports a fragment declared in a function whose fields are only read outsi
 	})
 })
 
+test("allows a fragment declared in a nested function whose fields are read in that nested function", async () => {
+	await valid(`
+		function useFoo(data) {
+			function inner() {
+				graphql\`fragment Foo on Page { name }\`;
+				return data.name;
+			}
+			return inner();
+		}
+	`)
+})
+
+test("reports a fragment declared in a nested function whose fields are only read in the outer function", async () => {
+	await invalid({
+		code: `
+			function useFoo(data) {
+				function inner() {
+					graphql\`fragment Foo on Page { name }\`;
+				}
+				inner();
+				return data.name;
+			}
+		`,
+		errors: [
+			{ messageId: "unused-field-in-function", data: { field: "name" } },
+		],
+	})
+})
+
 test("reports a fragment declared in a function whose fields are never used", async () => {
 	await invalid({
 		code: `

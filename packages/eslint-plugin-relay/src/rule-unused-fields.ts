@@ -195,38 +195,6 @@ type FunctionNode =
 	| ESTree.FunctionExpression
 	| ESTree.MaybeNamedFunctionDeclaration
 
-function collectTopLevelFunctionNames(program: ESTree.Program) {
-	const names = new Map<FunctionNode, string>()
-
-	for (const statement of program.body) {
-		if (statement.type === "FunctionDeclaration") {
-			names.set(statement, statement.id.name)
-		} else if (statement.type === "ExportNamedDeclaration") {
-			const declaration = statement.declaration
-			if (declaration?.type === "FunctionDeclaration") {
-				names.set(declaration, declaration.id.name)
-			}
-		} else if (statement.type === "ExportDefaultDeclaration") {
-			const declaration = statement.declaration
-			if (declaration.type === "FunctionDeclaration") {
-				names.set(declaration, declaration.id?.name ?? "<default>")
-			} else if (
-				declaration.type === "FunctionExpression"
-				|| declaration.type === "ArrowFunctionExpression"
-			) {
-				names.set(
-					declaration,
-					declaration.type === "FunctionExpression"
-						? (declaration.id?.name ?? "<default>")
-						: "<default>"
-				)
-			}
-		}
-	}
-
-	return names
-}
-
 export const rule: Rule.RuleModule = {
 	meta: {
 		type: "problem",
@@ -244,22 +212,23 @@ export const rule: Rule.RuleModule = {
 	create(context) {
 		let currentMethod: string[] = []
 		let foundMemberAccesses = new Set<string>()
-		let readsByScope = new Map<string, Set<string>>()
-		let scopeNameCounts = new Map<string, number>()
-		let currentScope = "module"
-		let topLevelFunctionStack: (null | string)[] = []
-		let topLevelFunctionNames = new Map<FunctionNode, string>()
-		let templateLiterals: { node: GraphqlTemplateExpression; scope: string }[] =
-			[]
+		let readsByScope = new Map<FunctionNode, Set<string>>()
+		let functionScopeStack: FunctionNode[] = []
+		let templateLiterals: {
+			node: GraphqlTemplateExpression
+			scope: FunctionNode | null
+		}[] = []
 
 		function recordRead(name: string) {
 			foundMemberAccesses.add(name)
-			let bucket = readsByScope.get(currentScope)
-			if (!bucket) {
-				bucket = new Set<string>()
-				readsByScope.set(currentScope, bucket)
+			for (const scope of functionScopeStack) {
+				let bucket = readsByScope.get(scope)
+				if (!bucket) {
+					bucket = new Set<string>()
+					readsByScope.set(scope, bucket)
+				}
+				bucket.add(name)
 			}
-			bucket.add(name)
 		}
 
 		function visitGetByPathCall(node: ESTree.CallExpression) {
@@ -294,36 +263,19 @@ export const rule: Rule.RuleModule = {
 		}
 
 		function enterFunction(node: FunctionNode) {
-			if (currentScope === "module") {
-				const baseName = topLevelFunctionNames.get(node)
-				if (baseName != null) {
-					const count = (scopeNameCounts.get(baseName) ?? 0) + 1
-					scopeNameCounts.set(baseName, count)
-					const name = count === 1 ? baseName : `${baseName} (${count})`
-					topLevelFunctionStack.push(currentScope)
-					currentScope = name
-					return
-				}
-			}
-			topLevelFunctionStack.push(null)
+			functionScopeStack.push(node)
 		}
 
 		function exitFunction() {
-			const previous = topLevelFunctionStack.pop()
-			if (previous != null) {
-				currentScope = previous
-			}
+			functionScopeStack.pop()
 		}
 
 		return {
-			Program(node) {
+			Program() {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
-				readsByScope = new Map<string, Set<string>>()
-				scopeNameCounts = new Map<string, number>()
-				currentScope = "module"
-				topLevelFunctionStack = []
-				topLevelFunctionNames = collectTopLevelFunctionNames(node)
+				readsByScope = new Map<FunctionNode, Set<string>>()
+				functionScopeStack = []
 				templateLiterals = []
 			},
 			"Program:exit"() {
@@ -348,13 +300,15 @@ export const rule: Rule.RuleModule = {
 							&& field !== "__id"
 						) {
 							// A fragment declared inside a function only counts
-							// reads happening in that function; queries and
-							// templates outside functions count reads from the
-							// whole file.
+							// reads happening in that function (including reads in
+							// its nested helpers); queries and templates outside
+							// functions count reads from the whole file.
+							const scopeReads =
+								scope != null ? readsByScope.get(scope) : undefined
 							const inFunctionFragment =
-								scope !== "module" && queriedField.kind === "fragment"
+								queriedField.kind === "fragment" && scope != null
 							const used = inFunctionFragment
-								? (readsByScope.get(scope)?.has(field) ?? false)
+								? (scopeReads?.has(field) ?? false)
 								: foundMemberAccesses.has(field)
 							if (!used) {
 								context.report({
@@ -388,7 +342,10 @@ export const rule: Rule.RuleModule = {
 					return
 				}
 				if (isGraphQLTemplate(node)) {
-					templateLiterals.push({ node, scope: currentScope })
+					templateLiterals.push({
+						node,
+						scope: functionScopeStack.at(-1) ?? null,
+					})
 				}
 			},
 			MemberExpression: visitMemberExpression,
