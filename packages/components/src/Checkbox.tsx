@@ -11,9 +11,10 @@ import { TouchTarget } from "./Tooltip"
 
 export function Checkbox(props: Omit<Ariakit.CheckboxProps, "id">): ReactNode {
 	const newId = useId()
-	const id = use(LabelId) ?? newId
-	return (
-		<label className="group relative" htmlFor={id}>
+	const labelId = use(LabelId)
+	const id = labelId ?? newId
+	const content = (
+		<>
 			<Ariakit.VisuallyHidden>
 				<Ariakit.Checkbox {...props} id={id} />
 			</Ariakit.VisuallyHidden>
@@ -27,14 +28,26 @@ export function Checkbox(props: Omit<Ariakit.CheckboxProps, "id">): ReactNode {
 				<MaterialSymbolsIndeterminateCheckBox />
 			</div>
 			<TouchTarget />
+		</>
+	)
+	// A Label already wraps the control in its own <label> and associates it
+	// with this id. A second, nested <label> is invalid HTML, and browsers
+	// disagree on which one owns the click, so the wrapper is only a label
+	// when the control stands on its own.
+	return labelId == null ? (
+		<label className="group relative" htmlFor={id}>
+			{content}
 		</label>
+	) : (
+		<div className="group relative">{content}</div>
 	)
 }
 export function Radio(props: Omit<Ariakit.RadioProps, "id">): ReactNode {
 	const newId = useId()
-	const id = use(LabelId) ?? newId
-	return (
-		<label className="group relative" htmlFor={id}>
+	const labelId = use(LabelId)
+	const id = labelId ?? newId
+	const content = (
+		<>
 			<Ariakit.VisuallyHidden>
 				<Ariakit.Radio {...props} id={id} />
 			</Ariakit.VisuallyHidden>
@@ -46,6 +59,17 @@ export function Radio(props: Omit<Ariakit.RadioProps, "id">): ReactNode {
 			</div>
 
 			<TouchTarget />
+		</>
+	)
+	// A Label already wraps the control in its own <label> and associates it
+	// with this id. A second, nested <label> is invalid HTML, and browsers
+	// disagree on which one owns the click, so the wrapper is only a label
+	// when the control stands on its own.
+	return labelId == null ? (
+		<label className="group relative" htmlFor={id}>
+			{content}
 		</label>
+	) : (
+		<div className="group relative">{content}</div>
 	)
 }
