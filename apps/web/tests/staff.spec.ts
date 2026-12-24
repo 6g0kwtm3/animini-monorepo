@@ -146,3 +146,23 @@ test("hiding media already on the viewer's list", async ({
 	await expect(page.getByText(FRIEREN.title)).toBeHidden()
 	expect(seen).toEqual([false, true])
 })
+
+test("a query failure shows an error state, not a missing staff", async ({
+	newPage,
+	worker,
+	goto,
+}) => {
+	// A network failure stands in for a Relay error: the query never answers.
+	worker.use(anilist.query("routeStaffQuery", () => HttpResponse.error()))
+
+	await using page = await newPage()
+	await goto(page, `/staff/${STAFF_ID}`)
+
+	// The failure must not pass itself off as a staff member who does not
+	// exist; the error state says something went wrong instead.
+	await expect(page.getByText("Something went wrong.")).toBeVisible()
+	await expect(page.getByText("Staff member not found")).toHaveCount(0)
+
+	// And it offers a way to retry.
+	await expect(page.getByRole("link", { name: "Try again" })).toBeVisible()
+})
