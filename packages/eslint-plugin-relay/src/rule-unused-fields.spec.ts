@@ -117,24 +117,98 @@ test("allows reads inside nested helpers of the same top-level function", async 
 	`)
 })
 
-test("reports a fragment whose fields are read in two top-level functions", async () => {
+test("allows a module-scope fragment whose fields are read in multiple functions", async () => {
+	await valid(`
+		graphql\`fragment Foo on Page { name }\`;
+		function a(data) { return data.name; }
+		function b(data) { return data.name; }
+	`)
+})
+
+test("allows a module-scope fragment read at module scope and in a function", async () => {
+	await valid(`
+		graphql\`fragment Foo on Page { name }\`;
+		console.log(data.name);
+		function a(data) { return data.name; }
+	`)
+})
+
+test("allows a fragment declared in a function whose fields are read in that function", async () => {
+	await valid(`
+		function useFoo(data) {
+			graphql\`fragment Foo on Page { name }\`;
+			return data.name;
+		}
+	`)
+})
+
+test("allows a fragment declared in a function whose fields are read by a nested helper", async () => {
+	await valid(`
+		function useFoo(data) {
+			graphql\`fragment Foo on Page { name }\`;
+			function inner() { return data.name; }
+			return inner();
+		}
+	`)
+})
+
+test("allows a fragment declared in a function whose fields are also read outside it", async () => {
+	await valid(`
+		function useFoo(data) {
+			graphql\`fragment Foo on Page { name }\`;
+			return data.name;
+		}
+		console.log(data.name);
+	`)
+})
+
+test("reports a fragment declared in a function whose fields are only read outside it", async () => {
 	await invalid({
 		code: `
-			graphql\`fragment Foo on Page { name }\`;
-			function a(data) { return data.name; }
-			function b(data) { return data.name; }
+			function useFoo(data) {
+				graphql\`fragment Foo on Page { name }\`;
+				return dataOther.value;
+			}
+			console.log(data.name);
 		`,
-		errors: [{ messageId: "multiple-read-scopes" }],
+		errors: [
+			{ messageId: "unused-field-in-function", data: { field: "name" } },
+		],
 	})
 })
 
-test("reports a fragment read at module scope and in a top-level function", async () => {
+test("reports a fragment declared in a function whose fields are never used", async () => {
 	await invalid({
 		code: `
-			graphql\`fragment Foo on Page { name }\`;
-			console.log(data.name);
-			function a(data) { return data.name; }
+			function useFoo(data) {
+				graphql\`fragment Foo on Page { name }\`;
+				return dataOther.value;
+			}
 		`,
-		errors: [{ messageId: "multiple-read-scopes" }],
+		errors: [
+			{ messageId: "unused-field-in-function", data: { field: "name" } },
+		],
+	})
+})
+
+test("allows a query declared in a function whose fields are read outside it", async () => {
+	await valid(`
+		function useFoo(data) {
+			graphql\`query FooQuery { name }\`;
+			return dataOther.value;
+		}
+		console.log(data.name);
+	`)
+})
+
+test("reports a query declared in a function whose fields are never used", async () => {
+	await invalid({
+		code: `
+			function useFoo(data) {
+				graphql\`query FooQuery { name }\`;
+				return dataOther.value;
+			}
+		`,
+		errors: [{ messageId: "unused-field", data: { field: "name" } }],
 	})
 })
