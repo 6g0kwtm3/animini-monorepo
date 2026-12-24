@@ -192,41 +192,39 @@ function isPageInfoField(field: string) {
 
 type FunctionNode =
 	| ESTree.ArrowFunctionExpression
-	| ESTree.FunctionDeclaration
 	| ESTree.FunctionExpression
+	| ESTree.MaybeNamedFunctionDeclaration
 
-function getNodeParent(node: ESTree.Node): ESTree.Node | null {
-	return (node as unknown as { parent?: ESTree.Node }).parent ?? null
-}
+function collectTopLevelFunctionNames(program: ESTree.Program) {
+	const names = new Map<FunctionNode, string>()
 
-function getTopLevelFunctionName(node: FunctionNode): null | string {
-	const parent = getNodeParent(node)
-	const isTopLevelNode = (candidate: ESTree.Node | null) =>
-		candidate?.type === "Program"
-		|| ((candidate?.type === "ExportNamedDeclaration"
-			|| candidate?.type === "ExportDefaultDeclaration")
-			&& getNodeParent(candidate)?.type === "Program")
-
-	if (node.type === "FunctionDeclaration" && isTopLevelNode(parent)) {
-		return node.id?.name ?? "<default>"
+	for (const statement of program.body) {
+		if (statement.type === "FunctionDeclaration") {
+			names.set(statement, statement.id.name)
+		} else if (statement.type === "ExportNamedDeclaration") {
+			const declaration = statement.declaration
+			if (declaration?.type === "FunctionDeclaration") {
+				names.set(declaration, declaration.id.name)
+			}
+		} else if (statement.type === "ExportDefaultDeclaration") {
+			const declaration = statement.declaration
+			if (declaration.type === "FunctionDeclaration") {
+				names.set(declaration, declaration.id?.name ?? "<default>")
+			} else if (
+				declaration.type === "FunctionExpression"
+				|| declaration.type === "ArrowFunctionExpression"
+			) {
+				names.set(
+					declaration,
+					declaration.type === "FunctionExpression"
+						? (declaration.id?.name ?? "<default>")
+						: "<default>"
+				)
+			}
+		}
 	}
 
-	if (
-		parent?.type === "VariableDeclarator"
-		&& parent.init === node
-		&& isTopLevelNode(getNodeParent(parent))
-	) {
-		return parent.id.type === "Identifier" ? parent.id.name : "<anonymous>"
-	}
-
-	if (parent?.type === "ExportDefaultDeclaration" && isTopLevelNode(parent)) {
-		return (
-			(node.type === "FunctionExpression" ? node.id?.name : undefined)
-			?? "<default>"
-		)
-	}
-
-	return null
+	return names
 }
 
 export const rule: Rule.RuleModule = {
@@ -250,6 +248,7 @@ export const rule: Rule.RuleModule = {
 		let scopeNameCounts = new Map<string, number>()
 		let currentScope = "module"
 		let topLevelFunctionStack: (null | string)[] = []
+		let topLevelFunctionNames = new Map<FunctionNode, string>()
 		let templateLiterals: { node: GraphqlTemplateExpression; scope: string }[] =
 			[]
 
@@ -296,7 +295,7 @@ export const rule: Rule.RuleModule = {
 
 		function enterFunction(node: FunctionNode) {
 			if (currentScope === "module") {
-				const baseName = getTopLevelFunctionName(node)
+				const baseName = topLevelFunctionNames.get(node)
 				if (baseName != null) {
 					const count = (scopeNameCounts.get(baseName) ?? 0) + 1
 					scopeNameCounts.set(baseName, count)
@@ -317,13 +316,14 @@ export const rule: Rule.RuleModule = {
 		}
 
 		return {
-			Program() {
+			Program(node) {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
 				readsByScope = new Map<string, Set<string>>()
 				scopeNameCounts = new Map<string, number>()
 				currentScope = "module"
 				topLevelFunctionStack = []
+				topLevelFunctionNames = collectTopLevelFunctionNames(node)
 				templateLiterals = []
 			},
 			"Program:exit"() {
