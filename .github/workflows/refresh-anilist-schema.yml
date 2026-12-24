@@ -48,6 +48,12 @@ jobs:
           # so the patch has to run after every refresh or the diff shows 48 breaking changes.
           sed -i 's/id: Int!/id: ID!/g' schema.graphql
 
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Format
+        run: pnpm -w format
+
       - name: Report what changed
         id: report
         run: |
@@ -101,7 +107,10 @@ jobs:
           cd apps/web
           pnpm dlx --package @graphql-inspector/cli graphql-inspector introspect https://graphql.anilist.co --write schema.graphql
           sed -i 's/id: Int!/id: ID!/g' schema.graphql
+          pnpm -w format
           ```
+
+          `pnpm -w format` (oxfmt) restyles the introspector's output into the repo's committed format, so the diff only shows real upstream changes.
 
           The `sed` keeps output `id` fields as `ID!`: AniList still reports them as `Int!`, and without the patch upstream would break 48 fields. Query variable declarations such as `id: Int!` in `app/` code are a different thing and are not touched.
 
