@@ -33,10 +33,9 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 						   the merge job downloads all blobs into one folder, where
 						   equal names overwrite each other and whole runs vanish
 						   from the merged report. */
-						fileName: `report-${(process.env.CI_ENVIRONMENT_NAME ?? "local").replace(
-							/^@/,
-							""
-						)}.zip`,
+						fileName: `report-${(
+							process.env.CI_ENVIRONMENT_NAME ?? "local"
+						).replace(/^@/, "")}.zip`,
 					},
 				],
 			]
