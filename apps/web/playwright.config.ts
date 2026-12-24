@@ -17,7 +17,15 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 	// workers: process.env.CI ? 1 : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
 	reporter: process.env.CI
-		? [["github"], ["html"], ["junit", { outputFile: "junit-report.xml" }]]
+		? [
+				["github"],
+				["html"],
+				["junit", { outputFile: "junit-report.xml" }],
+				[
+					"./tests/reporters/staticHtml.ts",
+					{ outputFile: "test-results/e2e-report.html" },
+				],
+			]
 		: "dot",
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {

@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   relay-deploy-sentry:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy-sentry
@@ -78,7 +78,7 @@ jobs:
           sourcemaps: apps/web/dist
 
   relay-deploy:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy
@@ -134,7 +134,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
   relay-deploy-flags:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy-flags
@@ -195,7 +195,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
   relay-stryker:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       groundbox: groundbox-auto-stryker
@@ -241,7 +241,7 @@ jobs:
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
   relay-bundlewatch:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       groundbox: groundbox-auto-bundlewatch
@@ -290,22 +290,22 @@ jobs:
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
 
   relay-test-e2e-linux-web:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       os: linux
   relay-test-e2e-linux-electron:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       os: linux
   relay-test-e2e-macos:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       os: macos
   relay-test-e2e-windows:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@34bab3a04d6f1c72f033d06405f2aceec5cafd98 # v1.7.0
     permissions: {}
     with:
       os: windows
@@ -319,6 +319,9 @@ jobs:
       ]
     timeout-minutes: 30
     name: Test E2E
+    permissions:
+      contents: read
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -401,3 +404,12 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+      - name: Publish Playwright report to the pull request
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-pr-artifact
+          node .github/scripts/publish-playwright-report.mjs "${{ github.event.pull_request.number }}" "verification-report-${{ matrix.os }}-${{ matrix.project }}"
