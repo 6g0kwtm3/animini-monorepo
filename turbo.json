@@ -8,7 +8,6 @@
 		"CI",
 		"BASE_URL",
 		"PLAYWRIGHT_BROWSERS_PATH",
-		"CI_ENVIRONMENT_NAME",
 		"GITHUB_REF",
 		"GITHUB_REPOSITORY",
 		"GITHUB_ACTION",
@@ -49,6 +48,11 @@
 		"lint": { "dependsOn": ["transit", "generate-code"], "cache": false },
 		"//#lint": { "cache": false },
 		"test-e2e": {
+			// Declared as an input, not a pass-through: pass-through variables are
+			// invisible to the cache key, and then the Windows and Linux runs of
+			// this task share one key. The Windows job replayed the Linux cache
+			// hit and uploaded the Linux blob report as if it were its own.
+			"env": ["CI_ENVIRONMENT_NAME"],
 			"outputs": [
 				"junit-report.xml",
 				"playwright-report/**",

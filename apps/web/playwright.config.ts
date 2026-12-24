@@ -24,7 +24,21 @@ export default defineConfig<Fixtures & WorkerFixtures>({
 		? [
 				["github"],
 				["junit", { outputFile: "junit-report.xml" }],
-				["blob", { outputDir: "blob-report" }],
+				[
+					"blob",
+					{
+						outputDir: "blob-report",
+						/* Name the blob after the environment, not after the command
+						   hash: the hash is the same on every operating system, and
+						   the merge job downloads all blobs into one folder, where
+						   equal names overwrite each other and whole runs vanish
+						   from the merged report. */
+						fileName: `report-${(process.env.CI_ENVIRONMENT_NAME ?? "local").replace(
+							/^@/,
+							""
+						)}.zip`,
+					},
+				],
 			]
 		: "dot",
 	/* The environment name the blob report carries, and the merge tool later reads
