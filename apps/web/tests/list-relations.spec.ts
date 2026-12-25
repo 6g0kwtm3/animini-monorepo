@@ -30,7 +30,15 @@ const contains = (id: string, title: string) =>
 		relationType: "CONTAINS",
 		node: {
 			id,
-			title: { userPreferred: title },
+			title: {
+				userPreferred: title,
+				native: null,
+				english: null,
+				romaji: null,
+			},
+			synonyms: [],
+			tags: [],
+			matchStaff: { edges: [] },
 			type: "MANGA",
 			status: "FINISHED",
 			coverImage: { color: null, large: null, medium: null },
@@ -43,7 +51,10 @@ const media = (
 	relations: null | { edges: readonly ReturnType<typeof contains>[] }
 ) => ({
 	id,
-	title: { userPreferred: title },
+	title: { userPreferred: title, native: null, english: null, romaji: null },
+	synonyms: [],
+	tags: [],
+	matchStaff: { edges: [] },
 	type: "MANGA" as const,
 	status: "FINISHED" as const,
 	nextAiringEpisode: null,

@@ -9,11 +9,14 @@ import MaterialSymbolsRadioButtonCheckedOutline from "~icons/material-symbols/ra
 import { LabelId } from "./LabelId"
 import { TouchTarget } from "./Tooltip"
 
-export function Checkbox(props: Omit<Ariakit.CheckboxProps, "id">): ReactNode {
+export function Checkbox({
+	children,
+	...props
+}: Omit<Ariakit.CheckboxProps, "id"> & { children?: ReactNode }): ReactNode {
 	const newId = useId()
 	const id = use(LabelId) ?? newId
 	return (
-		<label className="group relative" htmlFor={id}>
+		<label className="group relative flex items-center gap-2" htmlFor={id}>
 			<Ariakit.VisuallyHidden>
 				<Ariakit.Checkbox {...props} id={id} />
 			</Ariakit.VisuallyHidden>
@@ -27,14 +30,18 @@ export function Checkbox(props: Omit<Ariakit.CheckboxProps, "id">): ReactNode {
 				<MaterialSymbolsIndeterminateCheckBox />
 			</div>
 			<TouchTarget />
+			{children}
 		</label>
 	)
 }
-export function Radio(props: Omit<Ariakit.RadioProps, "id">): ReactNode {
+export function Radio({
+	children,
+	...props
+}: Omit<Ariakit.RadioProps, "id"> & { children?: ReactNode }): ReactNode {
 	const newId = useId()
 	const id = use(LabelId) ?? newId
 	return (
-		<label className="group relative" htmlFor={id}>
+		<label className="group relative flex items-center gap-2" htmlFor={id}>
 			<Ariakit.VisuallyHidden>
 				<Ariakit.Radio {...props} id={id} />
 			</Ariakit.VisuallyHidden>
@@ -46,6 +53,7 @@ export function Radio(props: Omit<Ariakit.RadioProps, "id">): ReactNode {
 			</div>
 
 			<TouchTarget />
+			{children}
 		</label>
 	)
 }

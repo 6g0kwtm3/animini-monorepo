@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   relay-typecheck:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@32cbcb83f46e42cc0b53f5e1a4f8e474cc1b836d # v1.8.0
     permissions: {}
     with:
       groundbox: groundbox-auto-typecheck
@@ -53,7 +53,7 @@ jobs:
         run: pnpm -w check
 
   relay-knip:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@32cbcb83f46e42cc0b53f5e1a4f8e474cc1b836d # v1.8.0
     permissions: {}
     with:
       groundbox: groundbox-auto-knip
@@ -90,7 +90,7 @@ jobs:
         run: pnpm exec turbo knip
 
   relay-boundaries:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@32cbcb83f46e42cc0b53f5e1a4f8e474cc1b836d # v1.8.0
     permissions: {}
     with:
       groundbox: groundbox-auto-boundaries
@@ -123,7 +123,7 @@ jobs:
         run: pnpm -w boundaries
 
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@9d26ae361209d3a3784988e127b11c778cc13590 # v1.2.1
+    uses: relayrunner/actions/.github/workflows/relay.yml@32cbcb83f46e42cc0b53f5e1a4f8e474cc1b836d # v1.8.0
     permissions: {}
     with:
       groundbox: groundbox-auto-test
