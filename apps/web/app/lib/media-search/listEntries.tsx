@@ -28,7 +28,7 @@ type EntriesData = routeNavUserListEntriesQuery["response"]
 
 const SELECTED_ROUTE_ID = "routes/UserListSelected/route"
 
-type SelectedLoaderData = {
+interface SelectedLoaderData {
 	query: {
 		selectedList: NodeAndQueryFragment<routeNavUserListEntriesQuery> | undefined
 	}

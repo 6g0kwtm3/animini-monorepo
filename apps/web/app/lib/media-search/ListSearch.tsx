@@ -249,7 +249,7 @@ export function ListSearchForm({
 						recompute(event.currentTarget)
 					}}
 				/>
-				{items != null && items.length > 0 && (
+				{items != null && items.length !== 0 && (
 					<Ariakit.ComboboxPopover
 						sameWidth
 						gutter={4}
@@ -257,7 +257,8 @@ export function ListSearchForm({
 					>
 						{items.map((item) => (
 							<Ariakit.ComboboxItem
-								key={item.id} data-key={item.id}
+								key={item.id}
+								data-key={item.id}
 								value={item.insert}
 								onClick={(event) => {
 									// Selection replaces the default hide-and-set:
