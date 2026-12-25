@@ -38,6 +38,7 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
+import { ListSearchEntriesBoundary } from "~/lib/media-search/listEntries"
 import { ListSearchForm } from "~/lib/media-search/ListSearch"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
@@ -101,7 +102,17 @@ export const shouldRevalidate = shouldRevalidateListSearch
 function Actions(): ReactNode {
 	return (
 		<>
-			<ListSearchForm className="w-32 self-center sm:w-56" />
+			{/* Suggestions come from the loaded list entries (ANIMEDES-212): the
+				:typelist layout reaches the :selected? child's preloaded query
+				through the route matches. */}
+			<ListSearchEntriesBoundary>
+				{(entries) => (
+					<ListSearchForm
+						entries={entries}
+						className="w-32 self-center sm:w-56"
+					/>
+				)}
+			</ListSearchEntriesBoundary>
 			<FilterButton />
 			<SortButton />
 			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
