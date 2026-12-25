@@ -424,7 +424,7 @@ test("search filters the selected tab", async ({ worker, newPage, login }) => {
 	await expect(item(/Contained media title/)).toBeVisible()
 	await expect(item(/Another media title/)).toHaveCount(0)
 	await expect(page.getByText("1 of 2")).toBeVisible()
-	await expect(page.url()).toContain("q=contained")
+	await expect(page).toHaveURL(/q=contained/)
 	// when
 	await typelist.search.fill("")
 	// then
