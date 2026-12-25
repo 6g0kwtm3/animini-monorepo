@@ -14,7 +14,7 @@ import { existsSync } from "node:fs"
 
 const report = "apps/web/test-results/e2e-report.html"
 
-const [pr, name = "verification-report"] = process.argv.slice(2)
+const [pr, name = "Playwright Report"] = process.argv.slice(2)
 
 if (!pr) {
 	console.error(
