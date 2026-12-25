@@ -9,14 +9,19 @@
  *     an unclosed quote runs to end-of-string.
  *   - a bare word — any run of non-whitespace.
  * - Reserved field-qualified syntax (`title:`, `tag:`, `staff:` — no
- *   case-insensitivity on the key) is parsed as a qualified term but NOT
- *   matched: the matcher fails closed on any query containing one.
+ *   case-insensitivity on the key) scopes a term to one field group:
+ *   `title:` matches the title fields (userPreferred/native/english/romaji)
+ *   but NOT synonyms, `tag:` matches tags[].name, and `staff:` matches staff
+ *   names (userPreferred/full/native). Bare and phrase terms keep matching
+ *   the whole set (title + synonyms + tags + staff). Only the `-` prefix
+ *   negates a qualified term (`-tag:foo`); `tag:-foo` is not negation.
  * - `key:value` with a non-reserved key stays a bare word.
  *
- * Matching is case-insensitive plain substring over title
- * (userPreferred/native/english/romaji), synonyms, tags[].name and
- * staff[].name.{userPreferred,full,native}. All positive terms must match
- * (AND); negative terms must not. Quoted phrases require the literal
+ * Matching is case-insensitive plain substring within a term's field scope:
+ * bare/phrase terms over title (userPreferred/native/english/romaji),
+ * synonyms, tags[].name and staff[].name.{userPreferred,full,native};
+ * qualified terms over their key's fields only. All positive terms must
+ * match (AND); negative terms must not. Quoted phrases require the literal
  * phrase within a single field value. Description is deliberately not
  * matched even when present.
  */
@@ -250,9 +255,9 @@ export function staffEntries(
 	return entries
 }
 
-function collectFields(item: MatchableMedia): string[] {
+/** The title fields (userPreferred/native/english/romaji); excludes synonyms. */
+function titleFields(item: MatchableMedia): string[] {
 	const fields: string[] = []
-
 	const title = item.title
 	if (title != null) {
 		for (const value of [
@@ -265,16 +270,22 @@ function collectFields(item: MatchableMedia): string[] {
 				void fields.push(value)
 		}
 	}
+	return fields
+}
 
-	for (const value of item.synonyms ?? []) {
-		if (typeof value === "string" && value.length !== 0) void fields.push(value)
-	}
-
+/** The `tags[].name` values. */
+function tagFields(item: MatchableMedia): string[] {
+	const fields: string[] = []
 	for (const tag of item.tags ?? []) {
 		if (typeof tag?.name === "string" && tag.name.length !== 0)
 			void fields.push(tag.name)
 	}
+	return fields
+}
 
+/** The staff name values (userPreferred/full/native). */
+function staffFields(item: MatchableMedia): string[] {
+	const fields: string[] = []
 	for (const member of item.staff != null ? staffEntries(item.staff) : []) {
 		const name = member.name
 		if (name == null) continue
@@ -283,8 +294,58 @@ function collectFields(item: MatchableMedia): string[] {
 				void fields.push(value)
 		}
 	}
-
 	return fields
+}
+
+/** Every field a bare/phrase term matches: title + synonyms + tags + staff. */
+function collectFields(item: MatchableMedia): string[] {
+	const fields = titleFields(item)
+	for (const value of item.synonyms ?? []) {
+		if (typeof value === "string" && value.length !== 0) void fields.push(value)
+	}
+	for (const value of tagFields(item)) void fields.push(value)
+	for (const value of staffFields(item)) void fields.push(value)
+	return fields
+}
+
+/** Lowercased field pools per match scope, computed once for the whole group. */
+function fieldPools(items: readonly MatchableMedia[]): {
+	full: string[]
+	staff: string[]
+	tag: string[]
+	title: string[]
+} {
+	const full: string[] = []
+	const staff: string[] = []
+	const tag: string[] = []
+	const title: string[] = []
+
+	for (const item of items) {
+		for (const value of titleFields(item)) {
+			void title.push(value)
+			void full.push(value)
+		}
+		for (const value of item.synonyms ?? []) {
+			if (typeof value === "string" && value.length !== 0) void full.push(value)
+		}
+		for (const value of tagFields(item)) {
+			void tag.push(value)
+			void full.push(value)
+		}
+		for (const value of staffFields(item)) {
+			void staff.push(value)
+			void full.push(value)
+		}
+	}
+
+	const lower = (fields: readonly string[]) =>
+		fields.map((field) => field.toLowerCase())
+	return {
+		full: lower(full),
+		staff: lower(staff),
+		tag: lower(tag),
+		title: lower(title),
+	}
 }
 
 /**
@@ -293,25 +354,23 @@ function collectFields(item: MatchableMedia): string[] {
  * must miss every member. A list entry that shows several titles therefore
  * keeps `-foo` out when any of its titles contains `foo`.
  *
- * Fails closed: any reserved qualified term in the query means zero matches
- * (the qualified matcher has not landed yet — it must not silently treat
- * `tag:foo` as a bare word). An empty term list matches everything.
+ * Qualified terms (`title:`/`tag:`/`staff:`) match only within their key's
+ * fields; bare and phrase terms match the whole field set. An empty term list
+ * matches everything.
  */
 export function matchesGroup(
 	items: readonly MatchableMedia[],
 	terms: ParsedTerm[]
 ): boolean {
-	if (terms.some((term) => term.kind === "qualified")) {
-		return false
-	}
-
-	const loweredFields = items
-		.flatMap((item) => collectFields(item))
-		.map((field) => field.toLowerCase())
+	const pools = fieldPools(items)
 
 	return terms.every((term) => {
 		const value = term.value.toLowerCase()
-		const found = loweredFields.some((field) => field.includes(value))
+		const pool =
+			term.kind === "qualified" && term.key != null
+				? pools[term.key]
+				: pools.full
+		const found = pool.some((field) => field.includes(value))
 		return term.negated ? !found : found
 	})
 }
