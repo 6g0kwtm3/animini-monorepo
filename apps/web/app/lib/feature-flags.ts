@@ -69,8 +69,6 @@ function waitForClient(opts: { signal: AbortSignal }): Promise<void> | void {
 	})
 }
 
-import { onAbortNavigationSignal } from "./abort-signal-middleware"
-
 import type { Route } from "../+types/root"
 export const waitForClientMiddleware: Route.MiddlewareFunction = async (
 	{ request },

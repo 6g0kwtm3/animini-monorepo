@@ -7,7 +7,6 @@ import RelayRuntime, {
 	type OperationType,
 } from "relay-runtime"
 
-import { onAbortNavigationSignal } from "../abort-signal-middleware"
 import environment from "./environment"
 
 import type { Route } from "../../+types/root"
