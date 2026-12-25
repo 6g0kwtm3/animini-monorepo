@@ -727,9 +727,12 @@ interface MatchableMediaNode {
 
 /**
  * Narrows a raw list-query node to what the matcher reads, so the query is not
- * carrying fields this file never touches.
+ * carrying fields this file never touches. Exported for the list-search
+ * suggestion popup (~/lib/media-search/listEntries), which maps the same rows
+ * to suggest tag:/staff: values from — the fragment stays colocated with its
+ * query, so the mapping lives here too.
  */
-function toMatchable(node: MatchableMediaNode): MatchableMedia {
+export function toMatchable(node: MatchableMediaNode): MatchableMedia {
 	const { matchStaff, synonyms, tags, title } = readInlineData(
 		MediaListSearch_media,
 		node.MediaListSearch_media
