@@ -1,20 +1,25 @@
 // @vitest-environment happy-dom
 // Repro for: typing in "Search list" on /user/:userName/:typelist/:selected
 // navigates away from the selected tab, dropping it from the pathname.
-import { act, createElement } from "react"
+import { act, createElement, useEffect } from "react"
 import { createRoot } from "react-dom/client"
 import { Outlet, createRoutesStub, useLocation } from "react-router"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ListSearchForm } from "./ListSearch"
 
-type Seen = { pathname: string; search: string }
+interface Seen {
+	pathname: string
+	search: string
+}
 
-let seen: Seen | null = null
+let seen: null | Seen = null
 
 function Probe() {
 	const location = useLocation()
-	seen = { pathname: location.pathname, search: location.search }
+	useEffect(() => {
+		seen = { pathname: location.pathname, search: location.search }
+	})
 	return null
 }
 
@@ -42,7 +47,7 @@ const Stub = createRoutesStub([
 	},
 ])
 
-let root: ReturnType<typeof createRoot> | null = null
+let root: null | ReturnType<typeof createRoot> = null
 let host: HTMLDivElement | null = null
 
 afterEach(() => {
@@ -53,41 +58,42 @@ afterEach(() => {
 	seen = null
 })
 
-async function renderAt(entry: string) {
+function renderAt(entry: string) {
 	seen = null
-	host = document.createElement("div")
-	document.body.append(host)
+	const div = document.createElement("div")
+	host = div
+	document.body.append(div)
 	act(() => {
-		root = createRoot(host)
+		root = createRoot(div)
 		root.render(createElement(Stub, { initialEntries: [entry] }))
 	})
-	const input = host.querySelector<HTMLInputElement>("input[type=search]")
+	const input = div.querySelector<HTMLInputElement>("input[type=search]")
 	if (input == null) {
 		throw new Error("Search list input not found")
 	}
 	return input
 }
 
-async function type(input: HTMLInputElement, value: string) {
-	const setValue = Object.getOwnPropertyDescriptor(
-		HTMLInputElement.prototype,
-		"value"
-	)!.set!
+function type(input: HTMLInputElement, value: string) {
 	act(() => {
-		setValue.call(input, value)
-		input.dispatchEvent(new Event("input", { bubbles: true }))
+		// React's value tracker only sees changes made through the native setter.
+		Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			"value"
+		)?.set?.call(input, value)
+		void input.dispatchEvent(new Event("input", { bubbles: true }))
 	})
 }
 
-describe("ListSearchForm on a selected tab", () => {
-	it("keeps the selected tab in the pathname when the query changes", async () => {
-		const input = await renderAt("/user/Hoodboi/mangalist/Reading")
+void describe("ListSearchForm on a selected tab", () => {
+	it("keeps the selected tab in the pathname when the query changes", () => {
+		const input = renderAt("/user/Hoodboi/mangalist/Reading")
 		expect(seen).toEqual({
 			pathname: "/user/Hoodboi/mangalist/Reading",
 			search: "",
 		})
 
-		await type(input, "naruto")
+		type(input, "naruto")
 
 		expect(seen).toEqual({
 			pathname: "/user/Hoodboi/mangalist/Reading",

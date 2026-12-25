@@ -123,6 +123,7 @@ catalog:
     flubber: 0.4.2
     graphql: 17.1.0
     graphql-config: 6.0.0
+    happy-dom: 21.0.4
     hono: 4.13.27
     isbot: 5.2.6
     knip: 6.57.0
