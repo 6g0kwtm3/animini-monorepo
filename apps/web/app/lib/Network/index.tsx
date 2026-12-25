@@ -65,19 +65,23 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 		signal.addEventListener("abort", () => {
 			queryRef.dispose()
 		})
+
+		function dispose(): { kind: "Clearing"; timeout: NodeJS.Timeout } {
+			return {
+				kind: "Clearing",
+				timeout: setTimeout(
+					() => {
+						queryRef.dispose()
+						status = { kind: "Disposed" }
+					},
+					5 * 60 * 1000
+				),
+			}
+		}
 		let status:
 			| { kind: "Clearing"; timeout: NodeJS.Timeout }
 			| { kind: "Disposed" }
-			| { kind: "Retaining"; refCount: number } = {
-			kind: "Clearing",
-			timeout: setTimeout(
-				() => {
-					queryRef.dispose()
-					status = { kind: "Disposed" }
-				},
-				5 * 60 * 1000
-			),
-		}
+			| { kind: "Retaining"; refCount: number } = dispose()
 
 		return [
 			query,
@@ -106,15 +110,7 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 							throw new Error("Invalid state")
 						case "Retaining":
 							if (--status.refCount === 0) {
-								status = {
-									kind: "Clearing",
-									timeout: setTimeout(
-										() => {
-											queryRef.dispose()
-										},
-										5 * 60 * 1000
-									),
-								}
+								status = dispose()
 							}
 					}
 				}
