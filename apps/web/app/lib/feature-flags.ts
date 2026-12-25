@@ -73,10 +73,9 @@ import { onAbortNavigationSignal } from "./abort-signal-middleware"
 
 import type { Route } from "../+types/root"
 export const waitForClientMiddleware: Route.MiddlewareFunction = async (
-	{ context },
+	{ request },
 	next
 ) => {
-	const signal = context.get(onAbortNavigationSignal)
-	await waitForClient({ signal })
+	await waitForClient({ signal: request.signal })
 	return next()
 }

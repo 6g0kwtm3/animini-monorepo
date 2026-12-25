@@ -42,6 +42,7 @@ export type NodeAndQueryFragment<T extends RelayRuntime.OperationType> =
 	readonly [
 		gqlQuery: ReactRelay.GraphQLTaggedNode,
 		preloadedQuery: PreloadedQuery<T>,
+		dispose?: Stable<() => () => void>,
 	]
 
 type LoadQuery = <T extends RelayRuntime.OperationType>(
@@ -52,32 +53,91 @@ type LoadQuery = <T extends RelayRuntime.OperationType>(
 export const loadQuery = createMiddlewareContext<LoadQuery>()
 
 export const loadQueryMiddleware: Route.MiddlewareFunction = (
-	{ context },
+	{ context, request },
 	next
 ) => {
 	context.set(loadQuery, (query, ...args) => {
-		const signal = context.get(onAbortNavigationSignal)
+		const signal = request.signal
 		if (signal.aborted) {
 			throw signal.reason
 		}
 		const queryRef = loadQuery_(environment, query, ...args)
-		signal.addEventListener(
-			"abort",
-			() => {
-				queryRef.dispose()
-			},
-			{ once: true }
-		)
-		return [query, queryRef]
+		signal.addEventListener("abort", () => {
+			queryRef.dispose()
+		})
+		let status:
+			| { kind: "Clearing"; timeout: NodeJS.Timeout }
+			| { kind: "Disposed" }
+			| { kind: "Retaining"; refCount: number } = {
+			kind: "Clearing",
+			timeout: setTimeout(
+				() => {
+					queryRef.dispose()
+					status = { kind: "Disposed" }
+				},
+				5 * 60 * 1000
+			),
+		}
+
+		return [
+			query,
+			queryRef,
+			stable(() => {
+				switch (status.kind) {
+					case "Disposed":
+						throw new Error(
+							"Invalid state trying to retain already disposed query"
+						)
+					case "Clearing":
+						clearTimeout(status.timeout)
+						status = { kind: "Retaining", refCount: 1 }
+						break
+					case "Retaining":
+						status.refCount++
+						break
+				}
+				return () => {
+					switch (status.kind) {
+						case "Disposed":
+							throw new Error(
+								"Invalid state trying to retain already disposed query"
+							)
+						case "Clearing":
+							throw new Error("Invalid state")
+						case "Retaining":
+							if (--status.refCount === 0) {
+								status = {
+									kind: "Clearing",
+									timeout: setTimeout(
+										() => {
+											queryRef.dispose()
+										},
+										5 * 60 * 1000
+									),
+								}
+							}
+					}
+				}
+			}),
+		]
 	})
 
 	return next()
 }
 
+import { stable, type Stable } from "@animedes/react-stable"
+import { useEffect } from "react"
+
 export function usePreloadedQuery<T extends OperationType>(
 	nodeAndQuery: NodeAndQueryFragment<T>,
 	options?: { UNSTABLE_renderPolicy?: RelayRuntime.RenderPolicy | undefined }
 ) {
+	const retain = nodeAndQuery[2]
+	useEffect(() => {
+		if (retain) {
+			return retain()
+		}
+	}, [retain])
 	return usePreloadedQuery_(nodeAndQuery[0], nodeAndQuery[1], options)
 }
 
