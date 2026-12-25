@@ -21,7 +21,7 @@
  * matched even when present.
  */
 
-type ReservedKey = "staff" | "tag" | "title"
+export type ReservedKey = "staff" | "tag" | "title"
 
 export interface ParsedTerm {
 	negated: boolean
@@ -30,6 +30,28 @@ export interface ParsedTerm {
 	value: string
 	/** Reserved qualifier key. Present only for kind === "qualified". */
 	key?: ReservedKey
+}
+
+/**
+ * One scanned term with its source positions — the shared term scan behind
+ * both parseQuery and the caret-context detector (ANIMEDES-222): one grammar,
+ * one scan.
+ */
+export interface ScannedTerm {
+	start: number
+	end: number
+	negated: boolean
+	kind: "bare" | "phrase" | "qualified"
+	/** Literal value: the bare word, phrase, or qualified value. */
+	value: string
+	/** Reserved qualifier key. Present only for kind === "qualified". */
+	key?: ReservedKey
+	/** Opening `"` index for quoted values; first value char index otherwise. */
+	valueStart: number
+	/** Opening `"` index; -1 when the value is not quoted. */
+	openQuote: number
+	/** Closing `"` index; -1 when the quote is unclosed. */
+	closeQuote: number
 }
 
 interface StaffName {
@@ -80,16 +102,22 @@ function parseQuotedValue(
 	input: string,
 	i: number,
 	len: number
-): [string, number] {
+): [string, number, number] {
 	let j = i
 	while (j < len && input[j] !== '"') j++
 	const value = input.slice(i, j)
+	const closeQuote = j < len ? j : -1
 	const next = j < len ? j + 1 : j
-	return [value, next]
+	return [value, next, closeQuote]
 }
 
-export function parseQuery(input: string): ParsedTerm[] {
-	const terms: ParsedTerm[] = []
+/**
+ * Scans the query into terms, recording each term's source span and quote
+ * positions. Shared by parseQuery (which drops the positions) and the
+ * caret-context detector (which needs them) — one grammar, one scan.
+ */
+export function scanTerms(input: string): ScannedTerm[] {
+	const terms: ScannedTerm[] = []
 	const len = input.length
 	let i = 0
 
@@ -97,6 +125,7 @@ export function parseQuery(input: string): ParsedTerm[] {
 		while (i < len && isWhitespace(input[i])) i++
 		if (i >= len) break
 
+		const start = i
 		let negated = false
 		if (input[i] === "-" && i + 1 < len && !isWhitespace(input[i + 1])) {
 			negated = true
@@ -104,9 +133,19 @@ export function parseQuery(input: string): ParsedTerm[] {
 		}
 
 		if (input[i] === '"') {
-			const [value, next] = parseQuotedValue(input, i + 1, len)
+			const openQuote = i
+			const [value, next, closeQuote] = parseQuotedValue(input, i + 1, len)
 			i = next
-			void terms.push({ negated, kind: "phrase", value })
+			void terms.push({
+				closeQuote,
+				end: next,
+				kind: "phrase",
+				negated,
+				openQuote,
+				start,
+				value,
+				valueStart: openQuote,
+			})
 			continue
 		}
 
@@ -117,28 +156,73 @@ export function parseQuery(input: string): ParsedTerm[] {
 			if (key != null) {
 				i += keyMatch[0].length
 				if (input[i] === '"') {
-					const [value, next] = parseQuotedValue(input, i + 1, len)
+					const openQuote = i
+					const [value, next, closeQuote] = parseQuotedValue(input, i + 1, len)
 					i = next
-					void terms.push({ negated, kind: "qualified", key, value })
+					void terms.push({
+						closeQuote,
+						end: next,
+						key,
+						kind: "qualified",
+						negated,
+						openQuote,
+						start,
+						value,
+						valueStart: openQuote,
+					})
 				} else {
+					const valueStart = i
 					let j = i
 					while (j < len && !isWhitespace(input[j])) j++
-					const value = input.slice(i, j)
+					const value = input.slice(valueStart, j)
 					i = j
-					void terms.push({ negated, kind: "qualified", key, value })
+					void terms.push({
+						closeQuote: -1,
+						end: j,
+						key,
+						kind: "qualified",
+						negated,
+						openQuote: -1,
+						start,
+						value,
+						valueStart,
+					})
 				}
 				continue
 			}
 		}
 
+		const valueStart = i
 		let j = i
 		while (j < len && !isWhitespace(input[j])) j++
-		const value = input.slice(i, j)
+		const value = input.slice(valueStart, j)
 		i = j
-		void terms.push({ negated, kind: "bare", value })
+		void terms.push({
+			closeQuote: -1,
+			end: j,
+			kind: "bare",
+			negated,
+			openQuote: -1,
+			start,
+			value,
+			valueStart,
+		})
 	}
 
 	return terms
+}
+
+export function parseQuery(input: string): ParsedTerm[] {
+	return scanTerms(input).map((term) =>
+		term.key != null
+			? {
+					key: term.key,
+					kind: term.kind,
+					negated: term.negated,
+					value: term.value,
+				}
+			: { kind: term.kind, negated: term.negated, value: term.value }
+	)
 }
 
 function isStaffConnection(
@@ -147,7 +231,7 @@ function isStaffConnection(
 	return !Array.isArray(staff)
 }
 
-function staffEntries(
+export function staffEntries(
 	staff: NonNullable<MatchableMedia["staff"]>
 ): StaffEntry[] {
 	const entries: StaffEntry[] = []

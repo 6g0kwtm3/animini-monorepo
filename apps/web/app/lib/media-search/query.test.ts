@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { matches, matchesGroup, parseQuery } from "./query"
+import { matches, matchesGroup, parseQuery, scanTerms } from "./query"
 
 const item = {
 	description: "An anime about time travel",
@@ -159,6 +159,94 @@ void describe("parseQuery", () => {
 	it("does not treat case-mismatched keys as reserved", () => {
 		expect(parseQuery("Title:foo")).toEqual([
 			{ negated: false, kind: "bare", value: "Title:foo" },
+		])
+	})
+})
+
+void describe("scanTerms", () => {
+	it("records term spans, negation, and kind", () => {
+		expect(scanTerms("foo -tag:bar")).toEqual([
+			{
+				closeQuote: -1,
+				end: 3,
+				kind: "bare",
+				negated: false,
+				openQuote: -1,
+				start: 0,
+				value: "foo",
+				valueStart: 0,
+			},
+			{
+				closeQuote: -1,
+				end: 12,
+				key: "tag",
+				kind: "qualified",
+				negated: true,
+				openQuote: -1,
+				start: 4,
+				value: "bar",
+				valueStart: 9,
+			},
+		])
+	})
+
+	it("records quote positions for a closed qualified phrase", () => {
+		expect(scanTerms('tag:"foo bar"')).toEqual([
+			{
+				closeQuote: 12,
+				end: 13,
+				key: "tag",
+				kind: "qualified",
+				negated: false,
+				openQuote: 4,
+				start: 0,
+				value: "foo bar",
+				valueStart: 4,
+			},
+		])
+	})
+
+	it("marks an unclosed quote with closeQuote -1", () => {
+		expect(scanTerms('tag:"foo')).toEqual([
+			{
+				closeQuote: -1,
+				end: 8,
+				key: "tag",
+				kind: "qualified",
+				negated: false,
+				openQuote: 4,
+				start: 0,
+				value: "foo",
+				valueStart: 4,
+			},
+		])
+		expect(scanTerms('"foo')).toEqual([
+			{
+				closeQuote: -1,
+				end: 4,
+				kind: "phrase",
+				negated: false,
+				openQuote: 0,
+				start: 0,
+				value: "foo",
+				valueStart: 0,
+			},
+		])
+	})
+
+	it("includes the - prefix in the term span", () => {
+		expect(scanTerms('-tag:"foo"')).toEqual([
+			{
+				closeQuote: 9,
+				end: 10,
+				key: "tag",
+				kind: "qualified",
+				negated: true,
+				openQuote: 5,
+				start: 0,
+				value: "foo",
+				valueStart: 5,
+			},
 		])
 	})
 })
