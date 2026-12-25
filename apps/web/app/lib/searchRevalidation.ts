@@ -14,8 +14,8 @@ export function shouldRevalidateListSearch({
 	defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs): boolean {
 	if (
-		currentUrl.pathname === nextUrl.pathname &&
-		onlyQChanged(currentUrl.search, nextUrl.search)
+		currentUrl.pathname === nextUrl.pathname
+		&& onlyQChanged(currentUrl.search, nextUrl.search)
 	) {
 		return false
 	}

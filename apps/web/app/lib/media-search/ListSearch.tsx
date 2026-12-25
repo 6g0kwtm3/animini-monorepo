@@ -1,8 +1,9 @@
 import { classes } from "@animedes/components/classes"
-import type { ComponentProps, ReactNode } from "react"
 import { Form, useSearchParams, useSubmit } from "react-router"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
+
+import type { ComponentProps, ReactNode } from "react"
 
 export function ListSearchForm({
 	className,
