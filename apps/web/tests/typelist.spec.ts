@@ -320,3 +320,28 @@ test("sync media", async ({ worker, newPage, login }) => {
 	await expect(containedEntry.progress).toHaveText(/1/)
 	await expect(containedEntry.privateBadge).toBeAttached()
 })
+
+// Regression for ANIMEDES-206: switching between the media-list tabs used to
+// dispose the still-mounted parent route's query refs, collapsing the page into
+// the error boundary. Several user-route navigations in a row, no search.
+test("media-list tab switches keep the page out of the error boundary", async ({
+	worker,
+	newPage,
+	login,
+}) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	const indexPage = await FeedPage.new(page)
+	await indexPage.nav.profile.click()
+	const userpage = UserPage.new(page)
+	// when: switch between the media-list tabs several times in a row
+	await userpage.mangaList.click()
+	await TypelistPage.new(page)
+	await userpage.animeList.click()
+	await TypelistPage.new(page)
+	await userpage.mangaList.click()
+	// then: the page never collapsed into an error boundary
+	await TypelistPage.new(page)
+	await expect(page.getByText("Something went wrong.")).toHaveCount(0)
+})

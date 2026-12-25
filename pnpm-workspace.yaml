@@ -39,6 +39,7 @@ patchedDependencies:
   flubber: patches/flubber.patch
   framer-motion: patches/framer-motion.patch
   react-relay: patches/react-relay.patch
+  react-router: patches/react-router.patch
 savePrefix: ""
 shellEmulator: true
 strictDepBuilds: true
@@ -46,6 +47,9 @@ verifyDepsBeforeRun: install
 minimumReleaseAgeStrict: false
 packageExtensions:
   "@types/react":
+    dependencies:
+      "@animedes/react-stable": "*"
+  react-router:
     dependencies:
       "@animedes/react-stable": "*"
   framer-motion:
