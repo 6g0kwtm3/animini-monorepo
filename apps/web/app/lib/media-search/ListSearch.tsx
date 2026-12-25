@@ -28,8 +28,11 @@ export function ListSearchForm({
 		<Form
 			method="get"
 			// Without an action the form resolves to the :typelist route's path,
-			// dropping a selected tab owned by the :selected? child route.
-			action={location.pathname}
+			// dropping a selected tab owned by the :selected? child route. A
+			// pending navigation's pathname owns the tab the user is heading
+			// to, so submitting there keeps the tab switch instead of
+			// superseding it back to the committed tab.
+			action={navigation.location?.pathname ?? location.pathname}
 			onChange={(event) => {
 				void submit(event.currentTarget, { replace: true })
 			}}
