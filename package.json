@@ -25,6 +25,7 @@
 	},
 	"devDependencies": {
 		"@animedes/eslint-plugin-json": "workspace:@animedes/eslint-plugin-json@*",
+		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 		"@animedes/react-stable": "catalog:",
 		"@ark/attest": "catalog:",
 		"@eslint/json": "catalog:",
@@ -35,17 +36,17 @@
 		"@types/node": "catalog:",
 		"eslint": "catalog:",
 		"eslint-plugin-pnpm": "catalog:",
+		"graphql-config": "catalog:",
 		"knip": "catalog:",
 		"oxfmt": "catalog:",
 		"oxlint": "catalog:",
-		"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 		"tsrs": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:",
 		"wrangler": "catalog:"
 	},
-	"packageManager": "pnpm@12.30.0",
+	"packageManager": "pnpm@12.30.1",
 	"devEngines": {
 		"runtime": {
 			"name": "node",

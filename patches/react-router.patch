@@ -1,0 +1,42 @@
+diff --git a/dist/development/lib/hooks.d.ts b/dist/development/lib/hooks.d.ts
+index e388107d03e6788b260949b734120eb5e1037839..4c5464c3d9b3b89f3aab1c502d877d25ba698dfe 100644
+--- a/dist/development/lib/hooks.d.ts
++++ b/dist/development/lib/hooks.d.ts
+@@ -1,6 +1,7 @@
+ 
+ import { Action, Location, Path, To } from "./router/history.js";
+ import { ParamParseKey, Params, PathMatch, PathPattern, RouteObject, UIMatch } from "./router/utils.js";
++import { Stable } from "@animedes/react-stable";
+ import { Blocker, BlockerFunction, NavigationStates, RelativeRoutingType, Router } from "./router/router.js";
+ import { NavigateOptions } from "./context.js";
+ import { GetActionData, GetLoaderData, SerializeFrom } from "./types/route-data.js";
+@@ -610,7 +611,7 @@ declare function useRevalidator(): {
+  * @mode data
+  * @returns An array of {@link UIMatch | UI matches} for the current route hierarchy
+  */
+-declare function useMatches(): UIMatch[];
++declare function useMatches(): Stable<UIMatch[]>;
+ /**
+  * Returns the data from the closest route
+  * [`loader`](../../start/framework/route-module#loader) or
+diff --git a/dist/production/lib/hooks.d.ts b/dist/production/lib/hooks.d.ts
+index e388107d03e6788b260949b734120eb5e1037839..4c5464c3d9b3b89f3aab1c502d877d25ba698dfe 100644
+--- a/dist/production/lib/hooks.d.ts
++++ b/dist/production/lib/hooks.d.ts
+@@ -1,6 +1,7 @@
+ 
+ import { Action, Location, Path, To } from "./router/history.js";
+ import { ParamParseKey, Params, PathMatch, PathPattern, RouteObject, UIMatch } from "./router/utils.js";
++import { Stable } from "@animedes/react-stable";
+ import { Blocker, BlockerFunction, NavigationStates, RelativeRoutingType, Router } from "./router/router.js";
+ import { NavigateOptions } from "./context.js";
+ import { GetActionData, GetLoaderData, SerializeFrom } from "./types/route-data.js";
+@@ -610,7 +611,7 @@ declare function useRevalidator(): {
+  * @mode data
+  * @returns An array of {@link UIMatch | UI matches} for the current route hierarchy
+  */
+-declare function useMatches(): UIMatch[];
++declare function useMatches(): Stable<UIMatch[]>;
+ /**
+  * Returns the data from the closest route
+  * [`loader`](../../start/framework/route-module#loader) or

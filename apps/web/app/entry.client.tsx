@@ -60,6 +60,22 @@ init({
 			url.pathname = scrubPathname(url.pathname)
 			span.attributes["url.full"] = url.toString()
 		}
+		if (
+			typeof span.attributes["browser.script.invoker"] === "string"
+			&& URL.canParse(span.attributes["browser.script.invoker"])
+		) {
+			const url = new URL(span.attributes["browser.script.invoker"])
+			url.pathname = scrubPathname(url.pathname)
+			span.attributes["browser.script.invoker"] = url.toString()
+		}
+		if (
+			typeof span.attributes["code.file.path"] === "string"
+			&& URL.canParse(span.attributes["code.file.path"])
+		) {
+			const url = new URL(span.attributes["code.file.path"])
+			url.pathname = scrubPathname(url.pathname)
+			span.attributes["code.file.path"] = url.toString()
+		}
 
 		return span
 	},
