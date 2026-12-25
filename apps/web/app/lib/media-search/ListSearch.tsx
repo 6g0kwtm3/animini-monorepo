@@ -1,0 +1,46 @@
+import { classes } from "@animedes/components/classes"
+import type { ComponentProps, ReactNode } from "react"
+import { Form, useSearchParams, useSubmit } from "react-router"
+import { m } from "~/lib/paraglide"
+import MaterialSymbolsSearch from "~icons/material-symbols/search"
+
+export function ListSearchForm({
+	className,
+	...props
+}: ComponentProps<"input">): ReactNode {
+	const [searchParams] = useSearchParams()
+	const submit = useSubmit()
+
+	const query = searchParams.get("q") ?? ""
+
+	return (
+		<Form
+			method="get"
+			onChange={(event) => {
+				void submit(event.currentTarget, { replace: true })
+			}}
+			className={classes("relative flex items-center", className)}
+		>
+			{[...searchParams.entries()]
+				.filter(([key]) => key !== "q")
+				.map(([key, value], index) => (
+					<input
+						key={`${index}:${key}`}
+						type="hidden"
+						name={key}
+						value={value}
+					/>
+				))}
+			<MaterialSymbolsSearch className="text-on-surface-variant pointer-events-none absolute ms-3 size-5" />
+			<input
+				{...props}
+				type="search"
+				name="q"
+				defaultValue={query}
+				aria-label={m.list_search()}
+				placeholder={m.list_search()}
+				className="text-body-md text-on-surface placeholder:text-on-surface-variant bg-surface-container-high h-10 min-w-0 flex-1 rounded-full ps-10 pe-3 outline-hidden"
+			/>
+		</Form>
+	)
+}

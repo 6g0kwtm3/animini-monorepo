@@ -38,9 +38,11 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
+import { ListSearchForm } from "~/lib/media-search/ListSearch"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
+import { shouldRevalidateListSearch } from "~/lib/searchRevalidation"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
@@ -94,12 +96,12 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
+export const shouldRevalidate = shouldRevalidateListSearch
+
 function Actions(): ReactNode {
 	return (
 		<>
-			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
-				<MaterialSymbolsSearch />
-			</Icon>
+			<ListSearchForm className="w-32 self-center sm:w-56" />
 			<FilterButton />
 			<SortButton />
 			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
@@ -201,6 +203,10 @@ function FilterButton() {
 
 	const filterParams = copySearchParams(searchParams)
 	filterParams.append("sheet", "filter")
+
+	// The tint means "filters are active", not "the URL is non-empty": the
+	// search query is no filter, but it stays in the sheet link.
+	searchParams.delete("q")
 
 	return (
 		<Icon
