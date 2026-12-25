@@ -63,11 +63,13 @@ export function AddToList({
 							relationType(version: 3)
 							node {
 								id
+								...MediaListSearch_media @alias
 								...MediaListItem_media
 								...AddToList_media
 							}
 						}
 					}
+					...MediaListSearch_media @alias
 					...MediaListItem_media
 					...AddToList_media
 				}

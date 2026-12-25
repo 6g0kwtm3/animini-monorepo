@@ -1,9 +1,10 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"close_search": "Close search",
-	"clear_search": "Clear search",
 	"show_list_search": "Show list search",
 	"show_more_options": "Show more options",
+	"list_search": "Search list",
+	"list_search_count": "{matched} of {total}",
 	"increment_progress": "Increment progress",
 	"filter": "Filter",
 	"sort": "Sort",

@@ -38,9 +38,11 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
+import { ListSearchForm } from "~/lib/media-search/ListSearch"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
+import { shouldRevalidateListSearch } from "~/lib/searchRevalidation"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
@@ -94,12 +96,12 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
+export const shouldRevalidate = shouldRevalidateListSearch
+
 function Actions(): ReactNode {
 	return (
 		<>
-			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
-				<MaterialSymbolsSearch />
-			</Icon>
+			<ListSearchForm className="w-32 self-center sm:w-56" />
 			<FilterButton />
 			<SortButton />
 			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
@@ -202,6 +204,10 @@ function FilterButton() {
 	const filterParams = copySearchParams(searchParams)
 	filterParams.append("sheet", "filter")
 
+	// The tint means "filters are active", not "the URL is non-empty": the
+	// search query is no filter, but it stays in the sheet link.
+	searchParams.delete("q")
+
 	return (
 		<Icon
 			className={`md:hidden${searchParams.size !== 0 ? "text-tertiary" : ""}`}
@@ -226,6 +232,10 @@ function Filter() {
 	const sort = sheet === "sort"
 	searchParams.delete("sheet")
 
+	// The form only carries the sheet's own inputs, so the active search
+	// query rides along as a hidden field or the submit would drop it.
+	const q = searchParams.get("q")
+
 	const filterParams = copySearchParams(searchParams)
 	filterParams.set("sheet", "filter")
 
@@ -241,6 +251,7 @@ function Filter() {
 			}}
 		>
 			{sheet ? <input type="hidden" name="sheet" value={sheet} /> : null}
+			{q != null ? <input type="hidden" name="q" value={q} /> : null}
 			<Sheet
 				open={filter || sort}
 				onClose={() => {
