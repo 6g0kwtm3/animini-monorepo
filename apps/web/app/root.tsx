@@ -44,10 +44,6 @@ const RelayEnvironment = RelayEnvironmentProvider as (props: {
 import fonts from "@animedes/design/fonts"
 import { precompileStyles } from "@animedes/unstyled"
 
-import {
-	onAbortNavigationMiddleware,
-	useSetupOnAbortNavigation,
-} from "./lib/abort-signal-middleware"
 import { waitForClientMiddleware } from "./lib/feature-flags"
 import { LoadingIndicator } from "./lib/loading-renderer"
 import { API_URL } from "./lib/Network/environment"
@@ -96,8 +92,6 @@ export function Layout({ children }: { children: ReactNode }): ReactNode {
 		languageToLocale(params.locale ?? null)
 		?? ({ lang: "en", dir: "ltr" } as const)
 
-	useSetupOnAbortNavigation()
-
 	return (
 		<html
 			lang={lang}
@@ -140,11 +134,7 @@ export function Layout({ children }: { children: ReactNode }): ReactNode {
 	)
 }
 
-export const clientMiddleware = [
-	onAbortNavigationMiddleware,
-	waitForClientMiddleware,
-	loadQueryMiddleware,
-]
+export const clientMiddleware = [waitForClientMiddleware, loadQueryMiddleware]
 
 export default function App(): ReactNode {
 	return <Outlet />

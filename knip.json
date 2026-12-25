@@ -1,5 +1,6 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"rules": { "catalog": "off", "catalogReferences": "off" },
 	"vitest": {
 		"entry": ["**/*.@(spec|test|setup|bench|test-d).?(c|m)[jt]s?(x)"]
 	},

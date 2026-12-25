@@ -1,11 +1,14 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"close_search": "Close search",
-	"clear_search": "Clear search",
 	"show_list_search": "Show list search",
 	"show_more_options": "Show more options",
+	"list_search": "Search list",
+	"list_search_count": "{matched} of {total}",
 	"increment_progress": "Increment progress",
 	"filter": "Filter",
+	"sort": "Sort",
+	"default_order": "Default order",
 	"more": "More",
 	"login": "Login",
 	"token": "Token",
@@ -60,5 +63,11 @@
 	"media_sort_completed_date": "Completed Date",
 	"media_sort_release_date": "Release Date",
 	"media_sort_avg_score": "Average Score",
-	"media_sort_popularity": "Popularity"
+	"media_sort_popularity": "Popularity",
+	"media_sort_recommended_authors": "Favourite authors",
+	"media_sort_recommended_sequels": "Sequels",
+	"staff_credits_count": "{count} media",
+	"staff_empty": "No media found for this staff member",
+	"staff_hide_on_list": "Hide media already on my list",
+	"staff_not_found": "Staff member not found"
 }

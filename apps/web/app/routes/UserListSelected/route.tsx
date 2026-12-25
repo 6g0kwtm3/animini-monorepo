@@ -1,18 +1,21 @@
 import { BreadcrumbItem } from "@animedes/components/Breadcrumb"
 import { Card } from "@animedes/components/Card"
 import { List } from "@animedes/components/List"
+import { numberToString } from "@animedes/components/numberToString"
 // import {} from 'glob'
 import { Loading, Skeleton } from "@animedes/components/Skeleton"
 import { ExtraOutlet, ExtraOutlets } from "@animedes/extra-outlet"
+import { stable, type Stable } from "@animedes/react-stable"
 import { precompileStyles } from "@animedes/unstyled"
 import * as Ariakit from "@ariakit/react"
 import { captureException } from "@sentry/react-router"
 import { Suspense, useMemo, useState } from "react"
-import ReactRelay from "react-relay"
+import ReactRelay, { readInlineData } from "react-relay"
 import {
 	Outlet,
 	isRouteErrorResponse,
 	useRouteError,
+	useSearchParams,
 	type ClientActionFunction,
 	type ClientLoaderFunctionArgs,
 } from "react-router"
@@ -23,10 +26,20 @@ import { MediaListItem } from "~/lib/entry/MediaListItem"
 import { ProgressIncrement } from "~/lib/entry/Progress"
 import { increment } from "~/lib/entry/progress/ProgressIncrement"
 import { SyncMedia } from "~/lib/entry/SyncMedia"
+import { matchesGroup, parseQuery } from "~/lib/media-search/query"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
+import { m } from "~/lib/paraglide"
+import {
+	recommendationMode,
+	sortByAuthorAffinity,
+	sortByRelatedEntries,
+	type RecommendationMode,
+	type StaffEdge,
+} from "~/lib/recommendationSort"
+import { shouldRevalidateListSearch } from "~/lib/searchRevalidation"
+import { useWindowVirtualizer } from "~/lib/use-window-virtualizer"
 
 import { Params, SetStatusFormData } from "./schema"
-import { useWindowVirtualizer } from "./use-window-virtualizer"
 
 import type { Route } from "./+types/route"
 import type { AnitomyResult } from "anitomy"
@@ -34,14 +47,49 @@ import type { ComponentRef, ReactNode } from "react"
 import type { AddToList_media$key } from "~/gql/AddToList_media.graphql"
 import type { AddToList_originalEntry$key } from "~/gql/AddToList_originalEntry.graphql"
 import type { MediaListItem_media$key } from "~/gql/MediaListItem_media.graphql"
+import type { MediaListSearch_media$key } from "~/gql/MediaListSearch_media.graphql"
 import type { routeUserSetStatusMutation } from "~/gql/routeUserSetStatusMutation.graphql"
+import type { MatchableMedia, ParsedTerm } from "~/lib/media-search/query"
 
 const { graphql } = ReactRelay
 
+const MediaListSearch_media = graphql`
+	fragment MediaListSearch_media on Media @inline @throwOnFieldError {
+		title {
+			userPreferred
+			native
+			english
+			romaji
+		}
+		synonyms
+		tags {
+			name
+		}
+		# perPage: 2 caps staff matching to two credits. sort: [RELEVANCE, ID]
+		# makes these arguments byte-identical to the recommendation staff
+		# selection in the query below, so the alias — not the arguments — is
+		# what separates the two store keys. If Relay ever normalizes them
+		# into one, recommendation staff data leaks into the matcher.
+		matchStaff: staff(perPage: 2, sort: [RELEVANCE, ID]) @catch(to: NULL) {
+			edges {
+				node {
+					name {
+						userPreferred
+						full
+						native
+					}
+				}
+			}
+		}
+	}
+`
+
 const NavUserListEntriesQuery = graphql`
-	query routeNavUserListEntriesQuery($userName: String!, $type: MediaType!)
-	@raw_response_type
-	@throwOnFieldError {
+	query routeNavUserListEntriesQuery(
+		$userName: String!
+		$type: MediaType!
+		$withRecommendations: Boolean!
+	) @raw_response_type @throwOnFieldError {
 		MediaListCollection(userName: $userName, type: $type)
 			@required(action: LOG) {
 			lists {
@@ -57,11 +105,22 @@ const NavUserListEntriesQuery = graphql`
 								relationType(version: 3)
 								node {
 									id
+									...MediaListSearch_media @alias
 									...MediaListItem_media @alias
 									...AddToList_media @alias
 								}
 							}
 						}
+						staff(page: 1, perPage: 2, sort: [RELEVANCE, ID])
+							@include(if: $withRecommendations) {
+							edges {
+								role
+								node {
+									id
+								}
+							}
+						}
+						...MediaListSearch_media @alias
 						...MediaListItem_media @alias
 						...AddToList_media @alias
 					}
@@ -79,6 +138,31 @@ const NavUserListEntriesQuery = graphql`
 	}
 `
 
+/**
+ * Recommendation data rides along with the list query, gated on
+ * `$withRecommendations`: AniList skips the staff/favourites selections
+ * entirely when the variable is false, so a plain list load never pays for
+ * them and the variables stay one cache key per sort mode.
+ */
+function fetchSelectedList(args: ClientLoaderFunctionArgs) {
+	const params = Params.assert(args.params)
+	const searchParams = new URL(args.request.url).searchParams
+	const withRecommendations =
+		recommendationMode(searchParams.get("sort")) != null
+
+	const selectedList = args.context.get(
+		loadQuery
+	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
+		userName: params.userName,
+		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
+			params.typelist
+		],
+		withRecommendations,
+	})
+
+	return { selectedList, params }
+}
+
 export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 	const params = Params.assert(args.params)
 	return {
@@ -89,6 +173,8 @@ export const clientLoader = (args: ClientLoaderFunctionArgs) => {
 		params,
 	}
 }
+
+export const shouldRevalidate = shouldRevalidateListSearch
 
 const UserSetStatus = graphql`
 	mutation routeUserSetStatusMutation($mediaId: Int!, $status: MediaListStatus!)
@@ -139,21 +225,6 @@ export const clientAction = (async (args) => {
 	throw Response.json(`Unknown intent: "${intent}"`, { status: 400 })
 }) satisfies ClientActionFunction
 
-function fetchSelectedList(args: ClientLoaderFunctionArgs) {
-	const params = Params.assert(args.params)
-
-	const selectedList = args.context.get(
-		loadQuery
-	)<routeNavUserListEntriesQuery>(NavUserListEntriesQuery, {
-		userName: params.userName,
-		type: ({ animelist: "ANIME", mangalist: "MANGA" } as const)[
-			params.typelist
-		],
-	})
-
-	return { selectedList, params }
-}
-
 function Title({ params }: Route.ComponentProps): ReactNode {
 	return (
 		<>
@@ -191,10 +262,50 @@ export default function Page(props: Route.ComponentProps): ReactNode {
 	)
 }
 
+type ListData = ReturnType<
+	typeof usePreloadedQuery<routeNavUserListEntriesQuery>
+>
 function AwaitList(props: Route.ComponentProps) {
+	const [searchParams] = useSearchParams()
+
 	const data = usePreloadedQuery(props.loaderData.query.selectedList)
 
-	const { allEntries, mediaList, output, estimateSize } = useMemo(() => {
+	const mode = recommendationMode(searchParams.get("sort"))
+	const q = searchParams.get("q") ?? ""
+	const terms = stable(useMemo(() => parseQuery(q), [q]))
+
+	return (
+		<ListBody
+			params={props.params}
+			loaderData={props.loaderData}
+			data={data}
+			mode={mode}
+			terms={terms}
+		/>
+	)
+}
+
+function ListBody({
+	params,
+	loaderData,
+	data,
+	mode,
+	terms,
+}: {
+	data: ListData
+	loaderData: Route.ComponentProps["loaderData"]
+	mode: null | RecommendationMode
+	params: Route.ComponentProps["params"]
+	terms: Stable<ParsedTerm[]>
+}) {
+	const {
+		allEntries,
+		matchedCount,
+		mediaList,
+		output,
+		totalCount,
+		estimateSize,
+	} = useMemo(() => {
 		const allEntries = new Map(
 			data?.MediaListCollection.lists?.flatMap(
 				(list) =>
@@ -207,9 +318,9 @@ function AwaitList(props: Route.ComponentProps) {
 		const mediaList = new Map<number, MediaListMapEntry>()
 
 		const selectedList =
-			props.params.selected !== undefined
+			params.selected !== undefined
 				? data?.MediaListCollection.lists?.filter(
-						(list) => list?.name === props.params.selected
+						(list) => list?.name === params.selected
 					)
 				: data?.MediaListCollection.lists
 
@@ -254,10 +365,17 @@ function AwaitList(props: Route.ComponentProps) {
 			})
 		}
 
-		const output = mediaList
+		const entries = mediaList
 			.entries()
 			.filter(([id]) => selectedIds.has(id))
-			.flatMap(([id, { media, relations, originalEntry }]) => {
+			.toArray()
+
+		const matched = entries.filter(([, { media, relations }]) =>
+			matchesGroup([media, ...relations.values()].map(toMatchable), terms)
+		)
+
+		const output = matched.flatMap(
+			([id, { media, relations, originalEntry }]) => {
 				return [
 					{
 						type: "MediaListItem",
@@ -280,15 +398,100 @@ function AwaitList(props: Route.ComponentProps) {
 						})
 						.toArray(),
 				]
-			})
-			.toArray()
+			}
+		)
+
+		// Compilation rows carry the merged media id, which may not be a list
+		// entry itself; the recommendation signal then comes from one of its
+		// parts.
+		const entryForRow = (row: {
+			id: number
+			relations: Map<number, unknown>
+		}) => {
+			const direct = allEntries.get(row.id)
+			if (direct) {
+				return direct
+			}
+			for (const partId of row.relations.keys()) {
+				const part = allEntries.get(partId)
+				if (part) {
+					return part
+				}
+			}
+			return undefined
+		}
+
+		const grouped: (typeof output)[] = []
+		for (const row of output) {
+			if (row.type === "MediaListItem") {
+				void grouped.push([row])
+			} else if (grouped.length !== 0) {
+				void grouped[grouped.length - 1]?.push(row)
+			}
+		}
+
+		const relationTargetIds = (
+			entry: ReturnType<typeof entryForRow>
+		): number[] => {
+			const mediaId = Number(entry?.media.id ?? 0)
+			return (entry?.media.relations?.edges ?? []).flatMap((edge) =>
+				edge?.node?.id != null && Number(edge.node.id) !== mediaId
+					? [Number(edge.node.id)]
+					: []
+			)
+		}
+
+		const staffOf = (
+			entry: ReturnType<typeof entryForRow>
+		): readonly StaffEdge[] =>
+			entry?.media.staff?.edges?.flatMap((edge) =>
+				edge?.node?.id != null
+					? [{ id: Number(edge.node.id), role: edge.role }]
+					: []
+			) ?? []
+
+		const groupEntryData = grouped.map((group) => {
+			const item = group[0]
+			const entry =
+				item?.type === "MediaListItem" ? entryForRow(item) : undefined
+			return {
+				group,
+				mediaId: Number(entry?.media.id ?? 0),
+				status: entry?.status,
+				staff: staffOf(entry),
+				relatedIds: relationTargetIds(entry),
+			}
+		})
+
+		const collectionStaff = [...allEntries.values()].map((entry) => ({
+			staff: staffOf(entry),
+		}))
+
+		const collectionRelated = [...allEntries].map(([mediaId, entry]) => ({
+			mediaId,
+			status: entry.status,
+			relatedIds: relationTargetIds(entry),
+		}))
+
+		const finalOutput =
+			mode == null
+				? output
+				: mode === "authors"
+					? sortByAuthorAffinity(groupEntryData, collectionStaff).flatMap(
+							({ group }) => group
+						)
+					: sortByRelatedEntries(groupEntryData, collectionRelated).flatMap(
+							({ group }) => group
+						)
 
 		return {
 			allEntries,
 			mediaList,
-			output,
+			matchedCount: matched.length,
+			output: finalOutput,
+			totalCount: entries.length,
 			estimateSize: (index: number) => {
-				const item = output[index]
+				const item = finalOutput[index]
 				if (item == null) {
 					return 0
 				}
@@ -302,11 +505,11 @@ function AwaitList(props: Route.ComponentProps) {
 				}
 			},
 		}
-	}, [data?.MediaListCollection.lists, props.params.selected])
+	}, [data?.MediaListCollection.lists, mode, params.selected, terms])
 
 	const type: "anime" | "manga" = (
 		{ animelist: "anime", mangalist: "manga" } as const
-	)[props.loaderData.params.typelist]
+	)[loaderData.params.typelist]
 
 	const [ref, setRef] = useState<ComponentRef<"div"> | null>(null)
 
@@ -322,8 +525,21 @@ function AwaitList(props: Route.ComponentProps) {
 		return null
 	}
 
+	const searching = terms.length !== 0
+
 	return (
 		<div ref={setRef} className="">
+			{searching ? (
+				<p
+					className="text-body-sm text-on-surface-variant px-4 py-2"
+					aria-live="polite"
+				>
+					{m.list_search_count({
+						matched: numberToString(matchedCount),
+						total: numberToString(totalCount),
+					})}
+				</p>
+			) : null}
 			<List
 				render={<Ariakit.Composite render={<Ariakit.CompositeTypeahead />} />}
 				style={precompileStyles({
@@ -503,19 +719,56 @@ export function ErrorBoundary(): ReactNode {
 		</ExtraOutlets>
 	)
 }
-interface MediaListMapEntry {
-	media: {
-		AddToList_media: AddToList_media$key
-		MediaListItem_media: MediaListItem_media$key
+interface MatchableMediaNode {
+	AddToList_media: AddToList_media$key
+	MediaListSearch_media: MediaListSearch_media$key
+	MediaListItem_media: MediaListItem_media$key
+}
+
+/**
+ * Narrows a raw list-query node to what the matcher reads, so the query is not
+ * carrying fields this file never touches.
+ */
+function toMatchable(node: MatchableMediaNode): MatchableMedia {
+	const { matchStaff, synonyms, tags, title } = readInlineData(
+		MediaListSearch_media,
+		node.MediaListSearch_media
+	)
+
+	return {
+		synonyms,
+		title:
+			title == null
+				? null
+				: {
+						userPreferred: title.userPreferred,
+						native: title.native,
+						english: title.english,
+						romaji: title.romaji,
+					},
+		tags: tags?.flatMap((tag) => (tag == null ? [] : [{ name: tag.name }])),
+		staff: matchStaff?.edges?.flatMap((edge) => {
+			const name = edge?.node?.name
+			if (name == null) {
+				return []
+			}
+			return [
+				{
+					name: {
+						userPreferred: name.userPreferred,
+						full: name.full,
+						native: name.native,
+					},
+				},
+			]
+		}),
 	}
+}
+
+interface MediaListMapEntry {
+	media: MatchableMediaNode
 	originalEntry: AddToList_originalEntry$key
-	relations: Map<
-		number,
-		{
-			AddToList_media: AddToList_media$key
-			MediaListItem_media: MediaListItem_media$key
-		}
-	>
+	relations: Map<number, MatchableMediaNode>
 }
 
 function mergeMapEntries(

@@ -78,6 +78,7 @@ export default defineConfig((config) => {
 					assetFileNames: "assets/[name].[hash][extname]",
 					chunkFileNames: "assets/[name].[hash].js",
 					entryFileNames: "assets/[name].[hash].js",
+					codeSplitting: { inlineChunks: { maxSize: 8 * 1024 } },
 				},
 			},
 		},

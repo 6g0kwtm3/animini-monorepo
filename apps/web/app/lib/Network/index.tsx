@@ -7,7 +7,6 @@ import RelayRuntime, {
 	type OperationType,
 } from "relay-runtime"
 
-import { onAbortNavigationSignal } from "../abort-signal-middleware"
 import environment from "./environment"
 
 import type { Route } from "../../+types/root"
@@ -42,6 +41,7 @@ export type NodeAndQueryFragment<T extends RelayRuntime.OperationType> =
 	readonly [
 		gqlQuery: ReactRelay.GraphQLTaggedNode,
 		preloadedQuery: PreloadedQuery<T>,
+		dispose?: Stable<() => () => void>,
 	]
 
 type LoadQuery = <T extends RelayRuntime.OperationType>(
@@ -52,32 +52,96 @@ type LoadQuery = <T extends RelayRuntime.OperationType>(
 export const loadQuery = createMiddlewareContext<LoadQuery>()
 
 export const loadQueryMiddleware: Route.MiddlewareFunction = (
-	{ context },
+	{ context, request },
 	next
 ) => {
 	context.set(loadQuery, (query, ...args) => {
-		const signal = context.get(onAbortNavigationSignal)
+		const signal = request.signal
 		if (signal.aborted) {
 			throw signal.reason
 		}
 		const queryRef = loadQuery_(environment, query, ...args)
-		signal.addEventListener(
-			"abort",
-			() => {
-				queryRef.dispose()
-			},
-			{ once: true }
-		)
-		return [query, queryRef]
+		signal.addEventListener("abort", () => {
+			switch (status.kind) {
+				case "Clearing":
+				case "Disposed":
+				case "Retaining":
+					throw new Error("Invalid state while aborting", { cause: status })
+				case "Initial":
+					status = dispose()
+			}
+		})
+
+		function dispose(): { kind: "Clearing"; timeout: NodeJS.Timeout } {
+			return {
+				kind: "Clearing",
+				timeout: setTimeout(
+					() => {
+						queryRef.dispose()
+						status = { kind: "Disposed" }
+					},
+					5 * 60 * 1000
+				),
+			}
+		}
+		let status:
+			| { kind: "Clearing"; timeout: NodeJS.Timeout }
+			| { kind: "Disposed" }
+			| { kind: "Initial" }
+			| { kind: "Retaining"; refCount: number } = { kind: "Initial" }
+
+		return [
+			query,
+			queryRef,
+			stable(() => {
+				switch (status.kind) {
+					case "Disposed":
+						throw new Error("Invalid state while retaining", { cause: status })
+					case "Clearing":
+						clearTimeout(status.timeout)
+						status = { kind: "Retaining", refCount: 1 }
+						break
+					case "Initial":
+						status = { kind: "Retaining", refCount: 1 }
+						break
+					case "Retaining":
+						status.refCount++
+						break
+				}
+				return () => {
+					switch (status.kind) {
+						case "Clearing":
+						case "Disposed":
+						case "Initial":
+							throw new Error("Invalid state while disposing", {
+								cause: status,
+							})
+						case "Retaining":
+							if (--status.refCount === 0) {
+								status = dispose()
+							}
+					}
+				}
+			}),
+		]
 	})
 
 	return next()
 }
 
+import { stable, type Stable } from "@animedes/react-stable"
+import { useEffect } from "react"
+
 export function usePreloadedQuery<T extends OperationType>(
 	nodeAndQuery: NodeAndQueryFragment<T>,
 	options?: { UNSTABLE_renderPolicy?: RelayRuntime.RenderPolicy | undefined }
 ) {
+	const retain = nodeAndQuery[2]
+	useEffect(() => {
+		if (retain) {
+			return retain()
+		}
+	}, [retain])
 	return usePreloadedQuery_(nodeAndQuery[0], nodeAndQuery[1], options)
 }
 

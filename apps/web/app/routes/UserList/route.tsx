@@ -38,12 +38,15 @@ import {
 	useSubmit,
 } from "react-router"
 import { copySearchParams } from "~/lib/copySearchParams"
+import { ListSearchForm } from "~/lib/media-search/ListSearch"
 import { MediaListSort } from "~/lib/MediaListSort"
 import { loadQuery, usePreloadedQuery } from "~/lib/Network"
 import { m } from "~/lib/paraglide"
+import { shouldRevalidateListSearch } from "~/lib/searchRevalidation"
 import MaterialSymbolsFilterList from "~icons/material-symbols/filter-list"
 import MaterialSymbolsMoreHoriz from "~icons/material-symbols/more-horiz"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
+import MaterialSymbolsSort from "~icons/material-symbols/sort"
 
 import { Typelist } from "./schema"
 import { UserListTabs } from "./UserListTabs"
@@ -93,13 +96,14 @@ export const clientLoader = (args: Route.ClientLoaderArgs) => {
 	}
 }
 
+export const shouldRevalidate = shouldRevalidateListSearch
+
 function Actions(): ReactNode {
 	return (
 		<>
-			<Icon label={{ kind: "ariakit-tooltip", value: m.filter() }}>
-				<MaterialSymbolsSearch />
-			</Icon>
+			<ListSearchForm className="w-32 self-center sm:w-56" />
 			<FilterButton />
+			<SortButton />
 			<Icon label={{ kind: "ariakit-tooltip", value: m.more() }}>
 				<MaterialSymbolsMoreHoriz />
 			</Icon>
@@ -125,6 +129,8 @@ export default function Filters(props: Route.ComponentProps): ReactNode {
 
 	const data = usePreloadedQuery(loaderData.UserListTabsQuery)
 
+	const sheet = useOptimisticSearchParams().get("sheet")
+
 	return (
 		<ExtraOutlets title={<Title {...props} />} actions={<Actions />}>
 			<div className="flex flex-col gap-4">
@@ -140,11 +146,7 @@ export default function Filters(props: Route.ComponentProps): ReactNode {
 								{params.typelist === "animelist" ? "Anime list" : "Manga list"}
 							</AppBarTitle>
 							<div className="flex-1" />
-							<Icon
-								label={{ kind: "ariakit-tooltip", value: m.show_list_search() }}
-							>
-								<MaterialSymbolsSearch />
-							</Icon>
+							<SortButton />
 							<FilterButton />
 							<Icon
 								label={{
@@ -164,7 +166,31 @@ export default function Filters(props: Route.ComponentProps): ReactNode {
 					</TabsPanel>
 				</Tabs>
 			</div>
+			{sheet === "sort" ? <SortSheet /> : null}
 		</ExtraOutlets>
+	)
+}
+
+function SortButton() {
+	const { pathname } = useLocation()
+
+	const searchParams = useOptimisticSearchParams()
+
+	searchParams.delete("sheet")
+
+	const sortParams = copySearchParams(searchParams)
+	sortParams.set("sheet", "sort")
+
+	const sorted = searchParams.has("sort")
+
+	return (
+		<Icon
+			className={sorted ? "text-tertiary" : undefined}
+			label={{ kind: "ariakit-tooltip", value: m.sort() }}
+			render={<A href={{ search: `?${sortParams}`, pathname }}></A>}
+		>
+			<MaterialSymbolsSort />
+		</Icon>
 	)
 }
 
@@ -177,6 +203,10 @@ function FilterButton() {
 
 	const filterParams = copySearchParams(searchParams)
 	filterParams.append("sheet", "filter")
+
+	// The tint means "filters are active", not "the URL is non-empty": the
+	// search query is no filter, but it stays in the sheet link.
+	searchParams.delete("q")
 
 	return (
 		<Icon
@@ -202,6 +232,10 @@ function Filter() {
 	const sort = sheet === "sort"
 	searchParams.delete("sheet")
 
+	// The form only carries the sheet's own inputs, so the active search
+	// query rides along as a hidden field or the submit would drop it.
+	const q = searchParams.get("q")
+
 	const filterParams = copySearchParams(searchParams)
 	filterParams.set("sheet", "filter")
 
@@ -217,6 +251,7 @@ function Filter() {
 			}}
 		>
 			{sheet ? <input type="hidden" name="sheet" value={sheet} /> : null}
+			{q != null ? <input type="hidden" name="q" value={q} /> : null}
 			<Sheet
 				open={filter || sort}
 				onClose={() => {
@@ -248,6 +283,78 @@ function Filter() {
 				</Tabs>
 			</Sheet>
 		</Form>
+	)
+}
+
+/**
+ * Sort sheet, opened from the app bar (`?sheet=sort`). Picking an option
+ * submits `?sort=` without the sheet parameter, so the list reorders and the
+ * sheet closes in one step.
+ */
+function SortSheet() {
+	const { pathname } = useLocation()
+	const navigate = useNavigate()
+	const params = useParams<"typelist">()
+	const searchParams = useOptimisticSearchParams()
+
+	searchParams.delete("sheet")
+
+	const options =
+		params.typelist === "animelist" ? ANIME_SORT_OPTIONS : MANGA_SORT_OPTIONS
+
+	const selected = searchParams.getAll("sort")
+
+	const cleared = copySearchParams(searchParams)
+	cleared.delete("sort")
+
+	const close = () => {
+		void navigate({ pathname, search: `?${searchParams}` })
+	}
+
+	return (
+		<Sheet onClose={close} open>
+			<SheetBody>
+				<Group>
+					<Subheader lines="one" render={<GroupLabel />} className="-mb-2">
+						{m.sort()}
+					</Subheader>
+					<List lines="one" render={<div />}>
+						{Object.entries(options).map(([value, label], index) => (
+							<ListItem
+								key={value}
+								data-key={value}
+								first={index === 0}
+								last={false}
+								render={<Label />}
+							>
+								<Radio
+									defaultChecked={selected.includes(value)}
+									name="sort"
+									onChange={() => {
+										const next = copySearchParams(searchParams)
+										next.set("sort", value)
+										void navigate({ pathname, search: `?${next}` })
+									}}
+									value={value}
+								/>
+								<ListItemContent>
+									<ListItemContentTitle>{label}</ListItemContentTitle>
+								</ListItemContent>
+							</ListItem>
+						))}
+						<ListItem
+							first={false}
+							last
+							render={<A href={{ pathname, search: `?${cleared}` }} />}
+						>
+							<ListItemContent>
+								<ListItemContentTitle>{m.default_order()}</ListItemContentTitle>
+							</ListItemContent>
+						</ListItem>
+					</List>
+				</Group>
+			</SheetBody>
+		</Sheet>
 	)
 }
 
@@ -447,6 +554,8 @@ const ANIME_SORT_OPTIONS = {
 	[MediaListSort.StartDateDesc]: m.media_sort_release_date(),
 	[MediaListSort.AvgScore]: m.media_sort_avg_score(),
 	[MediaListSort.PopularityDesc]: m.media_sort_popularity(),
+	[MediaListSort.RecommendedAuthors]: m.media_sort_recommended_authors(),
+	[MediaListSort.RecommendedSequels]: m.media_sort_recommended_sequels(),
 }
 
 const MANGA_SORT_OPTIONS = { ...ANIME_SORT_OPTIONS }
