@@ -1,7 +1,7 @@
 import { type } from "arktype"
 
 const _MediaListSortSchema = type(
-	"'MediaSort.TitleEnglish'|'MediaListSort.ScoreDesc'|'MediaListSort.ProgressDesc'|'MediaListSort.UpdatedTimeDesc'|'MediaSort.IdDesc'|'MediaListSort.StartedOnDesc'|'MediaListSort.FinishedOnDesc'|'MediaSort.StartDateDesc'|'AVG_SCORE'|'MediaSort.PopularityDesc'"
+	"'MediaSort.TitleEnglish'|'MediaListSort.ScoreDesc'|'MediaListSort.ProgressDesc'|'MediaListSort.UpdatedTimeDesc'|'MediaSort.IdDesc'|'MediaListSort.StartedOnDesc'|'MediaListSort.FinishedOnDesc'|'MediaSort.StartDateDesc'|'AVG_SCORE'|'MediaSort.PopularityDesc'|'MediaSort.RecommendedAuthors'|'MediaSort.RecommendedSequels'"
 )
 
 export const MediaListSort = {
@@ -15,4 +15,6 @@ export const MediaListSort = {
 	StartDateDesc: "MediaSort.StartDateDesc",
 	AvgScore: "AVG_SCORE",
 	PopularityDesc: "MediaSort.PopularityDesc",
+	RecommendedAuthors: "MediaSort.RecommendedAuthors",
+	RecommendedSequels: "MediaSort.RecommendedSequels",
 } satisfies Record<string, typeof _MediaListSortSchema.infer>

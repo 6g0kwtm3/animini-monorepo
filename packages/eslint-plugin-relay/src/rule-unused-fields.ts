@@ -22,14 +22,63 @@ import type * as ESTree from "estree"
 const ESLINT_DISABLE_COMMENT =
 	" eslint-disable-next-line eslint-plugin-relay/unused-fields"
 
+type QueriedFieldKind = "fragment" | "operation"
+
+interface QueriedField extends NodeWithLoc {
+	kind: QueriedFieldKind
+}
+
+type DefinitionContext =
+	| { disabled: boolean; kind: "operation"; operation: OperationTypeNode }
+	| { kind: "fragment" }
+
 function getGraphQLFieldNames(graphQLAst: DocumentNode) {
-	const fieldNames: Record<string, NodeWithLoc> = {}
+	const fieldNames: Record<string, QueriedField> = {}
+	const definitionStack: DefinitionContext[] = []
+
+	// Fields of mutation and subscription definitions are never reported,
+	// and neither are fields of operations disabled by a comment.
+	const isInSkippedDefinition = () => {
+		const context = definitionStack.at(-1)
+		return (
+			context?.kind === "operation"
+			&& (context.operation === OperationTypeNode.MUTATION
+				|| context.operation === OperationTypeNode.SUBSCRIPTION
+				|| context.disabled)
+		)
+	}
 
 	visit(graphQLAst, {
+		FragmentDefinition: {
+			enter() {
+				definitionStack.push({ kind: "fragment" })
+			},
+			leave() {
+				definitionStack.pop()
+			},
+		},
+		OperationDefinition: {
+			enter(node) {
+				definitionStack.push({
+					kind: "operation",
+					operation: node.operation,
+					disabled: hasPrecedingEslintDisableComment(
+						node,
+						ESLINT_DISABLE_COMMENT
+					),
+				})
+			},
+			leave() {
+				definitionStack.pop()
+			},
+		},
 		FragmentSpread(node) {
 			// TODO: Ignore fragment spreads that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
 				return false
+			}
+			if (isInSkippedDefinition()) {
+				return
 			}
 
 			const aliasDirective = node.directives?.find(
@@ -51,12 +100,18 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 				)
 			}
 
-			fieldNames[nameNode.value] = { loc: nameNode.loc }
+			fieldNames[nameNode.value] = {
+				loc: nameNode.loc,
+				kind: definitionStack.at(-1)?.kind ?? "fragment",
+			}
 		},
 		InlineFragment(node) {
 			// TODO: Ignore inline fragments that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
 				return false
+			}
+			if (isInSkippedDefinition()) {
+				return
 			}
 
 			const aliasDirective = node.directives?.find(
@@ -82,12 +137,18 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 				)
 			}
 
-			fieldNames[nameNode.value] = { loc: nameNode.loc }
+			fieldNames[nameNode.value] = {
+				loc: nameNode.loc,
+				kind: definitionStack.at(-1)?.kind ?? "fragment",
+			}
 		},
 		Field(node) {
 			// TODO: Ignore fields that are direct children of query as used in mutation or query definitions.
 			if (hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)) {
 				return false
+			}
+			if (isInSkippedDefinition()) {
+				return
 			}
 			const nameNode = node.alias ?? node.name
 			if (!nameNode.loc) {
@@ -95,15 +156,9 @@ function getGraphQLFieldNames(graphQLAst: DocumentNode) {
 					"Expected GraphQL AST node to have location information"
 				)
 			}
-			fieldNames[nameNode.value] = { loc: nameNode.loc }
-		},
-		OperationDefinition(node) {
-			if (
-				node.operation === OperationTypeNode.MUTATION
-				|| node.operation === OperationTypeNode.SUBSCRIPTION
-				|| hasPrecedingEslintDisableComment(node, ESLINT_DISABLE_COMMENT)
-			) {
-				return false
+			fieldNames[nameNode.value] = {
+				loc: nameNode.loc,
+				kind: definitionStack.at(-1)?.kind ?? "fragment",
 			}
 		},
 	})
@@ -135,12 +190,46 @@ function isPageInfoField(field: string) {
 	}
 }
 
+type FunctionNode =
+	| ESTree.ArrowFunctionExpression
+	| ESTree.FunctionExpression
+	| ESTree.MaybeNamedFunctionDeclaration
+
 export const rule: Rule.RuleModule = {
-	meta: { type: "problem", docs: {}, schema: [] },
+	meta: {
+		type: "problem",
+		docs: {},
+		schema: [],
+		messages: {
+			"unused-field":
+				"This queries for the field `{{ field }}` but this file does "
+				+ "not seem to use it directly.",
+			"unused-field-in-function":
+				"This queries for the field `{{ field }}` but the function it is "
+				+ "declared in does not seem to use it directly.",
+		},
+	},
 	create(context) {
 		let currentMethod: string[] = []
 		let foundMemberAccesses = new Set<string>()
-		let templateLiterals: GraphqlTemplateExpression[] = []
+		let readsByScope = new Map<FunctionNode, Set<string>>()
+		let functionScopeStack: FunctionNode[] = []
+		let templateLiterals: {
+			node: GraphqlTemplateExpression
+			scope: FunctionNode | null
+		}[] = []
+
+		function recordRead(name: string) {
+			foundMemberAccesses.add(name)
+			for (const scope of functionScopeStack) {
+				let bucket = readsByScope.get(scope)
+				if (!bucket) {
+					bucket = new Set<string>()
+					readsByScope.set(scope, bucket)
+				}
+				bucket.add(name)
+			}
+		}
 
 		function visitGetByPathCall(node: ESTree.CallExpression) {
 			// The `getByPath` utility accesses nested fields in the form
@@ -151,7 +240,7 @@ export const rule: Rule.RuleModule = {
 			}
 			pathArg.elements.forEach((element) => {
 				if (isStringNode(element) && typeof element.value === "string") {
-					foundMemberAccesses.add(element.value)
+					recordRead(element.value)
 				}
 			})
 		}
@@ -162,25 +251,35 @@ export const rule: Rule.RuleModule = {
 			const pathArg = node.arguments[1]
 			if (isStringNode(pathArg) && typeof pathArg.value === "string") {
 				pathArg.value.split(".").forEach((element) => {
-					foundMemberAccesses.add(element)
+					recordRead(element)
 				})
 			}
 		}
 
 		function visitMemberExpression(node: ESTree.MemberExpression) {
 			if (node.property.type === "Identifier") {
-				foundMemberAccesses.add(node.property.name)
+				recordRead(node.property.name)
 			}
+		}
+
+		function enterFunction(node: FunctionNode) {
+			functionScopeStack.push(node)
+		}
+
+		function exitFunction() {
+			functionScopeStack.pop()
 		}
 
 		return {
 			Program() {
 				currentMethod = []
 				foundMemberAccesses = new Set<string>()
+				readsByScope = new Map<FunctionNode, Set<string>>()
+				functionScopeStack = []
 				templateLiterals = []
 			},
 			"Program:exit"() {
-				templateLiterals.forEach((templateLiteral) => {
+				templateLiterals.forEach(({ node: templateLiteral, scope }) => {
 					const graphQLAst = getGraphQLAST(templateLiteral)
 					if (!graphQLAst) {
 						// ignore nodes with syntax errors, they're handled by rule-graphql-syntax
@@ -188,10 +287,11 @@ export const rule: Rule.RuleModule = {
 					}
 
 					const queriedFields = getGraphQLFieldNames(graphQLAst)
+
 					for (const field in queriedFields) {
+						const queriedField = queriedFields[field]
 						if (
-							queriedFields[field] != null
-							&& !foundMemberAccesses.has(field)
+							queriedField != null
 							&& !isPageInfoField(field)
 							// Do not warn for unused __typename which can be a workaround
 							// when only interested in existence of an object.
@@ -199,14 +299,27 @@ export const rule: Rule.RuleModule = {
 							&& field !== "id"
 							&& field !== "__id"
 						) {
-							context.report({
-								node: templateLiteral,
-								loc: getLoc(context, templateLiteral, queriedFields[field]),
-								data: { field },
-								message:
-									`This queries for the field \`{{ field }}\` but this file does `
-									+ "not seem to use it directly.",
-							})
+							// A fragment declared inside a function only counts
+							// reads happening in that function (including reads in
+							// its nested helpers); queries and templates outside
+							// functions count reads from the whole file.
+							const scopeReads =
+								scope != null ? readsByScope.get(scope) : undefined
+							const inFunctionFragment =
+								queriedField.kind === "fragment" && scope != null
+							const used = inFunctionFragment
+								? (scopeReads?.has(field) ?? false)
+								: foundMemberAccesses.has(field)
+							if (!used) {
+								context.report({
+									node: templateLiteral,
+									loc: getLoc(context, templateLiteral, queriedField),
+									messageId: inFunctionFragment
+										? "unused-field-in-function"
+										: "unused-field",
+									data: { field },
+								})
+							}
 						}
 					}
 				})
@@ -229,7 +342,10 @@ export const rule: Rule.RuleModule = {
 					return
 				}
 				if (isGraphQLTemplate(node)) {
-					templateLiterals.push(node)
+					templateLiterals.push({
+						node,
+						scope: functionScopeStack.at(-1) ?? null,
+					})
 				}
 			},
 			MemberExpression: visitMemberExpression,
@@ -241,7 +357,7 @@ export const rule: Rule.RuleModule = {
 						&& !node.computed
 						&& "name" in node.key
 					) {
-						foundMemberAccesses.add(node.key.name)
+						recordRead(node.key.name)
 					}
 				})
 			},
@@ -253,6 +369,12 @@ export const rule: Rule.RuleModule = {
 			"MethodDefinition:exit"() {
 				currentMethod.pop()
 			},
+			FunctionDeclaration: enterFunction,
+			"FunctionDeclaration:exit": exitFunction,
+			FunctionExpression: enterFunction,
+			"FunctionExpression:exit": exitFunction,
+			ArrowFunctionExpression: enterFunction,
+			"ArrowFunctionExpression:exit": exitFunction,
 		}
 	},
 }
