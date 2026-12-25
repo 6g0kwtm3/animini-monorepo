@@ -27,20 +27,22 @@ function onlyQChanged(currentSearch: string, nextSearch: string): boolean {
 	const current = new URLSearchParams(currentSearch)
 	const next = new URLSearchParams(nextSearch)
 
-	const currentQ = current.getAll("q").join("\u0000")
-	const nextQ = next.getAll("q").join("\u0000")
+	const currentQ = current.getAll("q")
+	const nextQ = next.getAll("q")
 	current.delete("q")
 	next.delete("q")
 
-	if (currentQ === nextQ) {
+	if (JSON.stringify(currentQ) === JSON.stringify(nextQ)) {
 		return false
 	}
 
-	const sortedEntries = (params: URLSearchParams): string =>
-		[...params.entries()]
-			.map(([key, value]) => `${key}\u0000${value}`)
-			.sort()
-			.join("\u0001")
-
-	return sortedEntries(current) === sortedEntries(next)
+	// Compare the remaining entries as structured tuples, in their original
+	// order: repeated parameters carry meaning (e.g. reordering the duplicate
+	// sort params changes which sort mode the list loads with), and URL
+	// values may contain any character, so joining them with unescaped
+	// delimiters could make distinct parameters compare equal.
+	return (
+		JSON.stringify([...current.entries()])
+		=== JSON.stringify([...next.entries()])
+	)
 }
