@@ -226,6 +226,36 @@ const handlers = [
 										chapters: 12,
 									},
 								},
+								{
+									__typename: "MediaList",
+									status: "CURRENT",
+									id: "3",
+									completedAt: null,
+									private: false,
+									progress: 1,
+									score: 0,
+									startedAt: { day: 1, month: 2, year: 3 },
+									media: {
+										id: "3",
+										title: {
+											userPreferred: "Another media title",
+											native: null,
+											english: null,
+											romaji: null,
+										},
+										synonyms: [],
+										tags: [],
+										matchStaff: { edges: [] },
+										type: "MANGA",
+										status: "FINISHED",
+										nextAiringEpisode: null,
+										duration: null,
+										relations: null,
+										episodes: null,
+										coverImage: { color: null, large: null, medium: null },
+										chapters: 3,
+									},
+								},
 							],
 						},
 					],
@@ -352,7 +382,6 @@ test("sync media", async ({ worker, newPage, login }) => {
 	await expect(containedEntry.progress).toHaveText(/1/)
 	await expect(containedEntry.privateBadge).toBeAttached()
 })
-
 // Regression for ANIMEDES-206: switching between the media-list tabs used to
 // dispose the still-mounted parent route's query refs, collapsing the page into
 // the error boundary. Several user-route navigations in a row, no search.
@@ -376,4 +405,74 @@ test("media-list tab switches keep the page out of the error boundary", async ({
 	// then: the page never collapsed into an error boundary
 	await TypelistPage.new(page)
 	await expect(page.getByText("Something went wrong.")).toHaveCount(0)
+})
+
+test("search filters the selected tab", async ({ worker, newPage, login }) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	const indexPage = await FeedPage.new(page)
+	await indexPage.nav.profile.click()
+	const userpage = UserPage.new(page)
+	await userpage.mangaList.click()
+	const typelist = await TypelistPage.new(page)
+	const item = (title: RegExp) =>
+		page.getByTestId("media-list-item").filter({ has: page.getByText(title) })
+	// when
+	await typelist.search.fill("contained")
+	// then
+	await expect(item(/Contained media title/)).toBeVisible()
+	await expect(item(/Another media title/)).toHaveCount(0)
+	await expect(page.getByText("1 of 2")).toBeVisible()
+	await expect(page.url()).toContain("q=contained")
+	// when
+	await typelist.search.fill("")
+	// then
+	await expect(item(/Another media title/)).toBeVisible()
+	await expect(page.getByText("1 of 2")).toHaveCount(0)
+	// when
+	await typelist.search.fill("-contained")
+	// then
+	await expect(item(/Contained media title/)).toHaveCount(0)
+	await expect(item(/Another media title/)).toBeVisible()
+	await expect(page.getByText("1 of 2")).toBeVisible()
+})
+
+test("search hides every entry when nothing matches", async ({
+	worker,
+	newPage,
+	login,
+}) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	const indexPage = await FeedPage.new(page)
+	await indexPage.nav.profile.click()
+	const userpage = UserPage.new(page)
+	await userpage.mangaList.click()
+	const typelist = await TypelistPage.new(page)
+	// when
+	await typelist.search.fill("no such title")
+	// then
+	await expect(page.getByTestId("media-list-item")).toHaveCount(0)
+	await expect(page.getByText("0 of 2")).toBeVisible()
+})
+
+test("search deep link filters the list on load", async ({
+	worker,
+	newPage,
+	login,
+}) => {
+	worker.use(...handlers)
+	await login(Viewer)
+	await using page = await newPage()
+	// when
+	await page.goto(`/user/${Viewer.name}/mangalist?q=contained`)
+	await TypelistPage.new(page)
+	const item = (title: RegExp) =>
+		page.getByTestId("media-list-item").filter({ has: page.getByText(title) })
+	// then
+	await expect(item(/Contained media title/)).toBeVisible()
+	await expect(item(/Another media title/)).toHaveCount(0)
+	await expect(page.getByText("1 of 2")).toBeVisible()
 })
