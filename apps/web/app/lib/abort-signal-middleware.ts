@@ -79,5 +79,5 @@ export function useSetupOnAbortNavigation() {
 				void queue.delete(entry)
 			}
 		}
-	}, [navigation.state])
+	}, [navigation.state, matches])
 }
