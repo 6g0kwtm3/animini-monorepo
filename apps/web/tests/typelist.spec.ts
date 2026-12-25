@@ -59,7 +59,15 @@ const AddToListMutationSuccess = anilist.mutation<
 				startedAt: { day: 1, month: 2, year: 3 },
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					matchStaff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
@@ -112,7 +120,15 @@ const SyncMediaMutationSuccess = anilist.mutation<
 				},
 				media: {
 					id: numberToString(variables.mediaId),
-					title: { userPreferred: "Contained media title" },
+					title: {
+						userPreferred: "Contained media title",
+						native: null,
+						english: null,
+						romaji: null,
+					},
+					synonyms: [],
+					tags: [],
+					matchStaff: { edges: [] },
 					type: "MANGA",
 					status: "FINISHED",
 					nextAiringEpisode: null,
@@ -166,7 +182,15 @@ const handlers = [
 									startedAt: { day: 1, month: 2, year: 3 },
 									media: {
 										id: "1",
-										title: { userPreferred: "Media title" },
+										title: {
+											userPreferred: "Media title",
+											native: null,
+											english: null,
+											romaji: null,
+										},
+										synonyms: [],
+										tags: [],
+										matchStaff: { edges: [] },
 										type: "MANGA",
 										status: "FINISHED",
 										nextAiringEpisode: null,
@@ -178,7 +202,15 @@ const handlers = [
 													relationType: "CONTAINS",
 													node: {
 														id: "2",
-														title: { userPreferred: "Contained media title" },
+														title: {
+															userPreferred: "Contained media title",
+															native: null,
+															english: null,
+															romaji: null,
+														},
+														synonyms: [],
+														tags: [],
+														matchStaff: { edges: [] },
 														status: "FINISHED",
 														coverImage: {
 															color: null,

@@ -53,7 +53,9 @@ const media = (
 	}
 ) => ({
 	id,
-	title: { userPreferred: title },
+	title: { userPreferred: title, native: null, english: null, romaji: null },
+	synonyms: [],
+	tags: [],
 	type: "MANGA" as const,
 	status: "FINISHED" as const,
 	nextAiringEpisode: null,
@@ -67,6 +69,15 @@ const media = (
 					...edge,
 					node: {
 						...edge.node,
+						title: {
+							userPreferred: edge.node.title.userPreferred,
+							native: null,
+							english: null,
+							romaji: null,
+						},
+						synonyms: [],
+						tags: [],
+						matchStaff: null,
 						type: "MANGA" as const,
 						status: "FINISHED" as const,
 						coverImage: { color: null, large: null, medium: null },
@@ -74,6 +85,7 @@ const media = (
 				})),
 			}
 		: null,
+	matchStaff: null,
 	staff: extra.staff ?? null,
 })
 

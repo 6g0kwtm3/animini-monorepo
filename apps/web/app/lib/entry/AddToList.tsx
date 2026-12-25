@@ -68,6 +68,7 @@ export function AddToList({
 							}
 						}
 					}
+					...MediaListSearch_media @alias
 					...MediaListItem_media
 					...AddToList_media
 				}
