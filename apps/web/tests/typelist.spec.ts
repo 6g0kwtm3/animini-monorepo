@@ -79,7 +79,15 @@ const AddToListMutationSuccess = anilist.mutation<
 								relationType: "COMPILATION",
 								node: {
 									id: "1",
-									title: { userPreferred: "Media title" },
+									title: {
+										userPreferred: "Media title",
+										native: null,
+										english: null,
+										romaji: null,
+									},
+									synonyms: [],
+									tags: [],
+									matchStaff: { edges: [] },
 									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
@@ -140,7 +148,15 @@ const SyncMediaMutationSuccess = anilist.mutation<
 								relationType: "COMPILATION",
 								node: {
 									id: "1",
-									title: { userPreferred: "Media title" },
+									title: {
+										userPreferred: "Media title",
+										native: null,
+										english: null,
+										romaji: null,
+									},
+									synonyms: [],
+									tags: [],
+									matchStaff: { edges: [] },
 									status: "FINISHED",
 									coverImage: { color: null, large: null, medium: null },
 								},
@@ -182,7 +198,7 @@ const handlers = [
 									startedAt: { day: 1, month: 2, year: 3 },
 									media: {
 										id: "1",
-										title: {
+									title: {
 											userPreferred: "Media title",
 											native: null,
 											english: null,

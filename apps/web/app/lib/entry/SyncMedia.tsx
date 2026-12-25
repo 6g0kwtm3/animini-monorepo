@@ -91,6 +91,7 @@ export function SyncMedia(props: {
 							relationType(version: 3)
 							node {
 								id
+								...MediaListSearch_media @alias
 								...MediaListItem_media
 								...AddToList_media
 							}
