@@ -12,6 +12,10 @@ import type {
 	AddToListMutation$variables,
 } from "~/gql/AddToListMutation.graphql"
 import type {
+	routeNavQuery$rawResponse,
+	routeNavQuery$variables,
+} from "~/gql/routeNavQuery.graphql"
+import type {
 	routeNavUserListEntriesQuery$rawResponse,
 	routeNavUserListEntriesQuery$variables,
 } from "~/gql/routeNavUserListEntriesQuery.graphql"
@@ -296,6 +300,20 @@ const handlers = [
 				},
 			})
 	),
+	// The nav route loader re-runs on navigations (e.g. a search submit that
+	// changes ?q). Without this handler the mock schema mints a random UUID for
+	// Viewer.id, repointing root's Viewer to a record with no `name` — which
+	// makes routeNavUserQuery's Viewer.name read fail and collapses the page
+	// into an error boundary. Keep Viewer's id consistent with the canary user.
+	anilist.query<routeNavQuery$rawResponse, routeNavQuery$variables>(
+		"routeNavQuery",
+		() =>
+			HttpResponse.json({
+				data: {
+					Viewer: { id: numberToString(Viewer.id), unreadNotificationCount: 0 },
+				},
+			})
+	),
 	SuccessHandler,
 ]
 
@@ -478,12 +496,13 @@ test("search deep link filters the list on load", async ({
 	worker,
 	newPage,
 	login,
+	goto,
 }) => {
 	worker.use(...handlers)
 	await login(Viewer)
 	await using page = await newPage()
 	// when
-	await page.goto(`/user/${Viewer.name}/mangalist?q=contained`)
+	await goto(page, `/user/${Viewer.name}/mangalist?q=contained`)
 	await TypelistPage.new(page)
 	const item = (title: RegExp) =>
 		page.getByTestId("media-list-item").filter({ has: page.getByText(title) })
