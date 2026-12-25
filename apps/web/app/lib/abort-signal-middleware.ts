@@ -8,7 +8,10 @@ import {
 
 import type { Route } from "../+types/root"
 
-export type QueueEntry = { controller: AbortController; pattern: string }
+export interface QueueEntry {
+	controller: AbortController
+	pattern: string
+}
 
 const queue = new Set<QueueEntry>()
 
