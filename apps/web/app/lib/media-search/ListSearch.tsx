@@ -27,6 +27,7 @@ export function ListSearchForm({
 				.map(([key, value], index) => (
 					<input
 						key={`${index}:${key}`}
+						data-key={`${index}:${key}`}
 						type="hidden"
 						name={key}
 						value={value}
