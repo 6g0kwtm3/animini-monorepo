@@ -62,7 +62,14 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 		}
 		const queryRef = loadQuery_(environment, query, ...args)
 		signal.addEventListener("abort", () => {
-			queryRef.dispose()
+			switch (status.kind) {
+				case "Clearing":
+				case "Disposed":
+				case "Retaining":
+					throw new Error("Invalid state while aborting", { cause: status })
+				case "Initial":
+					status = dispose()
+			}
 		})
 
 		function dispose(): { kind: "Clearing"; timeout: NodeJS.Timeout } {
@@ -80,7 +87,8 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 		let status:
 			| { kind: "Clearing"; timeout: NodeJS.Timeout }
 			| { kind: "Disposed" }
-			| { kind: "Retaining"; refCount: number } = dispose()
+			| { kind: "Initial" }
+			| { kind: "Retaining"; refCount: number } = { kind: "Initial" }
 
 		return [
 			query,
@@ -88,11 +96,12 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 			stable(() => {
 				switch (status.kind) {
 					case "Disposed":
-						throw new Error(
-							"Invalid state trying to retain already disposed query"
-						)
+						throw new Error("Invalid state while retaining", { cause: status })
 					case "Clearing":
 						clearTimeout(status.timeout)
+						status = { kind: "Retaining", refCount: 1 }
+						break
+					case "Initial":
 						status = { kind: "Retaining", refCount: 1 }
 						break
 					case "Retaining":
@@ -101,12 +110,12 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 				}
 				return () => {
 					switch (status.kind) {
-						case "Disposed":
-							throw new Error(
-								"Invalid state trying to retain already disposed query"
-							)
 						case "Clearing":
-							throw new Error("Invalid state")
+						case "Disposed":
+						case "Initial":
+							throw new Error("Invalid state while disposing", {
+								cause: status,
+							})
 						case "Retaining":
 							if (--status.refCount === 0) {
 								status = dispose()
