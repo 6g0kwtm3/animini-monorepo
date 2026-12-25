@@ -198,7 +198,7 @@ const handlers = [
 									startedAt: { day: 1, month: 2, year: 3 },
 									media: {
 										id: "1",
-									title: {
+										title: {
 											userPreferred: "Media title",
 											native: null,
 											english: null,
