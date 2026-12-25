@@ -1,5 +1,5 @@
 import { classes } from "@animedes/components/classes"
-import { Form, useSearchParams, useSubmit } from "react-router"
+import { Form, useLocation, useNavigation, useSubmit } from "react-router"
 import { m } from "~/lib/paraglide"
 import MaterialSymbolsSearch from "~icons/material-symbols/search"
 
@@ -9,8 +9,18 @@ export function ListSearchForm({
 	className,
 	...props
 }: ComponentProps<"input">): ReactNode {
-	const [searchParams] = useSearchParams()
+	const location = useLocation()
+	const navigation = useNavigation()
 	const submit = useSubmit()
+
+	// The hidden fields come from the pending navigation when one exists, so
+	// submitting the search does not cancel an in-flight sort/filter change
+	// or drop its params from the URL.
+	const source =
+		navigation.location?.pathname === location.pathname
+			? navigation.location
+			: location
+	const searchParams = new URLSearchParams(source.search)
 
 	const query = searchParams.get("q") ?? ""
 

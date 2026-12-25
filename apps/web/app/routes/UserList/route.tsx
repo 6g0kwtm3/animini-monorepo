@@ -232,6 +232,10 @@ function Filter() {
 	const sort = sheet === "sort"
 	searchParams.delete("sheet")
 
+	// The form only carries the sheet's own inputs, so the active search
+	// query rides along as a hidden field or the submit would drop it.
+	const q = searchParams.get("q")
+
 	const filterParams = copySearchParams(searchParams)
 	filterParams.set("sheet", "filter")
 
@@ -247,6 +251,7 @@ function Filter() {
 			}}
 		>
 			{sheet ? <input type="hidden" name="sheet" value={sheet} /> : null}
+			{q != null ? <input type="hidden" name="q" value={q} /> : null}
 			<Sheet
 				open={filter || sort}
 				onClose={() => {
