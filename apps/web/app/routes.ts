@@ -17,6 +17,7 @@ export default prefix(":locale?", [
 		route("search", "./routes/Search/route.tsx"),
 		route("staff/:staffId", "./routes/Staff/route.tsx"),
 		route("user/:userName", "./routes/User/route.tsx", [
+			index("./routes/UserOverview/route.tsx"),
 			route(":typelist", "./routes/UserList/route.tsx", [
 				route(":selected?", "./routes/UserListSelected/route.tsx"),
 			]),
