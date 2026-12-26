@@ -2,7 +2,11 @@ import {
 	AST_NODE_TYPES,
 	type TSESTree,
 } from "@typescript-eslint/typescript-estree"
-import { Scope, type RuleContext, type RuleModule } from "@typescript-eslint/utils/ts-eslint"
+import {
+	Scope,
+	type RuleContext,
+	type RuleModule,
+} from "@typescript-eslint/utils/ts-eslint"
 
 const STABLE_SOURCE = "@animedes/react-stable"
 const STABLE_NAME = "stable"
@@ -63,7 +67,10 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 		}
 
 		/** True when the binding is defined in the module's top-level scope. */
-		function isTopLevel(binding: Scope.Variable, topScope: Scope.Scope): boolean {
+		function isTopLevel(
+			binding: Scope.Variable,
+			topScope: Scope.Scope
+		): boolean {
 			return binding.scope === topScope
 		}
 

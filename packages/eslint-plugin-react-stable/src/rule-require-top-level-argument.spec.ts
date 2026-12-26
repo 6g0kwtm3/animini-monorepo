@@ -6,9 +6,7 @@ import { rule } from "./rule-require-top-level-argument"
 
 const { valid, invalid } = createRuleTester({
 	rule,
-	languageOptions: {
-		parser: typescriptParser,
-	},
+	languageOptions: { parser: typescriptParser },
 })
 
 test("accepts an argument imported at the top level", async () => {
@@ -104,10 +102,7 @@ test("reports an inline arrow function", async () => {
 
 stable(() => {})`,
 		errors: [
-			{
-				messageId: "top-level-binding-required",
-				data: { name: "() => {}" },
-			},
+			{ messageId: "top-level-binding-required", data: { name: "() => {}" } },
 		],
 	})
 })
