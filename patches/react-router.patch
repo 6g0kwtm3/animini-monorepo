@@ -19,6 +19,36 @@ index e388107d03e6788b260949b734120eb5e1037839..4c5464c3d9b3b89f3aab1c502d877d25
  /**
   * Returns the data from the closest route
   * [`loader`](../../start/framework/route-module#loader) or
+diff --git a/dist/development/lib/types/route-module-annotations.d.ts b/dist/development/lib/types/route-module-annotations.d.ts
+index 2dcdbe0a21f662e46bb066a5280a94df1d1770a8..52bc1fb6c0bcca71d88bb3db68769c99ceb32a0a 100644
+--- a/dist/development/lib/types/route-module-annotations.d.ts
++++ b/dist/development/lib/types/route-module-annotations.d.ts
+@@ -1,5 +1,6 @@
+ 
+ import { Location } from "../router/history.js";
++import { DeepStable } from "@animedes/react-stable";
+ import { DataStrategyResult, MiddlewareNextFunction } from "../router/utils.js";
+ import { LinkDescriptor } from "../router/links.js";
+ import { MetaDescriptor } from "../dom/ssr/routeModules.js";
+@@ -145,12 +146,12 @@ type GetAnnotations<Info extends RouteInfo> = {
+   ClientLoaderArgs: CreateClientLoaderArgs<Info>;
+   ActionArgs: CreateServerActionArgs<Info>;
+   ClientActionArgs: CreateClientActionArgs<Info>;
+-  HydrateFallbackProps: CreateHydrateFallbackProps<Info, false>;
+-  ServerHydrateFallbackProps: CreateHydrateFallbackProps<Info, true>;
+-  ComponentProps: CreateComponentProps<Info, false>;
+-  ServerComponentProps: CreateComponentProps<Info, true>;
+-  ErrorBoundaryProps: CreateErrorBoundaryProps<Info, false>;
+-  ServerErrorBoundaryProps: CreateErrorBoundaryProps<Info, true>;
++  HydrateFallbackProps: DeepStable<CreateHydrateFallbackProps<Info, false>>;
++  ServerHydrateFallbackProps: DeepStable<CreateHydrateFallbackProps<Info, true>>;
++  ComponentProps: DeepStable<CreateComponentProps<Info, false>>;
++  ServerComponentProps: DeepStable<CreateComponentProps<Info, true>>;
++  ErrorBoundaryProps: DeepStable<CreateErrorBoundaryProps<Info, false>>;
++  ServerErrorBoundaryProps: DeepStable<CreateErrorBoundaryProps<Info, true>>;
+ };
+ //#endregion
+ export { GetAnnotations };
 diff --git a/dist/production/lib/hooks.d.ts b/dist/production/lib/hooks.d.ts
 index e388107d03e6788b260949b734120eb5e1037839..4c5464c3d9b3b89f3aab1c502d877d25ba698dfe 100644
 --- a/dist/production/lib/hooks.d.ts
