@@ -15,10 +15,10 @@ const apiKey =
 	?? "c857c1300615b6bf15b127547fc3b57eccc5a21573066e50d102708e8dad273e"
 
 const FEATURE_FLAGS_URL = `https://web-flags.black-grass-3db8.workers.dev`
-const providers: ProviderEntryInput<Provider>[] = [
+const providers = [
 	{ provider: new FlaghoistWebProvider({ url: FEATURE_FLAGS_URL, apiKey }) },
 	{ provider: new TypedInMemoryProvider({} as const) },
-]
+] as ProviderEntryInput<Provider>[]
 
 void OpenFeature.setProvider(
 	new MultiProvider(providers, new FirstMatchStrategy()),
