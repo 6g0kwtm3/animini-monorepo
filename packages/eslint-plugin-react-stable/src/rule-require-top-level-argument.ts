@@ -41,7 +41,7 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 					return scope
 				}
 				const upper: null | Scope.Scope = scope.upper
-				if (upper === null) {
+				if (upper == null) {
 					return scope
 				}
 				scope = upper
@@ -54,7 +54,7 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 		 */
 		function resolveBinding(node: TSESTree.Identifier): null | Scope.Variable {
 			let scope: null | Scope.Scope = sourceCode.getScope(node)
-			while (scope !== null) {
+			while (scope != null) {
 				const reference: Scope.Reference | undefined = scope.references.find(
 					(candidate) => candidate.identifier === node
 				)
@@ -77,7 +77,7 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 		/** True when the callee resolves to a `stable` import of this package. */
 		function isStableImport(identifier: TSESTree.Identifier): boolean {
 			const binding = resolveBinding(identifier)
-			if (binding === null) {
+			if (binding == null) {
 				return false
 			}
 			return binding.defs.some(isStableImportDefinition)
@@ -111,7 +111,7 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 		): boolean {
 			if (argument.type === AST_NODE_TYPES.Identifier) {
 				const binding = resolveBinding(argument)
-				return binding !== null && isTopLevel(binding, topScope)
+				return binding != null && isTopLevel(binding, topScope)
 			}
 			if (argument.type === AST_NODE_TYPES.MemberExpression) {
 				return isMemberOnTopLevel(argument, topScope)
@@ -132,7 +132,7 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 				return false
 			}
 			const binding = resolveBinding(base)
-			return binding !== null && isTopLevel(binding, topScope)
+			return binding != null && isTopLevel(binding, topScope)
 		}
 
 		function describeArgument(argument: TSESTree.Node): string {
