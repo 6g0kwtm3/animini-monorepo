@@ -582,6 +582,7 @@ snapshots:
 			"name": "@animedes/eslint-config-react",
 			"dependencies": {
 				"@animedes/eslint-plugin-jsx": "workspace:@animedes/eslint-plugin-jsx@*",
+				"@animedes/eslint-plugin-react-stable": "workspace:@animedes/eslint-plugin-react-stable@*",
 				"@animedes/oxlint-config": "workspace:@animedes/oxlint-config@*",
 				"eslint": "catalog:",
 				"eslint-plugin-oxlint": "catalog:",
@@ -626,6 +627,31 @@ snapshots:
 				"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
 				"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 				"@types/estree": "catalog:",
+				"@types/node": "catalog:",
+				"@typescript-eslint/parser": "catalog:",
+				"@typescript-eslint/typescript-estree": {
+					"specifier": "latest",
+					"version": "8.77.0",
+				},
+				"@typescript/native": "catalog:",
+				"eslint-vitest-rule-tester": "catalog:",
+				"typescript": "catalog:",
+				"vitest": "catalog:",
+			},
+		},
+
+		"packages/eslint-plugin-react-stable": {
+			"name": "@animedes/eslint-plugin-react-stable",
+			"dependencies": {
+				"@typescript-eslint/utils": {
+					"specifier": "latest",
+					"version": "8.77.0",
+				},
+				"eslint": "catalog:",
+			},
+			"devDependencies": {
+				"@animedes/eslint-config": "workspace:@animedes/eslint-config@*",
+				"@animedes/ts-config": "workspace:@animedes/ts-config@*",
 				"@types/node": "catalog:",
 				"@typescript-eslint/parser": "catalog:",
 				"@typescript-eslint/typescript-estree": {

@@ -93,6 +93,10 @@ export const loadQueryMiddleware: Route.MiddlewareFunction = (
 		return [
 			query,
 			queryRef,
+			// The `Stable` brand is part of the `NodeAndQueryFragment` contract:
+			// this closure captures per-request state (`status`, `queryRef`) and
+			// cannot be hoisted to module scope; its lifetime is understood.
+			// eslint-disable-next-line eslint-plugin-react-stable/require-top-level-argument
 			stable(() => {
 				switch (status.kind) {
 					case "Disposed":

@@ -23,10 +23,12 @@ type OnBeforeToggle = (
 	event: HTMLElementEventMap["beforetoggle"]
 ) => void
 
+const defaultOnBeforeToggle: OnBeforeToggle = () => {
+	console.warn("Snackbar is outside of SnackbarQueue")
+}
+
 const SnackbarQueueContext = createContext<Stable<OnBeforeToggle>>(
-	stable(() => {
-		console.warn("Snackbar is outside of SnackbarQueue")
-	})
+	stable(defaultOnBeforeToggle)
 )
 SnackbarQueueContext.displayName = "SnackbarQueueContext"
 export function SnackbarQueue(props: PropsWithChildren<object>): ReactNode {
