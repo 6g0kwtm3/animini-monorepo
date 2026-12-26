@@ -272,6 +272,10 @@ function AwaitList(props: Route.ComponentProps) {
 
 	const mode = recommendationMode(searchParams.get("sort"))
 	const q = searchParams.get("q") ?? ""
+	// Memoized identity is intentional: `parseQuery(q)` is render-local (it
+	// depends on `q`), but `ListBody`'s `terms` prop contract requires
+	// `Stable<ParsedTerm[]>`; the disable keeps the decision visible in review.
+	// eslint-disable-next-line eslint-plugin-react-stable/require-top-level-argument
 	const terms = stable(useMemo(() => parseQuery(q), [q]))
 
 	return (
