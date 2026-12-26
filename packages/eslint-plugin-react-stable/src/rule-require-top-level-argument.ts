@@ -49,6 +49,17 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 		}
 
 		/**
+		 * True when the call sits directly in the module's top-level scope. An
+		 * argument there is evaluated once when the module loads, so the value it
+		 * produces keeps a single identity and branding it as stable is accurate -
+		 * only a call nested in a function can receive a value that is recreated,
+		 * so those are the only ones worth reporting.
+		 */
+		function isCallAtTopLevel(node: TSESTree.CallExpression): boolean {
+			return sourceCode.getScope(node).block === sourceCode.ast
+		}
+
+		/**
 		 * The binding an identifier resolves to, innermost first, so a local
 		 * shadowing a top-level name wins and shadowing is caught.
 		 */
@@ -149,6 +160,9 @@ export const rule: RuleModule<"top-level-binding-required"> = {
 					return
 				}
 				if (!isStableImport(callee)) {
+					return
+				}
+				if (isCallAtTopLevel(node)) {
 					return
 				}
 				const topScope = getTopScope(node)

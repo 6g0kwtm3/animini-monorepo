@@ -96,11 +96,21 @@ test("ignores a namespace-member call", async () => {
 reactStable.stable({})`)
 })
 
+test("accepts any argument when stable() is called at the top level", async () => {
+	await valid(`import { stable } from "@animedes/react-stable"
+
+stable(() => {})
+stable({})
+stable([])`)
+})
+
 test("reports an inline arrow function", async () => {
 	await invalid({
 		code: `import { stable } from "@animedes/react-stable"
 
-stable(() => {})`,
+function Component() {
+	return stable(() => {})
+}`,
 		errors: [
 			{ messageId: "top-level-binding-required", data: { name: "() => {}" } },
 		],
@@ -114,8 +124,10 @@ test("reports a call expression argument", async () => {
 declare const useMemo: (fn: () => number, deps: readonly unknown[]) => number
 declare const useCallback: (fn: () => number, deps: readonly unknown[]) => number
 
-stable(useMemo(() => 1, []))
-stable(useCallback(() => 1, []))`,
+function Component() {
+	stable(useMemo(() => 1, []))
+	stable(useCallback(() => 1, []))
+}`,
 		errors: [
 			{
 				messageId: "top-level-binding-required",
@@ -133,8 +145,10 @@ test("reports object and array literals", async () => {
 	await invalid({
 		code: `import { stable } from "@animedes/react-stable"
 
-stable({})
-stable([])`,
+function Component() {
+	stable({})
+	stable([])
+}`,
 		errors: [
 			{ messageId: "top-level-binding-required", data: { name: "{}" } },
 			{ messageId: "top-level-binding-required", data: { name: "[]" } },
