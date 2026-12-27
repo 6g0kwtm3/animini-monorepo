@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client"
 import { Link, Outlet, createRoutesStub, useLocation } from "react-router"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { ListSearchForm } from "./ListSearch"
+import { ListSearchForm, swallowAbort } from "./ListSearch"
 
 import type { MatchableMedia } from "./query"
 
@@ -196,6 +196,39 @@ function clickSuggestion(div: HTMLDivElement, index: number) {
 		)
 	})
 }
+
+void describe("swallowAbort", () => {
+	it("swallows a DOMException AbortError from a superseded navigation", async () => {
+		// The expected rejection when a second change lands before the first
+		// `replace` navigation settles (ANIMEDES-232).
+		await expect(
+			swallowAbort(
+				Promise.reject(new DOMException("The operation was aborted.", "AbortError"))
+			)
+		).resolves.toBeUndefined()
+	})
+
+	it("rethrows other rejections", async () => {
+		// A DOMException that is not an abort is a real failure.
+		await expect(
+			swallowAbort(
+				Promise.reject(new DOMException("Not found.", "NotFoundError"))
+			)
+		).rejects.toMatchObject({ name: "NotFoundError" })
+
+		// So is a plain error, even one merely named like an abort: only a
+		// DOMException AbortError is swallowed.
+		const namedAbort = new Error("The operation was aborted.")
+		namedAbort.name = "AbortError"
+		await expect(swallowAbort(Promise.reject(namedAbort))).rejects.toBe(
+			namedAbort
+		)
+	})
+
+	it("passes a resolved submit through", async () => {
+		await expect(swallowAbort(Promise.resolve())).resolves.toBeUndefined()
+	})
+})
 
 void describe("ListSearchForm on a selected tab", () => {
 	it("keeps the selected tab in the pathname when the query changes", () => {

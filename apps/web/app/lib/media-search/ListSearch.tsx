@@ -151,6 +151,19 @@ function applySuggestion(
 	void input.dispatchEvent(new Event("input", { bubbles: true }))
 }
 
+/**
+ * Swallows the `AbortError` a `replace` navigation rejects with when a
+ * newer change supersedes it before it settles — typing and suggestion
+ * selections submit on every change, so overlapping submits are expected.
+ * Any other rejection is a real failure and is rethrown.
+ */
+export function swallowAbort(promise: Promise<void>): Promise<void> {
+	return promise.catch((error: unknown) => {
+		if (error instanceof DOMException && error.name === "AbortError") return
+		throw error
+	})
+}
+
 export function ListSearchForm({
 	className,
 	entries = [],
@@ -213,7 +226,9 @@ export function ListSearchForm({
 			// superseding it back to the committed tab.
 			action={navigation.location?.pathname ?? location.pathname}
 			onChange={(event) => {
-				void submit(event.currentTarget, { replace: true })
+				void swallowAbort(
+					submit(event.currentTarget, { replace: true })
+				)
 			}}
 			className={classes("relative flex items-center", className)}
 		>
