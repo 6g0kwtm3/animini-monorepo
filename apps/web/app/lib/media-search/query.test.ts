@@ -300,14 +300,6 @@ void describe("matches", () => {
 		expect(matches(item, parseQuery("an anime about time travel"))).toBe(false)
 	})
 
-	it("never matches reserved qualified terms (fail-closed)", () => {
-		expect(matches(item, parseQuery("tag:space"))).toBe(false)
-		expect(matches(item, parseQuery("title:cowboy"))).toBe(false)
-		expect(matches(item, parseQuery("staff:watanabe"))).toBe(false)
-		expect(matches(item, parseQuery("bebop tag:space"))).toBe(false)
-		expect(matches(item, parseQuery("tag:"))).toBe(false)
-	})
-
 	it("accepts staff as a GraphQL connection (edges/nodes)", () => {
 		const withConnection = {
 			title: item.title,
@@ -368,13 +360,127 @@ void describe("matchesGroup", () => {
 		).toBe(false)
 	})
 
-	it("fails closed on reserved qualified terms", () => {
-		expect(matchesGroup([item, other], parseQuery("tag:space"))).toBe(false)
-	})
-
 	it("matches an empty group only for empty or negated queries", () => {
 		expect(matchesGroup([], parseQuery("foo"))).toBe(false)
 		expect(matchesGroup([], parseQuery("-foo"))).toBe(true)
 		expect(matchesGroup([], parseQuery(""))).toBe(true)
+	})
+})
+
+void describe("qualified terms", () => {
+	/**
+	 * Mirrors the contract's worked example (ANIMEDES-220 verification): a
+	 * COMEDY-tagged title directed by Naoko Yamada. Used to confirm a combined
+	 * `tag:`/`staff:` query matches only entries satisfying both qualifiers.
+	 */
+	const yamada = {
+		title: { userPreferred: "A Silent Voice" },
+		tags: [{ name: "COMEDY" }, { name: "DRAMA" }],
+		staff: [{ name: { userPreferred: "Naoko Yamada" } }],
+	}
+
+	it("title: matches the title fields and excludes synonyms", () => {
+		expect(matches(item, parseQuery("title:cowboy"))).toBe(true)
+		expect(matches(item, parseQuery("title:bebop"))).toBe(true)
+		expect(matches(item, parseQuery("title:カウボーイ"))).toBe(true)
+		expect(matches(item, parseQuery("title:bibappu"))).toBe(true)
+		// synonyms are matched by bare terms only — title: must NOT match them
+		expect(matches(item, parseQuery("title:inuyashiki"))).toBe(false)
+		expect(matches(item, parseQuery("inuyashiki"))).toBe(true)
+	})
+
+	it("tag: matches tags[].name only", () => {
+		expect(matches(item, parseQuery("tag:space"))).toBe(true)
+		expect(matches(item, parseQuery("tag:sci-fi"))).toBe(true)
+		expect(matches(item, parseQuery("tag:western"))).toBe(true)
+		expect(matches(item, parseQuery("tag:dragon"))).toBe(false)
+		// scoped: title/staff/synonym values are not tags
+		expect(matches(item, parseQuery("tag:cowboy"))).toBe(false)
+		expect(matches(item, parseQuery("tag:watanabe"))).toBe(false)
+		expect(matches(item, parseQuery("tag:inuyashiki"))).toBe(false)
+	})
+
+	it("staff: matches staff names only", () => {
+		expect(matches(item, parseQuery("staff:watanabe"))).toBe(true)
+		expect(matches(item, parseQuery("staff:shinichirō"))).toBe(true)
+		expect(matches(item, parseQuery("staff:渡辺"))).toBe(true)
+		expect(matches(item, parseQuery("staff:dragon"))).toBe(false)
+		// scoped: title/tag values are not staff names
+		expect(matches(item, parseQuery("staff:cowboy"))).toBe(false)
+		expect(matches(item, parseQuery("staff:space"))).toBe(false)
+	})
+
+	it("matches qualified values case-insensitively", () => {
+		expect(matches(item, parseQuery("tag:SPACE"))).toBe(true)
+		expect(matches(item, parseQuery("staff:WATANABE"))).toBe(true)
+		expect(matches(item, parseQuery("title:COWBOY"))).toBe(true)
+	})
+
+	it("negates a qualified term with the - prefix", () => {
+		expect(matches(item, parseQuery("-tag:space"))).toBe(false)
+		expect(matches(item, parseQuery("-tag:dragon"))).toBe(true)
+		expect(matches(item, parseQuery("-title:cowboy"))).toBe(false)
+		expect(matches(item, parseQuery("-title:dragon"))).toBe(true)
+		expect(matches(item, parseQuery("-staff:watanabe"))).toBe(false)
+		expect(matches(item, parseQuery("-staff:dragon"))).toBe(true)
+	})
+
+	it("treats a quoted qualified value as a literal substring", () => {
+		expect(matches(item, parseQuery('tag:"space western"'))).toBe(true)
+		expect(matches(item, parseQuery('tag:"space sci-fi"'))).toBe(false)
+		expect(matches(item, parseQuery('staff:"watanabe"'))).toBe(true)
+		expect(matches(item, parseQuery('title:"cowboy bebop"'))).toBe(true)
+	})
+
+	it("combines qualified terms with bare terms (AND)", () => {
+		expect(matches(item, parseQuery("bebop tag:space"))).toBe(true)
+		expect(matches(item, parseQuery("bebop tag:dragon"))).toBe(false)
+		expect(matches(item, parseQuery("-tag:dragon bebop"))).toBe(true)
+		expect(matches(item, parseQuery("title:cowboy -tag:sci-fi"))).toBe(false)
+	})
+
+	it("matches a combined tag:/staff: query only when both qualifiers hold", () => {
+		// the worked example from the contract
+		expect(matches(yamada, parseQuery('tag:COMEDY staff:"Naoko Yamada"'))).toBe(
+			true
+		)
+		// COMEDY present, but the staff qualifier misses
+		const comedyOnly = { tags: [{ name: "COMEDY" }] }
+		expect(
+			matches(comedyOnly, parseQuery('tag:COMEDY staff:"Naoko Yamada"'))
+		).toBe(false)
+		// staff present, but the tag qualifier misses
+		const yamadaOnly = { staff: [{ name: { userPreferred: "Naoko Yamada" } }] }
+		expect(
+			matches(yamadaOnly, parseQuery('tag:COMEDY staff:"Naoko Yamada"'))
+		).toBe(false)
+	})
+
+	it("matches an item with no fields only for negated qualified terms", () => {
+		const empty = { title: null, synonyms: null, tags: null, staff: null }
+		expect(matches(empty, parseQuery("tag:foo"))).toBe(false)
+		expect(matches(empty, parseQuery("-tag:foo"))).toBe(true)
+		expect(matches(empty, parseQuery("title:foo"))).toBe(false)
+		expect(matches(empty, parseQuery("staff:foo"))).toBe(false)
+	})
+
+	it("an empty qualified value is the empty substring: matches any value for the key", () => {
+		expect(matches(item, parseQuery("tag:"))).toBe(true)
+		expect(matches(item, parseQuery("-tag:"))).toBe(false)
+		expect(matches({ tags: null }, parseQuery("tag:"))).toBe(false)
+		expect(matches({ tags: null }, parseQuery("-tag:"))).toBe(true)
+	})
+
+	it("pools qualified terms across a group's members", () => {
+		const dragonBall = { title: { userPreferred: "Dragon Ball" } }
+		expect(matchesGroup([item, dragonBall], parseQuery("tag:space"))).toBe(true)
+		expect(matchesGroup([item, dragonBall], parseQuery("tag:dragon"))).toBe(
+			false
+		)
+		// negated: any member holding the tag rejects the group
+		expect(matchesGroup([item, dragonBall], parseQuery("-tag:space"))).toBe(
+			false
+		)
+		expect(matchesGroup([dragonBall], parseQuery("-tag:space"))).toBe(true)
 	})
 })
