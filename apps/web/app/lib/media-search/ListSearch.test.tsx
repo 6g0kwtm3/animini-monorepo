@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { ListSearchForm } from "./ListSearch"
 
+import type { MatchableMedia } from "./query"
+
 interface Seen {
 	pathname: string
 	search: string
@@ -122,7 +124,76 @@ function type(input: HTMLInputElement, value: string) {
 			HTMLInputElement.prototype,
 			"value"
 		)?.set?.call(input, value)
+		// Real typing leaves the caret at the end; the suggestion popup reads it.
+		input.setSelectionRange(value.length, value.length)
 		void input.dispatchEvent(new Event("input", { bubbles: true }))
+	})
+}
+
+// Suggestion-popup fixtures: loaded list entries (ANIMEDES-212) whose tags and
+// staff feed the tag:/staff: value suggestions.
+const ENTRIES: readonly MatchableMedia[] = [
+	{
+		title: { userPreferred: "Code Geass" },
+		tags: [{ name: "ACTION" }, { name: "COMEDY" }, { name: "SCHOOL" }],
+		staff: [{ name: { userPreferred: "Hitoshi Okazaki" } }],
+	},
+	{
+		title: { userPreferred: "Death Note" },
+		tags: [{ name: "ACTION" }, { name: "DRAMA" }, { name: "THRILLER" }],
+		staff: [{ name: { userPreferred: "Takeshi Obata" } }],
+	},
+	{
+		title: { userPreferred: "Azumanga Daioh" },
+		tags: [{ name: "CHIBI" }, { name: "COMEDY" }, { name: "SCHOOL" }],
+		staff: [],
+	},
+]
+
+function mountFormWithEntries(
+	entries: readonly MatchableMedia[]
+): HTMLDivElement {
+	const div = document.createElement("div")
+	host = div
+	document.body.append(div)
+	act(() => {
+		root = createRoot(div)
+		root.render(
+			createElement(
+				createRoutesStub([
+					{
+						path: "/",
+						Component: () => createElement(ListSearchForm, { entries }),
+					},
+				]),
+				{ initialEntries: ["/"] }
+			)
+		)
+	})
+	return div
+}
+
+function listbox(div: HTMLDivElement): Element | null {
+	return div.querySelector('[role="listbox"]')
+}
+
+function listboxLabels(div: HTMLDivElement): string[] {
+	const popup = listbox(div)
+	if (popup == null) return []
+	return [...popup.querySelectorAll('[role="option"]')].map(
+		(el) => el.textContent ?? ""
+	)
+}
+
+function clickSuggestion(div: HTMLDivElement, index: number) {
+	const item = listbox(div)?.querySelectorAll('[role="option"]')[index]
+	if (item == null) {
+		throw new Error(`Suggestion item ${index} not found`)
+	}
+	act(() => {
+		void item.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true })
+		)
 	})
 }
 
@@ -184,5 +255,83 @@ void describe("ListSearchForm on a selected tab", () => {
 			pathname: "/user/Hoodboi/mangalist/Watching",
 			search: "?q=naruto",
 		})
+	})
+})
+
+void describe("ListSearchForm suggestion popup", () => {
+	it("shows no popup before the user types", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		expect(listbox(div)).toBeNull()
+	})
+
+	it("offers alphabetized tag values for a prefix, stable as it grows", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		const input = searchInput(div)
+
+		type(input, "tag:C")
+		expect(listboxLabels(div)).toEqual(["CHIBI", "COMEDY"])
+
+		// ANIMEDES-215: ordering is stable as the prefix grows.
+		type(input, "tag:CO")
+		expect(listboxLabels(div)).toEqual(["COMEDY"])
+	})
+
+	it("hides the popup when a tag prefix has no matches", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		const input = searchInput(div)
+
+		type(input, "tag:C")
+		expect(listboxLabels(div)).toEqual(["CHIBI", "COMEDY"])
+
+		// ANIMEDES-216: no "no matching values" row — the popup hides entirely.
+		type(input, "tag:ZZZ")
+		expect(listbox(div)).toBeNull()
+	})
+
+	it("inserts the selected value in place and keeps the popup open through negation", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		const input = searchInput(div)
+
+		type(input, "tag:COM")
+		clickSuggestion(div, 0)
+		// Selection inserts the quoted form in place (ANIMEDES-214 Q3/Q4).
+		expect(input.value).toBe('tag:"COMEDY"')
+		// ANIMEDES-216: the popup stays open; the context recomputes to the
+		// negation offer.
+		expect(listboxLabels(div)).toEqual(['-tag:"COMEDY"'])
+
+		clickSuggestion(div, 0)
+		expect(input.value).toBe('-tag:"COMEDY"')
+		expect(listboxLabels(div)).toEqual(['tag:"COMEDY"'])
+
+		clickSuggestion(div, 0)
+		expect(input.value).toBe('tag:"COMEDY"')
+	})
+
+	it("offers the keys for a bare term and qualifies the typed text", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		const input = searchInput(div)
+
+		type(input, "c")
+		expect(listboxLabels(div)).toEqual(["title:", "tag:", "staff:"])
+
+		// Picking a key inserts it at the bare term's start, keeping the typed
+		// text as the value — and the popup then offers that key's values.
+		clickSuggestion(div, 1)
+		expect(input.value).toBe("tag:c")
+		expect(listboxLabels(div)).toEqual(["CHIBI", "COMEDY"])
+	})
+
+	it("offers title qualification for a bare unclosed quote", () => {
+		const div = mountFormWithEntries(ENTRIES)
+		const input = searchInput(div)
+
+		type(input, '"foo')
+		expect(listboxLabels(div)).toEqual(['title:"foo"'])
+
+		clickSuggestion(div, 0)
+		expect(input.value).toBe('title:"foo"')
+		// The qualified, closed term now offers its negation.
+		expect(listboxLabels(div)).toEqual(['-title:"foo"'])
 	})
 })

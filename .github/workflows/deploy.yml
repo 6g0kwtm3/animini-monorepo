@@ -89,6 +89,9 @@ jobs:
     name: Deploy Cloudflare Pages
     needs: relay-deploy
     runs-on: ${{ needs.relay-deploy.outputs.runner }}
+    permissions:
+      contents: read
+      pull-requests: write
     environment:
       url: ${{ steps.deploy.outputs.url }}
       name: ${{ github.ref_name != github.event.repository.default_branch && 'web-preview' || 'web-production' }}
@@ -133,6 +136,36 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
+      # Sticky preview comment: only on pull_request runs (never on push to
+      # master or workflow_dispatch). The marker finds the previous comment
+      # so re-pushes update it instead of spamming the PR.
+      - name: Post preview URL to pull request
+        if: github.event_name == 'pull_request' && steps.deploy.outcome == 'success' && steps.deploy.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          # Cloudflare branch alias: slashes become hyphens, other
+          # characters outside [a-z0-9-] are dropped to hyphens, lowercased.
+          # It always points at the latest deploy for this branch, unlike
+          # the per-push hash URL from wrangler.
+          slug=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -e 's|/|-|g' -e 's|[^a-z0-9-]|-|g' -e 's|-\+|-|g' -e 's|^-||;s|-$||')
+          marker='<!-- animedes-preview -->'
+          if [ -n "$slug" ]; then
+            alias="https://${slug}.animedes.pages.dev"
+            body=$(printf '%s\n\n**Preview deployment**\n\n- Latest: %s\n- This push: %s\n' "$marker" "$alias" "$DEPLOY_URL")
+          else
+            body=$(printf '%s\n\n**Preview deployment**\n\n- This push: %s\n' "$marker" "$DEPLOY_URL")
+          fi
+          existing_id=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --jq '.[] | select(.body | contains("<!-- animedes-preview -->")) | .id' | tail -n 1)
+          if [ -n "$existing_id" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${existing_id}" --method PATCH -f body="$body" > /dev/null
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --method POST -f body="$body" > /dev/null
+          fi
   relay-deploy-flags:
     uses: relayrunner/actions/.github/workflows/relay.yml@3407fe430f889270a62c3d241009175677057659 # v1.9.0
     permissions: {}
