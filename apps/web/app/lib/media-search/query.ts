@@ -297,17 +297,6 @@ function staffFields(item: MatchableMedia): string[] {
 	return fields
 }
 
-/** Every field a bare/phrase term matches: title + synonyms + tags + staff. */
-function collectFields(item: MatchableMedia): string[] {
-	const fields = titleFields(item)
-	for (const value of item.synonyms ?? []) {
-		if (typeof value === "string" && value.length !== 0) void fields.push(value)
-	}
-	for (const value of tagFields(item)) void fields.push(value)
-	for (const value of staffFields(item)) void fields.push(value)
-	return fields
-}
-
 /** Lowercased field pools per match scope, computed once for the whole group. */
 function fieldPools(items: readonly MatchableMedia[]): {
 	full: string[]

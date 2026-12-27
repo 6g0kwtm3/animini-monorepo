@@ -441,9 +441,9 @@ void describe("qualified terms", () => {
 
 	it("matches a combined tag:/staff: query only when both qualifiers hold", () => {
 		// the worked example from the contract
-		expect(
-			matches(yamada, parseQuery('tag:COMEDY staff:"Naoko Yamada"'))
-		).toBe(true)
+		expect(matches(yamada, parseQuery('tag:COMEDY staff:"Naoko Yamada"'))).toBe(
+			true
+		)
 		// COMEDY present, but the staff qualifier misses
 		const comedyOnly = { tags: [{ name: "COMEDY" }] }
 		expect(
