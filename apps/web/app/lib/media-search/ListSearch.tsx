@@ -40,10 +40,7 @@ interface PopupItem {
  * ANIMEDES-216 hides the popup when a tag:/staff: prefix has no matches
  * (no "no matching values" row), and a `none` context offers nothing.
  */
-function popupItems(
-	context: SuggestionContext,
-	entries: readonly MatchableMedia[]
-): null | readonly PopupItem[] {
+function popupItems(context: SuggestionContext): null | readonly PopupItem[] {
 	switch (context.kind) {
 		case "keys":
 			return KEY_ITEMS
@@ -201,7 +198,7 @@ export function ListSearchForm({
 		})
 	}
 
-	const items = popup == null ? null : popupItems(popup.context, entries)
+	const items = popup == null ? null : popupItems(popup.context)
 
 	return (
 		<Form

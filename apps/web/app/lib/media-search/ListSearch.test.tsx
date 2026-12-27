@@ -181,7 +181,7 @@ function listboxLabels(div: HTMLDivElement): string[] {
 	const popup = listbox(div)
 	if (popup == null) return []
 	return [...popup.querySelectorAll('[role="option"]')].map(
-		(el) => el.textContent ?? ""
+		(el) => el.textContent
 	)
 }
 

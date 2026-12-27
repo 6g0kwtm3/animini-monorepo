@@ -9,22 +9,22 @@
  * useListSearchEntriesQuery} finds the :selected? loader data, and {@link
  * ListSearchEntriesBoundary} collects the matchable media (entry media and
  * their relations — the same rows the matcher sees) and hands them to the
- * form. The row mapping ({@link toMatchable}) stays colocated with its
- * fragment in the :selected? route — the relay colocation lint keeps the
- * fragment's reads next to its query — so this module imports it from there.
+ * form. The row mapping (`toMatchable`) stays colocated with its fragment in
+ * the :selected? route — the relay colocation lint keeps the fragment's
+ * reads next to its query — and the flattening lives in
+ * ./collectMatchableMedia, which imports it from there.
  */
 
 import { useMemo } from "react"
 import { useMatches } from "react-router"
 import { usePreloadedQuery } from "~/lib/Network"
-import { toMatchable } from "~/routes/UserListSelected/route"
+
+import { collectMatchableMedia } from "./collectMatchableMedia"
 
 import type { MatchableMedia } from "./query"
 import type { ReactNode } from "react"
 import type { routeNavUserListEntriesQuery } from "~/gql/routeNavUserListEntriesQuery.graphql"
 import type { NodeAndQueryFragment } from "~/lib/Network"
-
-type EntriesData = routeNavUserListEntriesQuery["response"]
 
 const SELECTED_ROUTE_ID = "routes/UserListSelected/route"
 
@@ -32,6 +32,14 @@ interface SelectedLoaderData {
 	query: {
 		selectedList: NodeAndQueryFragment<routeNavUserListEntriesQuery> | undefined
 	}
+}
+
+function isSelectedLoaderData(value: unknown): value is SelectedLoaderData {
+	if (typeof value !== "object" || value == null) return false
+	if (!("query" in value)) return false
+	const query: unknown = value.query
+	if (typeof query !== "object" || query == null) return false
+	return "selectedList" in query
 }
 
 /**
@@ -44,29 +52,10 @@ function useListSearchEntriesQuery():
 	| undefined {
 	const matches = useMatches()
 	const match = matches.find((m) => m.id === SELECTED_ROUTE_ID)
-	const loaderData = match?.loaderData as SelectedLoaderData | undefined
-	return loaderData?.query?.selectedList
-}
-
-/**
- * Flattens the loaded list — every entry's media plus its relations, the same
- * rows {@link toMatchable} feeds the matcher — into the matchable media the
- * detector suggests values from.
- */
-export function collectMatchableMedia(data: EntriesData): MatchableMedia[] {
-	const out: MatchableMedia[] = []
-	for (const list of data?.MediaListCollection?.lists ?? []) {
-		for (const entry of list?.entries ?? []) {
-			const media = entry?.media
-			if (media == null) continue
-			void out.push(toMatchable(media))
-			for (const edge of media.relations?.edges ?? []) {
-				const node = edge?.node
-				if (node != null) void out.push(toMatchable(node))
-			}
-		}
-	}
-	return out
+	const loaderData: unknown = match?.loaderData
+	return isSelectedLoaderData(loaderData)
+		? loaderData.query.selectedList
+		: undefined
 }
 
 /**
