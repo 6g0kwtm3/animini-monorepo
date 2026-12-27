@@ -203,7 +203,9 @@ void describe("swallowAbort", () => {
 		// `replace` navigation settles (ANIMEDES-232).
 		await expect(
 			swallowAbort(
-				Promise.reject(new DOMException("The operation was aborted.", "AbortError"))
+				Promise.reject(
+					new DOMException("The operation was aborted.", "AbortError")
+				)
 			)
 		).resolves.toBeUndefined()
 	})

@@ -226,9 +226,7 @@ export function ListSearchForm({
 			// superseding it back to the committed tab.
 			action={navigation.location?.pathname ?? location.pathname}
 			onChange={(event) => {
-				void swallowAbort(
-					submit(event.currentTarget, { replace: true })
-				)
+				void swallowAbort(submit(event.currentTarget, { replace: true }))
 			}}
 			className={classes("relative flex items-center", className)}
 		>
