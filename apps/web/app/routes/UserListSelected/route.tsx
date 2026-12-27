@@ -730,10 +730,26 @@ interface MatchableMediaNode {
 }
 
 /**
- * Narrows a raw list-query node to what the matcher reads, so the query is not
- * carrying fields this file never touches.
+ * The slice of a list-query media node the matcher reads: only the search
+ * fragment. `toMatchable` narrows from this, so callers that only need the
+ * match set (the suggestion popup's entry collector) don't have to carry
+ * the other fragments.
  */
-function toMatchable(node: MatchableMediaNode): MatchableMedia {
+export interface MatchableMediaSearchNode {
+	MediaListSearch_media: MediaListSearch_media$key
+}
+
+/**
+ * Narrows a raw list-query node to what the matcher reads, so the query is not
+ * carrying fields this file never touches. Exported for the list-search
+ * suggestion popup (~/lib/media-search/collectMatchableMedia), which maps
+ * the same rows to suggest tag:/staff: values from — the fragment stays
+ * colocated with its query, so the mapping lives here too. The export is
+ * a non-component in a component file on purpose: the relay colocation
+ * lint requires the fragment's reads to stay next to its query.
+ */
+// oxlint-disable-next-line react/only-export-components
+export function toMatchable(node: MatchableMediaSearchNode): MatchableMedia {
 	const { matchStaff, synonyms, tags, title } = readInlineData(
 		MediaListSearch_media,
 		node.MediaListSearch_media
