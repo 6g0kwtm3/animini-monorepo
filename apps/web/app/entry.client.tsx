@@ -30,15 +30,13 @@ addEventProcessor((event) => {
 		event.request.url = url.toString()
 	}
 
-	if (
-		"urls" in event
-		&& Array.isArray(event.urls)
-		&& typeof event.urls[1] === "string"
-		&& URL.canParse(event.urls[1])
-	) {
-		const url = new URL(event.urls[1])
-		url.pathname = scrubPathname(url.pathname)
-		event.urls[1] = url.toString()
+	if ("urls" in event && Array.isArray(event.urls)) {
+		const el: unknown = event.urls.at(-1)
+		if (typeof el === "string" && URL.canParse(el)) {
+			const url = new URL(el)
+			url.pathname = scrubPathname(url.pathname)
+			event.urls[event.urls.length - 1] = url.toString()
+		}
 	}
 
 	if (event.transaction != null) {
