@@ -106,7 +106,8 @@ init({
 
 	// Capture Replay for 10% of all sessions,
 	// plus 100% of sessions with an error
-	replaysSessionSampleRate: 0.1,
+	replaysSessionSampleRate:
+		import.meta.env.VITE_SENTRY_MODE === "e2e" ? 1.0 : 0.1,
 	replaysOnErrorSampleRate: 1.0,
 
 	ignoreErrors: [
