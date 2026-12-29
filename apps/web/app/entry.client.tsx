@@ -7,6 +7,7 @@ import {
 	replayIntegration,
 	consoleLoggingIntegration,
 	openFeatureIntegration,
+	addEventProcessor,
 } from "@sentry/react-router"
 import { startTransition, StrictMode } from "react"
 import { hydrateRoot } from "react-dom/client"
@@ -14,6 +15,38 @@ import { HydratedRouter } from "react-router/dom"
 
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
+
+addEventProcessor((event) => {
+	if (event.type !== "replay_event") {
+		return event
+	}
+
+	if (
+		typeof event.request?.url === "string"
+		&& URL.canParse(event.request.url)
+	) {
+		const url = new URL(event.request.url)
+		url.pathname = scrubPathname(url.pathname)
+		event.request.url = url.toString()
+	}
+
+	if (
+		"urls" in event
+		&& Array.isArray(event.urls)
+		&& typeof event.urls[1] === "string"
+		&& URL.canParse(event.urls[1])
+	) {
+		const url = new URL(event.urls[1])
+		url.pathname = scrubPathname(url.pathname)
+		event.urls[1] = url.toString()
+	}
+
+	if (event.transaction != null) {
+		event.transaction = scrubPathname(event.transaction)
+	}
+
+	return event
+})
 
 init({
 	environment:
@@ -106,7 +139,8 @@ init({
 
 	// Capture Replay for 10% of all sessions,
 	// plus 100% of sessions with an error
-	replaysSessionSampleRate: 0.1,
+	replaysSessionSampleRate:
+		import.meta.env.VITE_SENTRY_MODE === "e2e" ? 1.0 : 0.1,
 	replaysOnErrorSampleRate: 1.0,
 
 	ignoreErrors: [
