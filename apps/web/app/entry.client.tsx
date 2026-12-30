@@ -108,12 +108,13 @@ init({
 			span.attributes["code.file.path"] = url.toString()
 		}
 		if (
-			typeof span.attributes["http.request.header.referer"] === "string"
-			&& URL.canParse(span.attributes["http.request.header.referer"])
+			Array.isArray(span.attributes["http.request.header.referer"])
+			&& typeof span.attributes["http.request.header.referer"][0] === "string"
+			&& URL.canParse(span.attributes["http.request.header.referer"][0])
 		) {
-			const url = new URL(span.attributes["http.request.header.referer"])
+			const url = new URL(span.attributes["http.request.header.referer"][0])
 			url.pathname = scrubPathname(url.pathname)
-			span.attributes["http.request.header.referer"] = url.toString()
+			span.attributes["http.request.header.referer"][0] = url.toString()
 		}
 
 		return span
