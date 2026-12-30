@@ -107,6 +107,14 @@ init({
 			url.pathname = scrubPathname(url.pathname)
 			span.attributes["code.file.path"] = url.toString()
 		}
+		if (
+			typeof span.attributes["http.request.header.referer"] === "string"
+			&& URL.canParse(span.attributes["http.request.header.referer"])
+		) {
+			const url = new URL(span.attributes["http.request.header.referer"])
+			url.pathname = scrubPathname(url.pathname)
+			span.attributes["http.request.header.referer"] = url.toString()
+		}
 
 		return span
 	},
