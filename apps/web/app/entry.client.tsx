@@ -16,27 +16,30 @@ import { HydratedRouter } from "react-router/dom"
 import { API_URL } from "./lib/Network/environment"
 import { scrubPathname } from "./lib/scrub"
 
+function scrubUrl<T extends object>(obj: T, key: keyof T): void
+function scrubUrl(obj: Record<PropertyKey, unknown>, key: PropertyKey) {
+	const value = obj[key]
+	if (typeof value === "string" && URL.canParse(value)) {
+		const url = new URL(value)
+		url.pathname = scrubPathname(url.pathname)
+		obj[key] = url.toString()
+	}
+}
+
 addEventProcessor((event) => {
 	if (event.type !== "replay_event") {
 		return event
 	}
 
-	if (
-		typeof event.request?.url === "string"
-		&& URL.canParse(event.request.url)
-	) {
-		const url = new URL(event.request.url)
-		url.pathname = scrubPathname(url.pathname)
-		event.request.url = url.toString()
+	if (event.request != null) {
+		scrubUrl(event.request, "url")
 	}
 
 	if ("urls" in event && Array.isArray(event.urls)) {
-		const el: unknown = event.urls.at(-1)
-		if (typeof el === "string" && URL.canParse(el)) {
-			const url = new URL(el)
-			url.pathname = scrubPathname(url.pathname)
-			event.urls[event.urls.length - 1] = url.toString()
-		}
+		const urls = event.urls
+		urls.forEach((_, i) => {
+			scrubUrl(urls, i)
+		})
 	}
 
 	if (event.transaction != null) {
@@ -71,10 +74,8 @@ init({
 		if (event.transaction != null) {
 			event.transaction = scrubPathname(event.transaction)
 		}
-		if (event.request?.url != null && URL.canParse(event.request.url)) {
-			const url = new URL(event.request.url)
-			url.pathname = scrubPathname(url.pathname)
-			event.request.url = url.toString()
+		if (event.request != null) {
+			scrubUrl(event.request, "url")
 		}
 		return event
 	},
@@ -83,38 +84,15 @@ init({
 			span.attributes["url.path"] = scrubPathname(span.attributes["url.path"])
 		}
 
-		if (
-			typeof span.attributes["url.full"] === "string"
-			&& URL.canParse(span.attributes["url.full"])
-		) {
-			const url = new URL(span.attributes["url.full"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["url.full"] = url.toString()
-		}
-		if (
-			typeof span.attributes["browser.script.invoker"] === "string"
-			&& URL.canParse(span.attributes["browser.script.invoker"])
-		) {
-			const url = new URL(span.attributes["browser.script.invoker"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["browser.script.invoker"] = url.toString()
-		}
-		if (
-			typeof span.attributes["code.file.path"] === "string"
-			&& URL.canParse(span.attributes["code.file.path"])
-		) {
-			const url = new URL(span.attributes["code.file.path"])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["code.file.path"] = url.toString()
-		}
-		if (
-			Array.isArray(span.attributes["http.request.header.referer"])
-			&& typeof span.attributes["http.request.header.referer"][0] === "string"
-			&& URL.canParse(span.attributes["http.request.header.referer"][0])
-		) {
-			const url = new URL(span.attributes["http.request.header.referer"][0])
-			url.pathname = scrubPathname(url.pathname)
-			span.attributes["http.request.header.referer"][0] = url.toString()
+		scrubUrl(span.attributes, "url.full")
+		scrubUrl(span.attributes, "browser.script.invoker")
+		scrubUrl(span.attributes, "code.file.path")
+
+		if (Array.isArray(span.attributes["http.request.header.referer"])) {
+			const referer = span.attributes["http.request.header.referer"]
+			referer.forEach((_, i) => {
+				scrubUrl(referer, i)
+			})
 		}
 
 		return span
