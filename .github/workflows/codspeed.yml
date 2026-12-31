@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   relay-bench:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7e8bba7687219be009cea922b5f41e77f04703e6 # v1.11.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
     permissions: {}
     with:
       groundbox: groundbox-auto-bench
