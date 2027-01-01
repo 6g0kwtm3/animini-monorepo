@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   relay-deploy-sentry:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy-sentry
@@ -78,7 +78,7 @@ jobs:
           sourcemaps: apps/web/dist
 
   relay-deploy:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy
@@ -134,7 +134,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
   relay-deploy-flags:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       groundbox: groundbox-auto-deploy-flags
@@ -195,7 +195,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: e9b0348e83d33e46fbb82c3271317d70
           BRANCH: ${{ github.head_ref || github.ref_name  }}
   relay-stryker:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       groundbox: groundbox-auto-stryker
@@ -241,7 +241,7 @@ jobs:
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_KEY }}
   relay-bundlewatch:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       groundbox: groundbox-auto-bundlewatch
@@ -290,22 +290,22 @@ jobs:
           webpackStatsFile: ./apps/web/dist/client/webpack-stats.json
 
   relay-test-e2e-linux-web:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       os: linux
   relay-test-e2e-linux-electron:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       os: linux
   relay-test-e2e-macos:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       os: macos
   relay-test-e2e-windows:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       os: windows
@@ -411,7 +411,7 @@ jobs:
           retention-days: 1
 
   relay-merge-e2e-reports:
-    uses: relayrunner/actions/.github/workflows/relay.yml@7b67179434ccf65574f051237122c7b8b90fd4c7 # v1.12.0
+    uses: relayrunner/actions/.github/workflows/relay.yml@2b676c09f9cc7bfe6260b8770f21200ff6e2a8f1 # v1.13.1
     permissions: {}
     with:
       os: linux
